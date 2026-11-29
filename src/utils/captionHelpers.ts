@@ -306,12 +306,12 @@ export type FootageBand = { y: number; h: number } | null | undefined;   // foot
 /** The hook "supervisor" (same maths as electron/engine/hook.cjs placeHook): keeps the user's size/position as far as possible and only changes
  *  what is needed so the hook fits the screen width, stays above/below the footage the way the user put it, and leaves room for the emoji row.
  *  Works on a 1080x1920 canvas; returns video px. */
-export function placeHook(o: { lines: string[]; userSize?: number; px: number; py: number; family?: string; footage?: FootageBand; emoji?: boolean }) {
+export function placeHook(o: { lines: string[]; userSize?: number; px: number; py: number; family?: string; footage?: FootageBand; emoji?: boolean; reserve?: number }) {
   const W = 1080, H = 1920, fam = o.family || 'Montserrat Black', n = Math.max(1, o.lines.length), outline = 5;
   const maxLen = Math.max(4, ...o.lines.map(l => l.length));
   let em = 0; try { em = _hkEm(o.lines, fam); } catch { /* estimate below */ }
   const cell = fontCell(fam) || 1.22, sideM = W * 0.02;
-  const fsW = em > 0.1 ? Math.floor((W - 2 * sideM - 2 * outline) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
+  const fsW = em > 0.1 ? Math.floor((W - 2 * sideM - 2 * outline - (o.reserve || 0)) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
   let size = o.userSize && o.userSize > 0 ? o.userSize : Math.min(124, W * 0.88 / (maxLen * 0.64));
   size = Math.min(size, fsW);
   let lo = Math.round(H * 0.04), hi = Math.round(H * 0.94); const gap = Math.round(H * 0.012);

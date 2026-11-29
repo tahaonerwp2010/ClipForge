@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { HookEmojiControls } from './HookEmojiControls';
 import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
 import { PhonePreview } from './PhonePreview';
 import { CaptionsTab } from './tabs/CaptionsTab';
@@ -238,6 +239,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                       <label className="text-[11px] font-semibold text-neutral-300">Hook text (this clip)</label>
                       <textarea value={hookText} rows={2} onChange={e => { const nt = e.target.value; setHook({ title: nt, wordColors: remapHookColors(hookText, nt, hook.wordColors) }); setSel({ s: e.target.selectionStart, e: e.target.selectionEnd }); }} onSelect={e => setSel({ s: e.currentTarget.selectionStart, e: e.currentTarget.selectionEnd })} className="mt-1 w-full bg-[#09100d] border border-[#20322a] rounded-lg px-3 py-2 text-xs text-white outline-none resize-none" />
                     </div>
+                    <HookEmojiControls at={hook} onChange={patch => setHook(patch)} />
                     <FontPicker label="Hook Font" value={hook.fontFamily} onChange={f => setHook({ fontFamily: f || 'Montserrat Black' })} />
                     <div className="space-y-1">
                       <ColorPicker label={selIdx.length ? 'Colour of the selected words' : 'Hook Colour'} value={(selIdx.length && hook.wordColors?.[selIdx[0]]) || hook.color || '#ffffff'} onChange={applyHookColor} />

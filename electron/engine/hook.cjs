@@ -50,14 +50,14 @@ function fitSize(lines, W, measure) {
 // close to the user's setting and only changes what is needed so that it (1) fits the screen width, (2) stays in the band where the user put it
 // (above or below the footage, or on it) without touching the footage, (3) keeps room for the emoji row. Used by the video render and by the previews.
 // lines: hook lines as shown; measure: {em, cell} of the hook font; rect: where the footage is {x,y,w,h} in px, or null (full-screen footage).
-function placeHook({ lines, W, H, userSize, px, py, measure, rect, emoji }) {
+function placeHook({ lines, W, H, userSize, px, py, measure, rect, emoji, reserve = 0 }) {
   const k = W / 1080, up = lines.map(l => String(l).toUpperCase()), n = Math.max(1, lines.length);
   const outline = Math.round(5 * k), maxLen = Math.max(4, ...lines.map(l => l.length));
   // measure: the function from fonts.measurerFor (text -> width in em, with .cell), or an object { em: thatFunction, cell }
   const mf = typeof measure === 'function' ? measure : (measure && typeof measure.em === 'function' ? measure.em : null);
   const em = mf ? Math.max(1, ...up.map(l => mf(l))) : 0, cell = (measure && (measure.cell || (mf && mf.cell))) || 1.22;
   const sideM = W * 0.02;
-  const fsW = em ? Math.floor((W - 2 * sideM - 2 * outline) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
+  const fsW = em ? Math.floor((W - 2 * sideM - 2 * outline - reserve) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
   let size = userSize > 0 ? userSize * k : Math.min(124 * k, W * 0.88 / (maxLen * 0.64));
   size = Math.min(size, fsW);
   const safeTop = Math.round(H * 0.04), safeBot = Math.round(H * 0.94), gap = Math.round(H * 0.012);

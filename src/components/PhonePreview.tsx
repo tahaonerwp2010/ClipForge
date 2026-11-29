@@ -850,9 +850,11 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
           {branding.autoTitle?.enabled && (() => {
             const hkFull = splitHookEmoji(branding.autoTitle.title || clipTitle || 'THE VIRAL TRUTH');
             const hkText = hkFull.text || 'THE VIRAL TRUTH';
-            const hkEmojis = branding.autoTitle.showEmoji !== false ? hkFull.emojis : [];   // the emoji option on = a row of emojis above the hook, off = none
+            const own = splitHookEmoji(branding.autoTitle.customEmoji || '').emojis;
+            const hkEmojis = branding.autoTitle.showEmoji !== false ? (own.length ? own : hkFull.emojis).slice(0, 3) : [];
+            const emAfter = branding.autoTitle.emojiPos === 'after';   // the emoji option on = a row of emojis above the hook, off = none
             const hkLines = hookLines(hkText, branding.autoTitle.lines || 2);
-            const pl = placeHook({ lines: hkLines, userSize: branding.autoTitle.size, px: (branding.autoTitle.positionX ?? 50) / 100 * 1080, py: (branding.autoTitle.positionY ?? 10) / 100 * 1920, family: branding.autoTitle.fontFamily, footage: footageRect !== undefined ? footageRect : measuredBand, emoji: hkEmojis.length > 0 });
+            const pl = placeHook({ lines: hkLines, userSize: branding.autoTitle.size, px: (branding.autoTitle.positionX ?? 50) / 100 * 1080, py: (branding.autoTitle.positionY ?? 10) / 100 * 1920, family: branding.autoTitle.fontFamily, footage: footageRect !== undefined ? footageRect : measuredBand, emoji: hkEmojis.length > 0 && !emAfter, reserve: hkEmojis.length > 0 && emAfter ? 140 : 0 });
             const kk = scrW / 1080;
             return (
             <div
@@ -894,7 +896,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                   </div>
                 )}
 
-                {hkEmojis.length > 0 && (
+                {hkEmojis.length > 0 && !emAfter && (
                   <div className="absolute left-1/2 flex items-center pointer-events-none select-none" style={{ bottom: '100%', transform: 'translateX(-50%)', gap: `${pl.fs * 0.1 * kk}px`, fontSize: `${Math.round(pl.fs * 1.1 * kk * 100) / 100}px`, lineHeight: 1, marginBottom: `${pl.fs * 0.05 * kk}px` }}>
                     {hkEmojis.map((e, i) => <span key={i}>{e}</span>)}
                   </div>
@@ -913,9 +915,10 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                 >
                   {(() => {
                     const wc = (branding.autoTitle as any).wordColors as (string | null)[] | undefined; let wi = 0;
-                    return hkLines.map((l, i) => (
-                      <div key={i}>{l.split(' ').map((tok, j) => { const counted = hookWordTokens(tok).length > 0; const c = counted ? wc?.[wi] : null; if (counted) wi++; return <React.Fragment key={j}>{j > 0 ? ' ' : ''}{c ? <span style={{ color: c }}>{tok}</span> : tok}</React.Fragment>; })}</div>
-                    ));
+                    return hkLines.map((l, i) => {
+                      const toks = <>{l.split(' ').map((tok, j) => { const counted = hookWordTokens(tok).length > 0; const c = counted ? wc?.[wi] : null; if (counted) wi++; return <React.Fragment key={j}>{j > 0 ? ' ' : ''}{c ? <span style={{ color: c }}>{tok}</span> : tok}</React.Fragment>; })}</>;
+                      return <div key={i}>{i === hkLines.length - 1 && emAfter && hkEmojis.length > 0 ? <span className="relative inline-block">{toks}<span className="absolute pointer-events-none" style={{ left: '100%', top: 0, marginLeft: `${pl.fs * 0.18 * kk}px`, whiteSpace: 'nowrap', fontSize: `${Math.round(pl.fs * 1.1 * kk * 100) / 100}px`, lineHeight: `${pl.fs * kk}px`, textShadow: 'none' }}>{hkEmojis.join('')}</span></span> : toks}</div>;
+                    });
                   })()}
                 </div>
               </div>

@@ -1,5 +1,6 @@
 ## What's new
 
+- **Hook emoji options** (Studio → hook settings and Edit clip): choose where the emoji goes — **above the hook** or **after the text** — and type **your own emoji** (or tap a quick pick). Your emoji is used on every clip, also with "Apply to all clips", so it always shows; leave it empty to keep the emoji the AI wrote in each hook.
 - **Fix: "EPERM: operation not permitted, rename … clip_01.edit.mp4"** when applying an edit on Windows (the old clip was still locked by the preview or a virus scanner). ClipForge now waits and retries, and if the file stays locked the edited clip is saved under a new name instead of failing.
 - **Fix: "6 h left" at the start of Edit clips.** The time estimate now appears only after the first clip is finished (it used to extrapolate from the first few percent). Note: "Apply to all clips (N)" re-renders every clip; "Apply to this clip" renders only one.
 - **Fix: a downloaded part had no sound** (that was the real reason transcribing failed). A part without audio is now rejected and ClipForge tries another format/route; video-only streams are never saved.

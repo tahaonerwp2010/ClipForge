@@ -101,7 +101,9 @@ export interface AutoTitleConfig {
   showSeconds?: number;                              // 0 / undefined = whole clip
   lines?: 1 | 2 | 3;                                 // how many lines the hook is written in (default 2)
   wordColors?: (string | null)[];   // per-word colours of the hook text of ONE clip (index = word number, null = the normal hook colour)
-  showEmoji?: boolean;                               // emoji above the hook (default true)
+  showEmoji?: boolean;                               // emoji on the hook (default true)
+  emojiPos?: 'above' | 'after';                      // above the hook (default) or right after its last line
+  customEmoji?: string;                              // emoji typed by the user, used on every clip instead of the ones in the hook text
   size?: number;                                     // user's hook size in px at 1080 wide; undefined = automatic
 }
 

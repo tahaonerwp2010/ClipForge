@@ -33,6 +33,12 @@ const FONTS = require('./fonts.cjs');
 const DYN = require('./dyn.cjs');
 const EM = require('./emoji.cjs');
 const HK = require('./hook.cjs');
+// The emoji of the hook: the ones the user typed in "Hook emoji" (same on every clip) or, when that is empty, the ones inside the hook text. emojiPos: 'above' (row above the hook, default) | 'after' (right after the last line)
+function hookEmojiOf(title, at) {
+  if (!at || at.showEmoji === false) return [];
+  const own = at.customEmoji ? EM.splitTitle(String(at.customEmoji)).emojis : [];
+  return (own.length ? own : EM.splitTitle(String(title)).emojis).slice(0, 3);
+}
 const plain = t => EM.splitTitle(t).text;
 const LEGACY = { 'Montserrat': 'Montserrat Black', 'Syne': 'Syne ExtraBold', 'JetBrains Mono': 'JetBrains Mono ExtraBold' };
 const fam = f => LEGACY[f] || f;
@@ -85,7 +91,7 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
   if (at.enabled && title && part !== 'behind') {
     const ai = at.animIn || 'none', ao = at.animOut || 'none', ms = Math.round(tShow * 1000);
     const hk = HK.hookLines(title, '', at.lines).split('\n');
-    const pl = HK.placeHook({ lines: hk, W, H, userSize: at.size, px: (at.positionX ?? 50) / 100 * W, py: (at.positionY ?? 10) / 100 * H, measure: hookMeasure(titleFont), rect, emoji: at.showEmoji !== false && EM.splitTitle(String(title)).emojis.length > 0 });
+    const pl = HK.placeHook({ lines: hk, W, H, userSize: at.size, px: (at.positionX ?? 50) / 100 * W, py: (at.positionY ?? 10) / 100 * H, measure: hookMeasure(titleFont), rect, emoji: hookEmojiOf(title, at).length > 0 && at.emojiPos !== 'after', reserve: hookEmojiOf(title, at).length > 0 && at.emojiPos === 'after' ? W * 0.13 : 0 });
     const px = pl.px, py = pl.py;
     let place = `{\\pos(${px},${py})}`, fx = '';
     if (ai === 'slide-up') place = `{\\move(${px},${py + Math.round(70 * k)},${px},${py},0,260)}`;
@@ -161,16 +167,24 @@ function wmImageOf(br) {
 }
 function titleEmojis({ title, branding = {}, W, H, dur = 9999, rect = null }) {
   const at = branding.autoTitle || {};
-  if (!at.enabled || !title || at.showEmoji === false) return [];
-  const { emojis } = EM.splitTitle(String(title));
-  const list = emojis.map(EM.pngForChar).filter(Boolean).slice(0, 3);
+  if (!at.enabled || !title) return [];
+  const list = hookEmojiOf(title, at).map(EM.pngForChar).filter(Boolean);
   if (!list.length) return [];
   const k = W / 1080, hl = HK.hookLines(plain(String(title)), '', at.lines).split('\n');
-  const pl = HK.placeHook({ lines: hl, W, H, userSize: at.size, px: (at.positionX ?? 50) / 100 * W, py: (at.positionY ?? 10) / 100 * H, measure: hookMeasure(fam(at.fontFamily || 'Montserrat Black')), rect, emoji: true });
+  const after = at.emojiPos === 'after';
+  const meas = hookMeasure(fam(at.fontFamily || 'Montserrat Black'));
+  const pl = HK.placeHook({ lines: hl, W, H, userSize: at.size, px: (at.positionX ?? 50) / 100 * W, py: (at.positionY ?? 10) / 100 * H, measure: meas, rect, emoji: !after, reserve: after ? W * 0.13 : 0 });
   const size = pl.fs, em = Math.round(size * 1.1), gap = Math.round(em * 0.1);
   const total = list.length * em + (list.length - 1) * gap;
-  const cx = pl.px, y = Math.max(0, pl.top + Math.round((pl.extra - em) / 2));
   const endT = at.showSeconds > 0 ? Math.min(dur, at.showSeconds) : dur;
+  if (after) {
+    const mf = typeof meas === 'function' ? meas : (meas && meas.em), cell = (meas && (meas.cell || (mf && mf.cell))) || 1.22;
+    const lastW = mf ? mf(String(hl[hl.length - 1] || '').toUpperCase()) * size / cell : size * 4;
+    const cy = pl.py + (hl.length - 1) * size / 2, y = Math.max(0, Math.round(cy - em / 2));
+    const x0 = Math.max(0, Math.min(W - total - Math.round(W * 0.02), Math.round(pl.px + lastW / 2 + Math.round(size * 0.18))));
+    return list.map((png, i) => ({ png, size: em, start: 0, end: endT, x: x0 + i * (em + gap), y }));
+  }
+  const cx = pl.px, y = Math.max(0, pl.top + Math.round((pl.extra - em) / 2));
   return list.map((png, i) => ({ png, size: em, start: 0, end: endT, x: Math.max(0, Math.min(W - em, Math.round(cx - total / 2 + i * (em + gap)))), y }));
 }
 module.exports = { emojiMode, wmImageOf, build, fontsUsed, titleEmojis };
