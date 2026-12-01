@@ -360,9 +360,18 @@ export const wmImg = (b: any) => b.watermarkType === 'both'
   ? { x: b.watermarkImgX ?? 80, y: b.watermarkImgY ?? 92, op: b.watermarkImgOpacity ?? 100 }
   : { x: b.watermarkPositionX ?? 20, y: b.watermarkPositionY ?? 92, op: b.watermarkOpacity ?? 100 };
 
-const EMOJI_RE = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)/gu;
+const EMOJI_RE = /(?:[0-9#*]\uFE0F?\u20E3|[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)/gu;
 /** The hook text as the video draws it: emojis are taken out of the words and shown as their own row above the text (when the emoji option is on). */
 export function splitHookEmoji(text: string): { text: string; emojis: string[] } {
   const raw = String(text || ''); const emojis = raw.match(EMOJI_RE) || [];
   return { text: raw.replace(EMOJI_RE, '').replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').trim(), emojis: emojis.slice(0, 3) };
+}
+
+/** Emoji chosen in "Hook emoji": one chosen -> every hook gets it; several -> each hook gets `count` of them, picked from the hook text (same maths as the render engine in ass.cjs). */
+export function splitEmojiList(text: string): string[] { return String(text || '').match(EMOJI_RE) || []; }
+export function pickHookEmojis(hookPlainText: string, chosen: string[], count = 1): string[] {
+  const n = Math.max(1, Math.min(3, Math.floor(count || 1)));
+  if (chosen.length <= n) return chosen;
+  let h = 7; for (const ch of hookPlainText) h = (h * 31 + (ch.codePointAt(0) || 0)) % 1000003;
+  return Array.from({ length: n }, (_, k) => chosen[(h + k) % chosen.length]);
 }

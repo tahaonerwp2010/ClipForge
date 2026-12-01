@@ -19,7 +19,7 @@ import { DynCaption } from './DynCaption';
 import { ClassicCaption, getClassic } from './ClassicCaption';
 import { getDyn } from '../utils/dynCaptions';
 import { SECONDARY_FOOTAGE } from '../data/sampleVideos';
-import { getContextualEmoji, CAPCUT_DYNAMIC_COLORS, hookLines, placeHook, hookWordTokens, wmImg, splitHookEmoji, type FootageBand } from '../utils/captionHelpers';
+import { getContextualEmoji, CAPCUT_DYNAMIC_COLORS, hookLines, placeHook, hookWordTokens, wmImg, splitHookEmoji, splitEmojiList, pickHookEmojis, type FootageBand } from '../utils/captionHelpers';
 
 interface PhonePreviewProps {
   videoUrl: string;
@@ -850,8 +850,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
           {branding.autoTitle?.enabled && (() => {
             const hkFull = splitHookEmoji(branding.autoTitle.title || clipTitle || 'THE VIRAL TRUTH');
             const hkText = hkFull.text || 'THE VIRAL TRUTH';
-            const own = splitHookEmoji(branding.autoTitle.customEmoji || '').emojis;
-            const hkEmojis = branding.autoTitle.showEmoji !== false ? (own.length ? own : hkFull.emojis).slice(0, 3) : [];
+            const own = splitEmojiList(branding.autoTitle.customEmoji || '');
+            const hkEmojis = branding.autoTitle.showEmoji !== false ? (own.length ? pickHookEmojis(hkFull.text.replace(/\s+/g, ' '), own, branding.autoTitle.emojiCount) : hkFull.emojis.slice(0, 3)) : [];
             const emAfter = branding.autoTitle.emojiPos === 'after';   // the emoji option on = a row of emojis above the hook, off = none
             const hkLines = hookLines(hkText, branding.autoTitle.lines || 2);
             const pl = placeHook({ lines: hkLines, userSize: branding.autoTitle.size, px: (branding.autoTitle.positionX ?? 50) / 100 * 1080, py: (branding.autoTitle.positionY ?? 10) / 100 * 1920, family: branding.autoTitle.fontFamily, footage: footageRect !== undefined ? footageRect : measuredBand, emoji: hkEmojis.length > 0 && !emAfter, reserve: hkEmojis.length > 0 && emAfter ? 140 : 0 });

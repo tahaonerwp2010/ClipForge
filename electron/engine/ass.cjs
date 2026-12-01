@@ -37,7 +37,12 @@ const HK = require('./hook.cjs');
 function hookEmojiOf(title, at) {
   if (!at || at.showEmoji === false) return [];
   const own = at.customEmoji ? EM.splitTitle(String(at.customEmoji)).emojis : [];
-  return (own.length ? own : EM.splitTitle(String(title)).emojis).slice(0, 3);
+  if (!own.length) return EM.splitTitle(String(title)).emojis.slice(0, 3);
+  // chosen emoji: one chosen -> every hook gets it; several chosen -> each hook gets `emojiCount` (default 1) of them, picked from the hook text so the same hook always gets the same ones (keep identical to pickHookEmojis in captionHelpers.ts)
+  const n = Math.max(1, Math.min(3, Math.floor(+at.emojiCount || 1)));
+  if (own.length <= n) return own;
+  let h = 7; for (const ch of String(plain(String(title)))) h = (h * 31 + ch.codePointAt(0)) % 1000003;
+  return Array.from({ length: n }, (_, k) => own[(h + k) % own.length]);
 }
 const plain = t => EM.splitTitle(t).text;
 const LEGACY = { 'Montserrat': 'Montserrat Black', 'Syne': 'Syne ExtraBold', 'JetBrains Mono': 'JetBrains Mono ExtraBold' };
