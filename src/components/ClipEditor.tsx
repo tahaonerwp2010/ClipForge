@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HookEmojiControls } from './HookEmojiControls';
-import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
+import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Clapperboard, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
 import { PhonePreview } from './PhonePreview';
 import { CaptionsTab } from './tabs/CaptionsTab';
 import { BrandingTab } from './tabs/BrandingTab';
@@ -25,7 +25,7 @@ interface Props {
   fallback: { captions: CaptionConfig; branding: BrandingConfig; grading: VideoGradingConfig; framing: InnerFramingConfig };
 }
 
-type Cat = 'captions' | 'effects' | 'hook' | 'layout' | 'banner' | 'watermark' | 'music';
+type Cat = 'captions' | 'effects' | 'hook' | 'layout' | 'banner' | 'watermark' | 'outro' | 'music';
 const CATS: { id: Cat; label: string; Icon: React.ElementType }[] = [
   { id: 'captions', label: 'Captions', Icon: Type },
   { id: 'effects', label: 'Effects', Icon: Zap },
@@ -33,6 +33,7 @@ const CATS: { id: Cat; label: string; Icon: React.ElementType }[] = [
   { id: 'layout', label: 'Layout', Icon: Layers },
   { id: 'banner', label: 'Banner', Icon: PanelTop },
   { id: 'watermark', label: 'Watermark', Icon: Stamp },
+  { id: 'outro', label: 'End screen', Icon: Clapperboard },
   { id: 'music', label: 'Music', Icon: Music },
 ];
 
@@ -60,7 +61,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
   const snapPending = useRef(false);
   const ctl = useRef<{ paused: boolean; cancel: boolean; wake: (() => void) | null }>({ paused: false, cancel: false, wake: null });
   const snap = useRef('');
-  const snapOf = (c: any, b: any, f: any) => { const { autoTitle, ...rest } = b || {}; const { title: _t, wordColors: _w, ...hk } = autoTitle || {}; return { cap: c, hook: { ...hk, w: (autoTitle || {}).wordColors, t: (autoTitle || {}).title }, ban: { s: rest.showHookTitle, h: rest.hookTitle, bg: rest.bannerShowBackground, bx: rest.bannerPositionX, by: rest.bannerPositionY, bc: rest.hookBgColor, bt: rest.hookTextColor, bf: rest.hookFontFamily }, wm: { s: rest.showWatermark, h: rest.creatorHandle, t: rest.watermarkType, i: rest.watermarkImage?.path, x: rest.watermarkPositionX, y: rest.watermarkPositionY, z: rest.watermarkFontSize, c: rest.watermarkColor, f: rest.watermarkFontFamily }, mu: { m: rest.bgMusic, v: rest.musicVolume }, fx: f }; };
+  const snapOf = (c: any, b: any, f: any) => { const { autoTitle, ...rest } = b || {}; const { title: _t, wordColors: _w, ...hk } = autoTitle || {}; return { out: (rest.outro ? { ...rest.outro, image: rest.outro.image?.path } : null), cap: c, hook: { ...hk, w: (autoTitle || {}).wordColors, t: (autoTitle || {}).title }, ban: { s: rest.showHookTitle, h: rest.hookTitle, bg: rest.bannerShowBackground, bx: rest.bannerPositionX, by: rest.bannerPositionY, bc: rest.hookBgColor, bt: rest.hookTextColor, bf: rest.hookFontFamily }, wm: { s: rest.showWatermark, h: rest.creatorHandle, t: rest.watermarkType, i: rest.watermarkImage?.path, x: rest.watermarkPositionX, y: rest.watermarkPositionY, z: rest.watermarkFontSize, c: rest.watermarkColor, f: rest.watermarkFontFamily }, mu: { m: rest.bgMusic, v: rest.musicVolume }, fx: f }; };
   const cur = useRef(0), doneBefore = useRef(0), span = useRef(1);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(clip.duration || 0);
@@ -83,6 +84,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
         if (st.grading?.fx) setFxState(f => ({ ...f, ...st.grading.fx }));
         if (st.captions) setCaptions({ ...fallback.captions, ...st.captions });
         const b = { ...fallback.branding, ...(st.branding || {}) } as any;
+        if (b.outro?.image?.path && !b.outro.image.dataUrl) b.outro = { ...b.outro, image: { ...b.outro.image, dataUrl: fileUrl(b.outro.image.path) } };
         if (b.watermarkImage?.path && !b.watermarkImage.dataUrl) b.watermarkImage = { ...b.watermarkImage, dataUrl: fileUrl(b.watermarkImage.path) };
         const h = st.clips?.[index]?.hookText || clip.hookText;
         setBranding({ ...b, autoTitle: { ...fallback.branding.autoTitle, ...(b.autoTitle || {}), enabled: b.autoTitle ? b.autoTitle.enabled !== false : true, title: h, wordColors: st.clips?.[index]?.hookColors || undefined } });
@@ -112,6 +114,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
   const brandingOut = () => {
     const b: any = { ...branding };
     if (b.watermarkImage) b.watermarkImage = { path: b.watermarkImage.path, name: b.watermarkImage.name };
+    if (b.outro?.image) b.outro = { ...b.outro, image: { path: b.outro.image.path, name: b.outro.image.name } };
     if (!b.bgMusic) b.bgMusic = null;                                   // null = remove the music
     delete b.autoTitle;
     return b;
@@ -120,7 +123,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
   const changedParts = () => {
     let o: any = null; try { o = snap.current && snap.current !== 'pending' ? JSON.parse(snap.current) : null; } catch {}
     const n: any = JSON.parse(JSON.stringify(snapOf(captions, branding, fx)));
-    const lab: Record<string, string> = { cap: 'Captions', hook: 'Hook', ban: 'Banner', wm: 'Watermark', mu: 'Music', fx: 'Effects' };
+    const lab: Record<string, string> = { cap: 'Captions', hook: 'Hook', ban: 'Banner', wm: 'Watermark', mu: 'Music', out: 'End screen', fx: 'Effects' };
     if (!o) return Object.values(lab);
     return [...Object.keys(lab).filter(k => JSON.stringify(o[k]) !== JSON.stringify(n[k])).map(k => lab[k]), ...(layoutChanged() ? ['Layout'] : [])];
   };
@@ -284,6 +287,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                 )}
                 {cat === 'banner' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="banner" />}
                 {cat === 'watermark' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="watermark" />}
+                {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" />}
                 {cat === 'music' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="music" />}
               </div>
             </div>

@@ -134,7 +134,7 @@ async function rerender(outDir, i, ov, onProgress, deps, hw = 'cpu') {
   } catch {}
   await R.renderClip({ capSfx: CAPSFX.build({ words: x.cw, clipStart: x.start, clipEnd: x.end, captions: x.captions, branding: x.branding, seed: i + 1 }), broll, behind: x.behind, assBehind: x.assBehind, quality: x.quality, fx, input: x.input, start: x.start, end: x.end, out: tmp, assText: x.ass, ratio: st.ratio || '9:16', framing: x.fr, grading: st.grading,
     workDir: w, track: (st.tracks || [])[i] || null, emojis: x.emojis, emojiBox: x.emojiBox, srcAspect: x.info.width / x.info.height, hasAudio: x.info.hasAudio !== false, fontFamilies: x.fontFamilies,
-    watermark: x.watermark, music: x.music, split: st.split || undefined, fps: Math.round(x.info.fps || 30) || 30, hw, onProgress });
+    watermark: x.watermark, music: x.music, outro: require('./outro.cjs').config(x.branding), split: st.split || undefined, fps: Math.round(x.info.fps || 30) || 30, hw, onProgress });
   const finalOut = await replaceFile(tmp, out);
   let thumb; try { thumb = await R.thumbnail(finalOut, path.join(w, 't.jpg')); } catch {}
   try { fs.rmSync(w, { recursive: true, force: true }); } catch {}

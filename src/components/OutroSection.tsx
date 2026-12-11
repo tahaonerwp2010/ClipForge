@@ -1,0 +1,101 @@
+import React from 'react';
+import { Clapperboard, ImagePlus, Trash2 } from 'lucide-react';
+import { BrandingConfig } from '../types/clipper';
+import { FontPicker } from './common/FontPicker';
+import { ColorPicker } from './common/ColorPicker';
+
+// End screen: at the end of every clip a transition leads to a plain / gradient screen with your text and optional logo.
+export const TRANSITIONS: [string, string][] = [['fade', 'Fade'], ['dip', 'Dip to black'], ['dissolve', 'Dissolve'], ['slideup', 'Slide up'], ['slideleft', 'Slide left'], ['wipe', 'Wipe'], ['circle', 'Circle open'], ['zoom', 'Zoom in'], ['pixel', 'Pixelate'], ['blur', 'Blur']];
+const BGS: [string, string][] = [['black', 'Black'], ['dark', 'Dark'], ['color', 'Colour'], ['gradient', 'Gradient']];
+const ANIMS: [string, string][] = [['pop', 'Pop'], ['fade', 'Fade in'], ['rise', 'Rise'], ['slide', 'Slide in'], ['none', 'None']];
+const PRESETS: { name: string; text: string; subtext: string }[] = [
+  { name: 'Full episode', text: 'Full episode on YouTube', subtext: '@yourchannel' },
+  { name: 'Follow', text: 'Follow for more', subtext: '@yourhandle' },
+  { name: 'Watch full video', text: 'Watch the full video', subtext: 'Link in bio' },
+  { name: 'Part 2', text: 'Part 2 coming soon', subtext: 'Follow so you don’t miss it' },
+];
+
+const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNode }> = ({ on, onClick, children }) => (
+  <button type="button" onClick={onClick} className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer whitespace-nowrap ${on ? 'bg-[#12201a] border border-[#3f9a5a] text-[#8fd0a4] font-bold' : 'bg-[#0f1c16] border border-[#1d3228] text-neutral-400 hover:text-white'}`}>{children}</button>
+);
+
+export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange: (b: BrandingConfig) => void }> = ({ branding, onBrandingChange }) => {
+  const o: any = branding.outro || {};
+  const on = !!o.enabled;
+  const set = (patch: any) => onBrandingChange({ ...branding, outro: { text: '', subtext: '', duration: 2.5, transition: 'fade', transitionSec: 0.6, bg: 'black', textColor: '#FFFFFF', accentColor: '#BEF264', anim: 'pop', size: 100, imageSize: 40, upper: true, color: '#0b3d2a', color2: '#000000', ...o, ...patch } });
+  const pickImage = async () => {
+    const img = await (window as any).electronAPI?.pickImage?.();
+    if (img) { set({ image: img }); return; }
+    if ((window as any).electronAPI?.pickImage) return;
+    const input = document.createElement('input'); input.type = 'file'; input.accept = '.png,.jpg,.jpeg,.jfif,.webp,image/*';
+    input.onchange = () => { const f = input.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => set({ image: { path: '', name: f.name, dataUrl: String(r.result) } }); r.readAsDataURL(f); };
+    input.click();
+  };
+  const bgCss = o.bg === 'gradient' ? `linear-gradient(180deg, ${o.color || '#0b3d2a'}, ${o.color2 || '#000000'})` : o.bg === 'color' ? (o.color || '#0b3d2a') : o.bg === 'dark' ? '#0b0f0d' : '#000';
+  const dur = Math.max(1, Math.min(8, +o.duration || 2.5));
+  return (
+    <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"><Clapperboard className="w-3.5 h-3.5" /> End screen</div>
+          <p className="text-[10px] text-neutral-400 mt-0.5">At the end of every clip a transition leads to a screen with your message (call to action, channel name, logo…).</p>
+        </div>
+        <button type="button" onClick={() => set({ enabled: !on })} className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${on ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
+          <div className={`w-5 h-5 rounded-full bg-black transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`} />
+        </button>
+      </div>
+      {on && (
+        <div className="flex gap-4 flex-wrap md:flex-nowrap">
+          <div className="flex-1 min-w-[240px] space-y-3 text-[11px]">
+            <div className="flex gap-1.5 flex-wrap">{PRESETS.map(p => <Chip key={p.name} on={o.text === p.text} onClick={() => set({ text: p.text, subtext: p.subtext })}>{p.name}</Chip>)}</div>
+            <div className="space-y-1">
+              <label className="text-neutral-400">Main text</label>
+              <textarea value={o.text || ''} rows={2} maxLength={120} onChange={e => set({ text: e.target.value })} placeholder="Full episode: Global Southing on YouTube" className="w-full bg-[#09100d] border border-[#20322a] rounded-lg px-2 py-1.5 text-xs text-white outline-none resize-none" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-neutral-400">Second line (handle, link, …)</label>
+              <input value={o.subtext || ''} maxLength={80} onChange={e => set({ subtext: e.target.value })} placeholder="@globalsouthing" className="w-full bg-[#09100d] border border-[#20322a] rounded-lg px-2 py-1.5 text-xs text-white outline-none" />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-neutral-400">Logo / picture</span>
+              {o.image ? (<>
+                <img src={o.image.dataUrl} alt="" className="h-8 w-8 object-contain rounded bg-black/40" />
+                <button type="button" onClick={() => set({ image: undefined })} className="text-[10px] text-rose-400 hover:underline cursor-pointer font-bold flex items-center gap-1"><Trash2 className="w-3 h-3" /> Remove</button>
+              </>) : (
+                <button type="button" onClick={pickImage} className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#12201a] border border-[#3f9a5a] text-[#8fd0a4] font-bold cursor-pointer"><ImagePlus className="w-3.5 h-3.5" /> Add picture</button>
+              )}
+            </div>
+            {o.image && <label className="flex items-center gap-2 text-neutral-400">Picture size <input type="range" min={10} max={80} value={o.imageSize ?? 40} onChange={e => set({ imageSize: +e.target.value })} className="flex-1 accent-[#bef264]" /><span className="font-mono text-[#8fd0a4] w-9 text-right">{o.imageSize ?? 40}%</span></label>}
+            <div className="space-y-1"><div className="text-neutral-400">Transition into the end screen</div><div className="flex gap-1.5 flex-wrap">{TRANSITIONS.map(([id, l]) => <Chip key={id} on={(o.transition || 'fade') === id} onClick={() => set({ transition: id })}>{l}</Chip>)}</div></div>
+            <div className="space-y-1"><div className="text-neutral-400">Background</div><div className="flex gap-1.5 flex-wrap">{BGS.map(([id, l]) => <Chip key={id} on={(o.bg || 'black') === id} onClick={() => set({ bg: id })}>{l}</Chip>)}</div></div>
+            {(o.bg === 'color' || o.bg === 'gradient') && (
+              <div className="flex gap-4 flex-wrap">
+                <ColorPicker label={o.bg === 'gradient' ? 'Top colour:' : 'Colour:'} value={o.color || '#0b3d2a'} onChange={(c: string) => set({ color: c })} />
+                {o.bg === 'gradient' && <ColorPicker label="Bottom colour:" value={o.color2 || '#000000'} onChange={(c: string) => set({ color2: c })} />}
+              </div>
+            )}
+            <div className="space-y-1"><div className="text-neutral-400">Text animation</div><div className="flex gap-1.5 flex-wrap">{ANIMS.map(([id, l]) => <Chip key={id} on={(o.anim || 'pop') === id} onClick={() => set({ anim: id })}>{l}</Chip>)}</div></div>
+            <FontPicker label="Font" value={o.fontFamily || 'Montserrat Black'} onChange={(f?: string) => set({ fontFamily: f || 'Montserrat Black' })} />
+            <div className="flex gap-4 flex-wrap">
+              <ColorPicker label="Text colour:" value={o.textColor || '#FFFFFF'} onChange={(c: string) => set({ textColor: c })} />
+              <ColorPicker label="Second line colour:" value={o.accentColor || '#BEF264'} onChange={(c: string) => set({ accentColor: c })} />
+            </div>
+            <label className="flex items-center gap-2 text-neutral-400">Text size <input type="range" min={50} max={160} value={o.size ?? 100} onChange={e => set({ size: +e.target.value })} className="flex-1 accent-[#bef264]" /><span className="font-mono text-[#8fd0a4] w-10 text-right">{o.size ?? 100}%</span></label>
+            <label className="flex items-center gap-2 text-neutral-400">Length <input type="range" min={1.5} max={6} step={0.5} value={dur} onChange={e => set({ duration: +e.target.value })} className="flex-1 accent-[#bef264]" /><span className="font-mono text-[#8fd0a4] w-10 text-right">{dur}s</span></label>
+            <label className="flex items-center gap-2 text-neutral-400">Transition speed <input type="range" min={0.3} max={1.2} step={0.1} value={o.transitionSec ?? 0.6} onChange={e => set({ transitionSec: +e.target.value })} className="flex-1 accent-[#bef264]" /><span className="font-mono text-[#8fd0a4] w-10 text-right">{(o.transitionSec ?? 0.6).toFixed(1)}s</span></label>
+            <label className="flex items-center gap-2 text-neutral-300 cursor-pointer"><input type="checkbox" checked={o.upper !== false} onChange={e => set({ upper: e.target.checked })} className="accent-[#bef264]" /> CAPITAL LETTERS</label>
+            <p className="text-[10px] text-neutral-500">The end screen is added after the last second of the clip, so nothing that is said gets cut. The clip gets {dur - (o.transitionSec ?? 0.6) > 0 ? (dur - (o.transitionSec ?? 0.6)).toFixed(1) : 0}s longer.</p>
+          </div>
+          <div className="shrink-0 mx-auto md:mx-0">
+            <div className="text-[10px] text-neutral-500 mb-1 text-center">Preview</div>
+            <div className="w-[120px] h-[213px] rounded-xl overflow-hidden border border-[#20322a] flex flex-col items-center justify-center gap-1.5 px-2 text-center" style={{ background: bgCss }}>
+              {o.image && <img src={o.image.dataUrl} alt="" style={{ width: `${(o.imageSize ?? 40)}%` }} className="object-contain" />}
+              {o.text && <div className="font-black leading-tight" style={{ color: o.textColor || '#fff', fontSize: `${Math.round(9 * (o.size ?? 100) / 100)}px`, textTransform: o.upper === false ? 'none' : 'uppercase' }}>{o.text}</div>}
+              {o.subtext && <div className="font-bold leading-tight" style={{ color: o.accentColor || '#bef264', fontSize: `${Math.round(5.5 * (o.size ?? 100) / 100)}px` }}>{o.subtext}</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

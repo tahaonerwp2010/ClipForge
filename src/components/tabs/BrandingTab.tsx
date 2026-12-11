@@ -20,6 +20,7 @@ import {
   Pause
 } from 'lucide-react';
 import { FontPicker } from '../common/FontPicker';
+import { OutroSection } from '../OutroSection';
 import { ColorPicker } from '../common/ColorPicker';
 
 interface BrandingTabProps {
@@ -27,7 +28,7 @@ interface BrandingTabProps {
   onBrandingChange: (branding: BrandingConfig) => void;
   clipTitle?: string;
   footageRect?: FootageBand;   // where the footage sits (the hook size limit keeps the hook above / below it)
-  only?: 'hook' | 'banner' | 'watermark' | 'music';   // show a single block (used by the clip editor)
+  only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music';   // show a single block (used by the clip editor)
 }
 
 const AVAILABLE_FONTS = [
@@ -838,6 +839,8 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
         )}
       </section>
       </>)}
+
+      {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} />}
 
       {show('music') && <MusicSection branding={branding} onBrandingChange={onBrandingChange} />}
     </div>

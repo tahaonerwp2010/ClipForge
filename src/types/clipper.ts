@@ -140,6 +140,14 @@ export interface BrandingConfig {
   watermarkImageSize?: number;   // % of video width, 5 - 60
   watermarkOpacity?: number;     // 10 - 100
 
+  // End screen: a transition at the end of every clip into a screen with a message / logo
+  outro?: {
+    enabled: boolean; text?: string; subtext?: string; duration?: number; transition?: string; transitionSec?: number;
+    bg?: 'black' | 'dark' | 'color' | 'gradient'; color?: string; color2?: string; textColor?: string; accentColor?: string;
+    fontFamily?: string; size?: number; anim?: 'pop' | 'fade' | 'rise' | 'slide' | 'none'; upper?: boolean;
+    image?: { path: string; name: string; dataUrl: string }; imageSize?: number;
+  };
+
   // 4. Background music
   bgMusic?: {
     path: string; name: string; url: string;

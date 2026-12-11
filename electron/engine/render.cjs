@@ -280,13 +280,19 @@ function filterGraph({ W, H, framing, grading, hasAss, track, emojiGroups = [], 
   return { graph, note, gpuUsed };
 }
 
-async function renderClip({ quality = 1080, input, start, end, out, assText, ratio, framing, grading, workDir, hasAudio = true, track, emojis = [], emojiBox, onProgress, srcAspect, fontFamilies = [], watermark, music, split, fx, fps = 30, behind = null, assBehind = '', broll = [], hw = 'cpu', capSfx = [] }) {
+async function renderClip({ quality = 1080, input, start, end, out, assText, ratio, framing, grading, workDir, hasAudio = true, track, emojis = [], emojiBox, onProgress, srcAspect, fontFamilies = [], watermark, music, split, fx, fps = 30, behind = null, assBehind = '', broll = [], hw = 'cpu', capSfx = [], outro = null }) {
   const [W, H] = dimsFor(ratio, quality);
   fs.mkdirSync(workDir, { recursive: true });
   if (assText) fs.writeFileSync(path.join(workDir, 'captions.ass'), assText, 'utf8');
   if (assBehind) fs.writeFileSync(path.join(workDir, 'captions_behind.ass'), assBehind, 'utf8');
   if (split) behind = null;
-  FONTS.stageFonts(path.join(workDir, 'fonts'), fontFamilies);
+  let OB = null;                                                // end screen (outro): transition to a plain screen with text / logo after the clip
+  if (outro) {
+    let ar = 1; if (outro.imagePath) { try { const pi = await probe(outro.imagePath); if (pi.width && pi.height) ar = pi.height / pi.width; } catch {} }
+    OB = require('./outro.cjs').build(outro, W, H, fps, ar); fs.writeFileSync(path.join(workDir, 'outro.ass'), OB.ass, 'utf8');
+    if (outro.imagePath) { const ext = (path.extname(outro.imagePath).toLowerCase() || '.png').replace('.jfif', '.jpg').replace('.jpeg', '.jpg'); OB.imgFile = path.join(workDir, 'outro_logo' + ext); fs.copyFileSync(outro.imagePath, OB.imgFile); }
+  }
+  FONTS.stageFonts(path.join(workDir, 'fonts'), [...fontFamilies, ...(outro ? [outro.fontFamily || 'Montserrat Black'] : [])]);
   const byPng = new Map();
   for (const e of emojis) {
     const key = `${e.png}|${e.x ?? ''}|${e.y ?? ''}|${e.size ?? ''}`;
@@ -375,7 +381,17 @@ async function renderClip({ quality = 1080, input, start, end, out, assText, rat
     graph += g; aSrc = 'asfx'; aMap = '[asfx]';
   }
   if (musicIdx != null) graph += ';' + musicChain(musicIdx, music, end - start, aSrc);
-  const total = end - start;
+  const total = end - start + (OB ? OB.dur - OB.tsec : 0);
+  let outroInputs = [], outroG = '', outroA = '';
+  if (OB) {
+    const oi = nextIdx++; outroInputs.push('-f', 'lavfi', '-i', OB.bg);
+    let logoLab = '';
+    if (OB.logo && OB.imgFile) { const li = nextIdx++; outroInputs.push('-loop', '1', '-framerate', String(fps), '-t', String(OB.dur), '-i', OB.imgFile); logoLab = `;[${li}:v]scale=${OB.logo.w}:-2,format=rgba,fade=t=in:st=${(OB.tsec * 0.55).toFixed(2)}:d=0.4:alpha=1[olg]`; OB.logoLab = true; outroG = logoLab; }
+    outroG += `;[${oi}:v]format=yuv420p,ass=outro.ass:fontsdir=fonts[obg]`;
+    outroG += OB.logoLab ? `;[obg][olg]overlay=(W-w)/2:${OB.logo.y}:shortest=1,format=yuv420p,settb=AVTB,fps=${fps}[ov]` : `;[obg]settb=AVTB,fps=${fps}[ov]`;
+    outroG += `;[vpre]format=yuv420p,settb=AVTB,fps=${fps}[vm];[vm][ov]xfade=transition=${OB.trans}:duration=${OB.tsec}:offset=${(end - start - OB.tsec).toFixed(3)}[v]`;
+    if (hasAudio) { const si = nextIdx++; outroInputs.push('-f', 'lavfi', '-t', String(OB.dur), '-i', 'anullsrc=r=44100:cl=stereo'); outroA = `@@A@@;[${si}:a]aformat=sample_fmts=fltp:channel_layouts=stereo[osil];[oa1][osil]acrossfade=d=${OB.tsec}:c1=tri:c2=tri[aoutro]`; }
+  }
   // Attempts, best first. Graphics-card mode: (1) NVIDIA decode + scale on the card, (2) card decode only, (3) card encode only, (4) processor. Any failure drops to the next one.
   const atts = [];
   let note = null;
@@ -391,9 +407,11 @@ async function renderClip({ quality = 1080, input, start, end, out, assText, rat
     }
   }
   atts.push({ pre: [], g: mkGraph(false, false), enc: 'cpu' });
+  if (OB) for (let q = atts.length - 1; q >= 0; q--) if (atts[q].pre.includes('-hwaccel_output_format')) atts.splice(q, 1);      // the end screen is built on normal frames
   const buildArgs = async (at) => ['-y', '-ss', String(start), '-t', String(end - start), ...at.pre, '-i', path.resolve(input),
     ...emojiGroups.flatMap(g => ['-i', g.png]), ...maskArgs, ...splitInputs, ...sfxInputs, ...behindInputs, ...brollInputs,
-    '-filter_complex', at.g.graph + graph, '-map', '[v]', ...(hasAudio ? ['-map', musicIdx != null ? '[aout]' : aMap, '-c:a', 'aac', '-b:a', '160k'] : []),
+    ...outroInputs,
+    '-filter_complex', (OB ? at.g.graph.replace(/\[v\]\s*$/, '[vpre]') : at.g.graph) + graph + (OB ? outroG + (hasAudio ? outroA.replace('@@A@@', `;${(musicIdx != null ? '[aout]' : (String(aMap).startsWith('[') ? aMap : `[${aMap}]`))}aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[oa1]`) : '') : ''), '-map', '[v]', ...(hasAudio ? ['-map', OB ? '[aoutro]' : (musicIdx != null ? '[aout]' : aMap), '-c:a', 'aac', '-b:a', '160k'] : []),
     ...(await encoderArgs(at.enc)), '-movflags', '+faststart', '-map_chapters', '-1', '-map_metadata', '-1', path.resolve(out)];   // never copy chapters / tags from the sound files into the clip
   const runIt = (a) => run(ffmpeg(), a, { cwd: workDir, onStderr: s => {
     const m = [...s.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].pop();
