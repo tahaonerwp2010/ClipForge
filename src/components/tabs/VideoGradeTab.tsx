@@ -268,6 +268,18 @@ export const VideoGradeTab: React.FC<VideoGradeTabProps> = ({
             />
           </label>
 
+          {/* Finishing look */}
+          <div className="p-3 rounded-xl bg-[#0b1410] border border-[#1a2c24]">
+            <div className="text-xs font-bold text-white">Finishing look</div>
+            <p className="text-[10px] text-neutral-400 mt-0.5 mb-2">One click colour, glow and grain on top of your clip. Free, runs locally.</p>
+            <div className="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Finishing look">
+              {([['none', 'None'], ['cinematic', 'Cinematic'], ['glow', 'Glow'], ['film', 'Film grain'], ['vhs', 'VHS'], ['neon', 'Neon edge']] as const).map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={((grading as any).look || 'none') === v} onClick={() => onGradingChange({ ...grading, look: v } as any)}
+                  className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70 ${((grading as any).look || 'none') === v ? 'bg-[#bef264] text-black border-[#bef264]' : 'bg-[#0f1c16] text-neutral-200 border-[#1d3228] hover:border-[#3f9a5a]'}`}>{t}</button>
+              ))}
+            </div>
+          </div>
+
           {/* Voice clean-up */}
           <label className="flex items-center justify-between p-3 rounded-xl bg-[#0b1410] border border-[#1a2c24] hover:border-[#273d32] cursor-pointer transition-colors">
             <div>

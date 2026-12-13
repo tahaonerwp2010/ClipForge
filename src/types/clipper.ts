@@ -48,6 +48,7 @@ export interface VideoGradingConfig {
   vignette: boolean;
   speedBoost: number; // 1.0 or 1.05
   cleanAudio?: boolean; // voice clean-up: noise reduction + even loudness
+  look?: 'none' | 'cinematic' | 'glow' | 'film' | 'vhs' | 'neon'; // one-click finishing look (colour, glow, grain, edges)
   fx?: AutoFxConfig;
   broll?: BRollConfig;
 }
@@ -109,6 +110,7 @@ export interface AutoTitleConfig {
 }
 
 export interface BrandingConfig {
+  keywordCards?: boolean; // big slam word on numbers and key words
   barOverlay?: { enabled: boolean; color?: string; position?: 'top' | 'bottom'; height?: number };
   // 1. AI Auto Title
   autoTitle: AutoTitleConfig;
@@ -146,6 +148,8 @@ export interface BrandingConfig {
     bg?: 'black' | 'dark' | 'color' | 'gradient'; color?: string; color2?: string; textColor?: string; accentColor?: string;
     fontFamily?: string; size?: number; anim?: 'pop' | 'fade' | 'rise' | 'slide' | 'none'; upper?: boolean;
     image?: { path: string; name: string; dataUrl: string }; imageSize?: number;
+    posX?: number; posY?: number;                          // text position in % of the frame (centre of the text block)
+    mode?: 'screen' | 'overlay'; overlaySec?: number; dim?: number; outline?: number;   // overlay = on the last seconds of the clip, no extra screen
   };
 
   // 4. Background music

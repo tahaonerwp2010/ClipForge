@@ -261,6 +261,14 @@ function filterGraph({ W, H, framing, grading, hasAss, track, emojiGroups = [], 
     graph += `;[${watermark.idx}:v]format=rgba,scale=${w}:-2,colorchannelmixer=aa=${op}[wm];[${last}][wm]overlay=x='max(0,min(W-w,${px}-w/2))':y='max(0,min(H-h,${py}-h/2))'[ow]`;
     last = 'ow';
   }
+  { const lk = grading && grading.look;                                   // one-click finishing look (static, applies to the whole clip)
+    const blm = (sig, op) => { graph += `;[${last}]split[lk1][lk2];[lk2]gblur=sigma=${sig},eq=brightness=-0.1:saturation=1.25[lk3];[lk1][lk3]blend=all_mode=screen:all_opacity=${op},format=yuv420p[lkg]`; last = 'lkg'; };
+    const lf = (f) => { graph += `;[${last}]${f}[lkf]`; last = 'lkf'; };
+    if (lk === 'cinematic') lf('eq=contrast=1.08:saturation=1.1,colorbalance=rs=-0.04:bs=0.05:rh=0.05:bh=-0.04,vignette=angle=PI/5,noise=alls=5:allf=t,format=yuv420p');
+    else if (lk === 'glow') { blm(Math.max(8, Math.round(W / 55)), 0.4); lf('vignette=angle=PI/6,format=yuv420p'); }
+    else if (lk === 'film') lf('eq=contrast=1.06:saturation=0.9,vignette=angle=PI/5,noise=alls=12:allf=t+u,format=yuv420p');
+    else if (lk === 'vhs') lf('noise=alls=14:allf=t,rgbashift=rh=-4:bh=4,eq=contrast=1.1:saturation=0.85,vignette=angle=PI/4,format=yuv420p');
+    else if (lk === 'neon') { lf('rgbashift=rh=-5:bh=5:gv=2,eq=saturation=1.2:contrast=1.07,format=yuv420p'); blm(Math.max(6, Math.round(W / 70)), 0.3); } }
   const flashEn = fxFlash.map(t => `between(t,${t},${(t + 0.08).toFixed(2)})`).join('+');
   const glEn = fxGlitch.map(t => `between(t,${t},${(t + 0.22).toFixed(2)})`).join('+');
   const chain = [];
@@ -375,9 +383,10 @@ async function renderClip({ quality = 1080, input, start, end, out, assText, rat
   }
   if (sfxList.length) {                                     // mix the sound effects over the voice
     const fm = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo';
-    let g = `;[${aSrc}]${fm}[sb]`; const labs = ['[sb]'];
+    let g = `;[${aSrc}]${fm},asplit=2[sb][sbk]`; const labs = [];
     sfxList.forEach((e, i) => { const ms = Math.round(e.t * 1000); g += `;[${e.idx}:a]${fm},atrim=duration=${(e.dur || 2).toFixed(2)},afade=t=out:st=${Math.max(0, (e.dur || 2) - 0.2).toFixed(2)}:d=0.2,volume=${Math.max(-40, Math.min(12, e.db))}dB,adelay=${ms}|${ms}[sf${i}]`; labs.push(`[sf${i}]`); });
-    g += `;${labs.join('')}amix=inputs=${labs.length}:duration=first:dropout_transition=0,volume=${labs.length},alimiter=limit=0.97:level=0[asfx]`;
+    // effects sit under the voice: they are ducked whenever someone speaks, then the whole mix is levelled to about -14 LUFS
+    g += `;${labs.join('')}amix=inputs=${labs.length}:duration=longest:dropout_transition=0,volume=${labs.length}[sfxb];[sfxb][sbk]sidechaincompress=threshold=0.03:ratio=5:attack=12:release=260[sfxd];[sb][sfxd]amix=inputs=2:duration=first:dropout_transition=0,volume=2,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.97:level=0[asfx]`;
     graph += g; aSrc = 'asfx'; aMap = '[asfx]';
   }
   if (musicIdx != null) graph += ';' + musicChain(musicIdx, music, end - start, aSrc);

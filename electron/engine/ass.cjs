@@ -15,6 +15,7 @@ for (const c of require('./classic-styles.json').styles) PRESETS[c.id] = { font:
 // emoji styles: 'above' = the classic CapCut emoji over the text, 'below' = the emoji sits under the text
 const emojiMode = st => st === 'capcut-emoji' ? 'above' : (PRESETS[st] && PRESETS[st].emoji ? 'below' : null);
 const USER_COLOR_STYLES = new Set(['capcut-emoji', 'hormozi', 'karaoke']);
+const OUTRO = require('./outro.cjs');
 const bgr = hex => { const h = hex.replace('#', ''); return `&H${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}&`; };
 const esc = t => String(t).replace(/[{}\\]/g, '');
 function ts(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return `${h}:${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`; }
@@ -53,7 +54,8 @@ function hookMeasure(fam) {
   return _meas[fam];
 }
 function cellOf(fam) { try { const f = FONTS.bundled().concat(FONTS.userFonts()).find(x => x.family === fam); return f && f.cell || 1.22; } catch { return 1.22; } }
-function fontsUsed({ captions = {}, branding = {} }) {
+function fontsUsed(a) { const l = fontsCore(a); const b = (a && a.branding) || {}; return OUTRO.isOverlay(b) ? [...l, b.outro.fontFamily || 'Montserrat Black'] : l; }
+function fontsCore({ captions = {}, branding = {} }) {
   const preset = PRESETS[captions.style] || PRESETS['capcut-emoji'];
   const at = branding.autoTitle || {};
   const dyn = DYN.get(captions.style);
@@ -77,7 +79,7 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
   const actives = (USER_COLOR_STYLES.has(captions.style) && captions.highlightColor) ? [captions.highlightColor, ...preset.active.slice(1)] : preset.active;
   const at = branding.autoTitle || {};
   const dynTpl = DYN.get(captions.style);
-  const [capFont, titleFont, hookFont, markFont] = dynTpl ? [DYN.fontsOf(dynTpl)[0], ...fontsUsed({ captions, branding }).slice(-3)].map(fam) : fontsUsed({ captions, branding });
+  const [capFont, titleFont, hookFont, markFont] = dynTpl ? [DYN.fontsOf(dynTpl)[0], ...fontsCore({ captions, branding }).slice(-3)].map(fam) : fontsCore({ captions, branding });
   const L = [
     '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 2', '',
     '[V4+ Styles]',
@@ -92,9 +94,11 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
   const dur = clipEnd - clipStart;
   const pos = (x, y) => `{\\pos(${Math.round(x / 100 * W)},${Math.round(y / 100 * H)})}`;
   const cpos = (x, y) => `{\\pos(${Math.round(x / 100 * W)},${Math.round(y / 100 * H)})${preset.rot ? '\\frz' + preset.rot : ''}}`;
-  const tShow = (at.showSeconds > 0) ? Math.min(dur, at.showSeconds) : dur;
+  const ovr = (part !== 'behind' && dur > 2 && OUTRO.isOverlay(branding)) ? OUTRO.overlayLines(branding.outro, W, H, dur, 'Title', fam(branding.outro.fontFamily || 'Montserrat Black')) : null;
+  const hitsOv = (y, half) => !!ovr && y + half > ovr.y0 - 0.02 * H && y - half < ovr.y1 + 0.02 * H;   // the hook / banner sits where the end message will appear
+  let tShow = (at.showSeconds > 0) ? Math.min(dur, at.showSeconds) : dur;
   if (at.enabled && title && part !== 'behind') {
-    const ai = at.animIn || 'none', ao = at.animOut || 'none', ms = Math.round(tShow * 1000);
+    const ai = at.animIn || 'none', ao = at.animOut || 'none'; let ms = Math.round(tShow * 1000);
     const hk = HK.hookLines(title, '', at.lines).split('\n');
     const pl = HK.placeHook({ lines: hk, W, H, userSize: at.size, px: (at.positionX ?? 50) / 100 * W, py: (at.positionY ?? 10) / 100 * H, measure: hookMeasure(titleFont), rect, emoji: hookEmojiOf(title, at).length > 0 && at.emojiPos !== 'after', reserve: hookEmojiOf(title, at).length > 0 && at.emojiPos === 'after' ? W * 0.13 : 0 });
     const px = pl.px, py = pl.py;
@@ -105,6 +109,7 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
     if (fin || fout) fx += `\\fad(${fin},${fout})`;
     if (ao === 'shrink') fx += `\\t(${Math.max(0, ms - 300)},${ms},\\fscx10\\fscy10\\alpha&HFF&)`;
     const hs = pl.fs;
+    if (hitsOv(py, hs * hk.length * 0.62) && tShow > ovr.t0) { tShow = Math.max(0.5, ovr.t0 - 0.05); ms = Math.round(tShow * 1000); }   // hook steps aside for the end message
     L.push(`Dialogue: 2,${ts(0)},${ts(tShow)},Title,,0,0,0,,${place}{\\fs${hs}}${fx ? '{' + fx + '}' : ''}${hookColored(hk, at)}`);
   }
   const pb = branding.barOverlay;                                   // a thin bar that fills along the clip (watch-time booster)
@@ -113,8 +118,22 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
     const col = bgr(/^#[0-9a-f]{6}$/i.test(pb.color || '') ? pb.color : '#BEF264');
     L.push(`Dialogue: 0,${ts(0)},${ts(dur)},Mark,,0,0,0,,{\\an7\\pos(0,${y})\\bord0\\shad0\\1c${col}\\1a&H00&\\fscx1\\t(0,${Math.round(dur * 1000)},\\fscx100)\\p1}m 0 0 l ${W} 0 ${W} ${bh} 0 ${bh}{\\p0}`);
   }
+  if (ovr) ovr.lines.forEach(l => L.push(l));
+  if (branding.keywordCards && part !== 'behind' && dur > 4) {            // big "slam" word on the key moments (numbers and the AI's keywords)
+    const kws = (Array.isArray(keywords) ? keywords : []).map(x => String(x).toLowerCase().replace(/[^\p{L}\p{N}%$]/gu, '')).filter(x => x.length > 2);
+    const norm = t => String(t || '').replace(/[^\p{L}\p{N}%$]/gu, '');
+    let lastT = -9, n = 0; const cap = Math.max(1, Math.min(4, Math.floor(dur / 12) + 1));
+    for (const w of words) {
+      if (w.start < clipStart || w.start >= clipEnd) continue; const t0 = w.start - clipStart; if (t0 < 1.5 || t0 > dur - 1.2 || t0 - lastT < 5) continue;
+      const raw = norm(w.word || w.text), low = raw.toLowerCase(); if (!raw) continue;
+      const isNum = /\d/.test(raw), isKey = kws.includes(low) && raw.length > 3; if (!isNum && !isKey) continue;
+      const a = Math.round(t0 * 1000), fs2 = Math.round((isNum ? 190 : 150) * k), col = isNum ? '&H3FD6FF&' : '&HFFFFFF&';
+      L.push(`Dialogue: 3,${ts(t0)},${ts(Math.min(dur, t0 + 0.85))},Title,,0,0,0,,{\\an5\\pos(${Math.round(W / 2)},${Math.round(H * 0.4)})\\fs${fs2}\\1c${col}\\bord${Math.round(9 * k)}\\3c&H000000&\\shad${Math.round(4 * k)}\\fscx35\\fscy35\\frz${n % 2 ? 4 : -4}\\t(0,130,\\fscx118\\fscy118)\\t(130,230,\\fscx100\\fscy100)\\fad(0,160)}${esc(raw.toUpperCase())}`);
+      lastT = t0; if (++n >= cap) break;
+    }
+  }
   if (branding.showHookTitle && branding.hookTitle && part !== 'behind')
-    L.push(`Dialogue: 2,${ts(0)},${ts(dur)},Hook,,0,0,0,,${pos(branding.bannerPositionX ?? 50, branding.bannerPositionY ?? 8)}${wrap(esc(plain(branding.hookTitle).toUpperCase()), Math.round(54 * k), W)}`);
+    L.push(`Dialogue: 2,${ts(0)},${ts(ovr && hitsOv((branding.bannerPositionY ?? 8) / 100 * H, 70 * k) ? Math.max(0.5, ovr.t0 - 0.05) : dur)},Hook,,0,0,0,,${pos(branding.bannerPositionX ?? 50, branding.bannerPositionY ?? 8)}${wrap(esc(plain(branding.hookTitle).toUpperCase()), Math.round(54 * k), W)}`);
   if (branding.showWatermark && branding.watermarkType !== 'image' && branding.creatorHandle && part !== 'behind')
     L.push(`Dialogue: 2,${ts(0)},${ts(dur)},Mark,,0,0,0,,${pos(branding.watermarkPositionX ?? 20, branding.watermarkPositionY ?? 92)}${esc(branding.creatorHandle)}`);
   if (captions.enabled && dynTpl) {

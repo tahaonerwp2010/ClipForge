@@ -22,7 +22,7 @@ import {
   Rocket,
   ArrowRight,
   UploadCloud
-} from 'lucide-react';
+, Blocks } from 'lucide-react';
 
 const MAX_SHORTS = 50;
 const MAX_SHORT_SEC = 300;
@@ -111,6 +111,8 @@ interface LandingStartPageProps {
   aiBoostKeys?: number;
   onOpenSettings?: () => void;
   onOpenStory?: () => void;
+  onOpenBlocky?: () => void;
+  onOpenExplainer?: () => void;
 }
 
 export const LandingStartPage: React.FC<LandingStartPageProps> = ({
@@ -118,6 +120,8 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
   selectedVideo,
   onSelectVideo,
   onOpenStory,
+  onOpenBlocky,
+  onOpenExplainer,
   aiBoostKeys = 0,
   onOpenSettings
 }) => {
@@ -414,6 +418,23 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
           );
         })}
       </div>
+      {onOpenBlocky && (
+        <button type="button" onClick={onOpenBlocky} className="w-full mt-2.5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#1d3228] bg-[#0b1611] hover:border-[#6fd44a] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70">
+          <Blocks className="w-6 h-6 text-[#7ddc4a] shrink-0" strokeWidth={1.8} />
+          <span className="min-w-0"><span className="block text-[14px] font-medium text-white">Blocky Story <span className="ml-1.5 text-[11px] font-semibold px-2 py-[2px] rounded-md bg-[#7ddc4a] text-[#06210a]">New</span></span>
+            <span className="block text-[12px] text-neutral-300">Type an idea and get a Roblox-style animated short with voice, captions and sound.</span></span>
+          <ArrowRight className="w-4 h-4 text-neutral-300 ml-auto shrink-0" />
+        </button>
+      )}
+
+      {onOpenExplainer && (
+        <button type="button" onClick={onOpenExplainer} className="w-full mt-2.5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#1d3228] bg-[#0b1611] hover:border-[#fb923c] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70">
+          <Clapperboard className="w-6 h-6 text-[#fb923c] shrink-0" strokeWidth={1.8} />
+          <span className="min-w-0"><span className="block text-[14px] font-medium text-white">Motion Explainer <span className="ml-1.5 text-[11px] font-semibold px-2 py-[2px] rounded-md bg-[#fb923c] text-[#2a1203]">New</span></span>
+            <span className="block text-[12px] text-neutral-300">Turn an idea or script into a designed motion-graphics video with big type, stats, charts and voice-over.</span></span>
+          <ArrowRight className="w-4 h-4 text-neutral-300 ml-auto shrink-0" />
+        </button>
+      )}
 
       {/* DROP ZONE (long video and gaming only; the other cards have their own picker) */}
       {isLong && <div role="button" tabIndex={0}

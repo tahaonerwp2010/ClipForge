@@ -676,6 +676,18 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
           </div>
         )}
       </section>
+      <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-neutral-300">Keyword cards</div>
+            <p className="text-[10px] text-neutral-400 mt-0.5">A big word pops in the middle of the screen on numbers and key words (a few times per clip).</p>
+          </div>
+          <button type="button" role="switch" aria-checked={Boolean(branding.keywordCards)} aria-label="Keyword cards" onClick={() => onBrandingChange({ ...branding, keywordCards: !branding.keywordCards })}
+            className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${branding.keywordCards ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
+            <div className={`w-5 h-5 rounded-full bg-black transition-transform ${branding.keywordCards ? 'translate-x-5' : 'translate-x-0'}`} />
+          </button>
+        </div>
+      </section>
       {/* ========================================================
           3. CREATOR WATERMARK / HANDLE
       ======================================================== */}

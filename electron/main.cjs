@@ -671,6 +671,31 @@ ipcMain.handle('story-analyze', async (e, job) => {
   try { return { ok: true, analysis: await p }; }
   catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 500) }; }
 });
+// ---- Blocky Story (Roblox-style animated short from an idea) ----
+ipcMain.handle('blocky-start', async (e, job) => {
+  if (currentRun || storyRun) return { ok: false, error: 'Another job is still running. Wait for it to finish first.' };
+  resetCancel();
+  job = { ...job, clipsBase: Settings.clipsDir() };
+  const p = require('./engine/blocky.cjs').runBlocky(job, (ev) => send('blocky-event', ev));
+  const tracked = storyRun = p.catch(() => {}).then(() => { if (storyRun === tracked) storyRun = null; });
+  try { return { ok: true, result: await p }; }
+  catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
+});
+ipcMain.handle('blocky-info', async () => { const B = require('./engine/blocky.cjs'), T = require('./engine/tts.cjs'); return { presets: B.PRESETS.map(p => ({ id: p.id, name: p.name, gender: p.gender, look: p.look })), sets: B.SETS.map(id => ({ id, name: B.SET_LABEL[id] })), voices: T.voices(), fonts: (() => { try { return require('./engine/fonts.cjs').bundled().map(f => f.family); } catch { return []; } })(), moods: ['calm', 'tense', 'upbeat', 'funny'] }; });
+ipcMain.handle('blocky-decision', async (e, go) => { try { require('./engine/blocky/board.cjs').decide(!!go); } catch {} return true; });
+ipcMain.handle('explainer-start', async (e, job) => {
+  if (currentRun || storyRun) return { ok: false, error: 'Another job is still running. Wait for it to finish first.' };
+  resetCancel();
+  job = { ...job, clipsBase: Settings.clipsDir() };
+  const p = require('./engine/explainer.cjs').runExplainer(job, (ev) => send('explainer-event', ev));
+  const tracked = storyRun = p.catch(() => {}).then(() => { if (storyRun === tracked) storyRun = null; });
+  try { return { ok: true, result: await p }; }
+  catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
+});
+ipcMain.handle('blocky-pick-music', async () => {
+  const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Music', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus'] }] });
+  return r.canceled ? null : { path: r.filePaths[0], name: path.basename(r.filePaths[0]) };
+});
 ipcMain.handle('story-pick-video', async () => {
   const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Screen recording', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] }] });
   return r.canceled ? null : { path: r.filePaths[0], name: path.basename(r.filePaths[0]) };

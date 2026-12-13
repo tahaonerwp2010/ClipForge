@@ -26,6 +26,8 @@ import { StatusBar } from './components/StatusBar';
 import { LandingStartPage } from './components/LandingStartPage';
 import { StoryStudio, StoryStart } from './components/StoryStudio';
 import { StoryRun } from './components/StoryRun';
+import { BlockyStudio } from './components/BlockyStudio';
+import { ExplainerStudio } from './components/ExplainerStudio';
 import { StoryStore } from './services/storyStore';
 import { fileUrl } from './utils/fileUrl';
 import { StudioHeader } from './components/StudioHeader';
@@ -561,6 +563,8 @@ export default function App() {
                   onSelectVideo={(video) => setSelectedVideo(video)}
                   onVideoSelectedAndContinue={handleProceedToStudio}
                   onOpenStory={() => setActiveView('story')}
+                  onOpenBlocky={() => setActiveView('blocky')}
+                  onOpenExplainer={() => setActiveView('explainer')}
                 />
                 <RecentProjects
                   projects={projects}
@@ -574,6 +578,9 @@ export default function App() {
           </main>
         )}
 
+        <BlockyStudio visible={activeView === 'blocky'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
+
+        <ExplainerStudio visible={activeView === 'explainer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
         {activeView === 'story' && <StoryStudio onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} onStart={startStory} />}
         {activeView === 'story_run' && activeProject?.story && <StoryRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onRestart={() => restartStory(activeProject)} />}
 
