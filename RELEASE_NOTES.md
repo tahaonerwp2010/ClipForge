@@ -1,5 +1,8 @@
 # What's new
 
+- **Blocky Story is now a real 3D short**: a "director" picks a camera move for every shot (orbit, crane, dolly, tilt, push, pull), never the same twice in a row, with a snappy cut-in, gentle hand-held sway and a different lens for close-ups and wide shots.
+- **Big 3D props** on "insert" shots: ringing phone, giant numbers, cake, tombstone, clock, gift, heart, money, key, letter, door. The AI now writes stories with hook, insert shots, reaction close-ups, escalation and a clear payoff.
+- **Better character movement**: weight shift, a reaction "kick" on shock/anger/joy, smooth turn when arriving, and heads that look at whoever is talking. A cool rim light gives more depth.
 - **End screen, rebuilt**: you can now move the text anywhere (sliders, or click/drag inside the preview). The preview now matches the video exactly (line breaks, size, font, position).
 - **End message on the clip (no black screen)**: choose "On the clip" to show the message over the last 1-8 seconds of the clip. The clip does not get longer, and you can darken the clip behind the text. If your hook sits in the same place, it hides itself for those seconds automatically.
 - **Blocky Story looks much richer**: rounded glossy "toy plastic" blocks, sky reflections, film-style tone mapping, richer colour and a soft vignette. Shots are a bit faster by default.

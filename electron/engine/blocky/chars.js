@@ -112,6 +112,13 @@ function poseChar(ch, a, tt, talk, ex, ph, t) {
   const s = Math.sin, k = t + ph;
   const idle = () => { ay = s(k * 2) * 0.03; aLx = s(k * 1.6) * 0.06; aRx = -s(k * 1.6) * 0.06; aLz = 0.06; aRz = -0.06; hx = s(k * 1.3) * 0.03; };
   idle();
+  let ty2 = 0;
+  const imp = Math.exp(-Math.max(0, tt) * 7), sway = (a === 'walk' || a === 'run') ? 0 : s(k * 0.9) * 0.05;       // weight shift + a reaction "kick" at the start of every shot
+  if (ex === 'shock' || a === 'scared') { tx -= 0.3 * imp; ay += 0.28 * imp; hx -= 0.22 * imp; aLz += 0.6 * imp; aRz -= 0.6 * imp; }
+  else if (ex === 'angry') { tx += 0.12 * imp; hx += 0.12 * imp; }
+  else if (ex === 'happy' || ex === 'laugh') { ay += Math.abs(s(tt * 13)) * 0.16 * imp; }
+  else if (ex === 'sad' || ex === 'sleepy') { hx += 0.1 * (1 - imp); }
+  ay -= 0.07 * imp * (a === 'idle' || a === 'talk' || !a ? 1 : 0); ty2 = sway;
   switch (a) {
     case 'walk': case 'run': { const f = a === 'run' ? 12 : 8, amp = a === 'run' ? 1.0 : 0.65; ls = s(k * f) * amp; aLx = -ls * 0.9; aRx = ls * 0.9; ay = Math.abs(s(k * f)) * (a === 'run' ? 0.25 : 0.1); tx = a === 'run' ? 0.18 : 0.04; break; }
     case 'wave': aRz = -2.7 + s(k * 10) * 0.35; aRx = 0; break;
@@ -129,11 +136,11 @@ function poseChar(ch, a, tt, talk, ex, ph, t) {
     default: break;
   }
   if (talk) { aRx += (a === 'idle' || a === 'talk' || !a) ? -0.5 + s(k * 5.2) * 0.38 : 0; hx += s(k * 7) * 0.05; aLx += (a === 'idle' || a === 'talk' || !a) ? s(k * 4.1 + 1) * 0.18 : 0; }
-  B.position.y = ay; B.rotation.z = rz; T.rotation.x = tx; T.rotation.z = tz;
+  B.position.y = ay; B.rotation.z = rz; T.rotation.x = tx; T.rotation.z = tz; T.rotation.y = ty2;
   Hd.rotation.x = hx; Hd.rotation.z = hz;
   u.legL.rotation.x = ls; u.legR.rotation.x = -ls; u.legL.rotation.z = a === 'jump' ? 0.12 : 0; u.legR.rotation.z = a === 'jump' ? -0.12 : 0;
   u.armL.rotation.x = aLx; u.armR.rotation.x = aRx; u.armL.rotation.z = aLz; u.armR.rotation.z = aRz;
   const open = talk && Math.sin(k * 17) > -0.25 ? 1 : (ex === 'laugh' ? (Math.sin(k * 12) > 0 ? 1 : 0) : 0);
   u.setFace(ex || 'neutral', open ? 1 : 0);
 }
-window.BLK = Object.assign(window.BLK || {}, { makeChar, poseChar, bx, M });
+window.BLK = Object.assign(window.BLK || {}, { makeChar, poseChar, bx, M, RB });

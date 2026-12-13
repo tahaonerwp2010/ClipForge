@@ -17,7 +17,8 @@ const slug = s => String(s || 'story').replace(/[^\w\-]+/g, '_').replace(/^_+|_+
 
 const SETS = ['street', 'bedroom', 'livingroom', 'kitchen', 'classroom', 'park', 'beach', 'forest', 'castle', 'rooftop', 'spooky', 'store'];
 const SET_LABEL = { street: 'Street', bedroom: 'Bedroom', livingroom: 'Living room', kitchen: 'Kitchen', classroom: 'Classroom', park: 'Park', beach: 'Beach', forest: 'Forest', castle: 'Castle', rooftop: 'Rooftop', spooky: 'Spooky house', store: 'Store' };
-const CAMS = ['wide', 'medium', 'close', 'low', 'high', 'over'];
+const CAMS = ['wide', 'medium', 'close', 'low', 'high', 'over', 'insert'];
+const PROPS = ['phone', 'clock', 'cake', 'tombstone', 'number', 'gift', 'heart', 'money', 'key', 'letter', 'door'];
 const EXPR = ['neutral', 'happy', 'laugh', 'sad', 'shock', 'scared', 'angry', 'sleepy', 'smirk', 'shy'];
 const ACTS = ['idle', 'talk', 'walk', 'run', 'wave', 'jump', 'cheer', 'scared', 'sad', 'laugh', 'point', 'dance', 'angry', 'shrug', 'fall', 'think'];
 const HAIRS = ['short', 'spiky', 'long', 'bun', 'pigtails', 'bald'];
@@ -76,12 +77,30 @@ Write ${mn}-${mx} shots. Each shot is ONE spoken sentence, at most ${o.wordsPerS
 CAST: 1-4 characters. Give each an id (a, b, c, d), a name, gender "m" or "f", and either "preset" (one of: ${presets}) and/or a "look" with hex colours: skin (one of ${SKINS.join(', ')}), shirt, pants, hair (${HAIRS.join('|')}), hairColor, hat (${HATS.join('|')}), extra (${EXTRAS.join('|')}), glasses/beard/mask (true). ${o.main && o.main !== 'auto' && presetById(o.main) ? 'The main character (id "a") must use preset "' + o.main + '".' : ''}
 EACH SHOT: {"text": spoken sentence, "set": one of [${SETS.join(', ')}]${place ? ' (use "' + o.place + '" for every shot)' : ''}, "cam": one of [${CAMS.join(', ')}] (vary them; "wide" to show the place, "close" for emotion or the big reveal), "move": "push"|"pull"|"pan", "speaker": character id who says the line aloud, or null if the narrator says it, "chars": ids of the characters visible in this shot (1-4, every character that is speaking must be included), "emotion": {id: one of [${EXPR.join(', ')}]}, "act": {id: one of [${ACTS.join(', ')}]}, "shake": 1 for a shocking moment else 0, "sfx": optional one of [${SFX_ROLES.join(', ')}], "key": [1-2 important words from the text], "shock": [0-1 scary / surprising word from the text]}.
 Keep the same place for several shots in a row and change it only when the story moves.
+STORYTELLING CRAFT (this is what makes it feel like a real animated short):
+- Shot 1 is the hook: show the strangest or most emotional moment first, then the story explains it.
+- Use 2-4 "insert" shots: cam "insert" plus "prop": {"type": one of [${PROPS.join(', ')}], "text": optional short text (a number for "number" or "clock", a name for "tombstone", a few words for "letter")}. Show the key object of the story big, right when it is mentioned (the ringing phone, the cake, the number, the gift).
+- After every shock or reveal, add a reaction shot: cam "close" on the face (emotion + act) for one short line.
+- Use "wide" when the place changes, "over" for a conversation, "low" for power or fear, "high" for a lonely or small moment.
+- Escalate: each shot should add a new fact or a bigger problem. The payoff must be clear, then end on a quiet last beat.
+- Keep lines short (6-10 words) so the shots change fast.
 Also give: "title" (catchy, under 60 chars), "caption" (a post caption with 4 hashtags), "time": "day"|"sunset"|"night" (night for scary stories).
 Return ONLY JSON: {"title":"","caption":"","time":"day","cast":[{"id":"a","name":"","gender":"m","preset":"","look":{}}],"shots":[{...}]}`;
   const r = await AI.generate(g, { prompt, json: true, timeoutMs: 120000 });
   const j = AI.parseJson(r.text);
   if (!j || !Array.isArray(j.shots) || j.shots.length < 3) throw new Error('The AI did not return a usable story. Try again.');
   return j;
+}
+
+// The "director": every shot gets a camera move that fits it, never the same move twice in a row, with alternating orbit directions.
+function direct(shots) {
+  const by = { close: ['push', 'orbit', 'tilt'], medium: ['orbit', 'dolly', 'push', 'pan'], wide: ['crane', 'pull', 'dolly', 'pan'], low: ['push', 'tilt', 'orbit'], high: ['crane', 'pull'], over: ['pan', 'push', 'orbit'], insert: ['push', 'orbit', 'pull'] };
+  let prev = null, flip = 1;
+  shots.forEach((s, i) => {
+    const opts = (by[s.cam] || ['push']).filter(m => m !== prev); flip = -flip;
+    s.move = opts.includes(s.move) && i % 2 ? s.move : opts[i % opts.length]; prev = s.move; s.orbitDir = flip;
+    if (s.shake && i % 2 === 0) s.dutch = flip;
+  });
 }
 
 function sanitize(j, o) {
@@ -100,14 +119,18 @@ function sanitize(j, o) {
     if (!text) return null;
     let set = forced || (SETS.includes(s.set) ? s.set : (prevSet || 'street')); prevSet = set;
     let cam = pick(s.cam, CAMS, 'medium'); if (cam === 'close' && o.closeUps === false) cam = 'medium';
+    const pt = s.prop && typeof s.prop === 'object' ? String(s.prop.type || '').toLowerCase() : (typeof s.prop === 'string' ? s.prop.toLowerCase() : '');
+    const prop = PROPS.includes(pt) ? { type: pt, text: String((s.prop && s.prop.text) || '').slice(0, 12) } : null;
+    if (prop) cam = 'insert'; else if (cam === 'insert') cam = 'medium';
     const chars = [...new Set((Array.isArray(s.chars) ? s.chars : []).map(String).filter(id => cast[id]))].slice(0, 4);
     const speaker = cast[s.speaker] ? String(s.speaker) : null; if (speaker && !chars.includes(speaker)) chars.push(speaker);
     if (!chars.length) chars.push(order[0]);
     const emotion = {}, act = {};
     chars.forEach(id => { emotion[id] = pick(s.emotion && s.emotion[id], EXPR, 'neutral'); act[id] = pick(s.act && s.act[id], ACTS, 'idle'); });
-    return { text, set, cam, move: pick(s.move, ['push', 'pull', 'pan'], 'push'), speaker, chars, emotion, act, shake: s.shake ? 1 : 0, sfx: pick(s.sfx, SFX_ROLES, null), key: Array.isArray(s.key) ? s.key.map(String) : [], shock: Array.isArray(s.shock) ? s.shock.map(String) : [] };
+    return { text, set, cam, move: pick(s.move, ['push', 'pull', 'pan'], 'push'), prop, speaker, chars, emotion, act, shake: s.shake ? 1 : 0, sfx: pick(s.sfx, SFX_ROLES, null), key: Array.isArray(s.key) ? s.key.map(String) : [], shock: Array.isArray(s.shock) ? s.shock.map(String) : [] };
   }).filter(Boolean);
   if (shots.length < 3) throw new Error('The story was too short. Try again.');
+  direct(shots);
   return { title: String(j.title || o.idea || 'Blocky story').slice(0, 80), caption: String(j.caption || '').slice(0, 400), time: pick(j.time, ['day', 'sunset', 'night'], 'day'), cast, order, shots };
 }
 
@@ -204,7 +227,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     const crowdLooks = PRESETS.filter(p => !S.order.some(id => JSON.stringify(S.cast[id].look) === JSON.stringify(cleanLook(null, p)))).slice(0, 8).map(p => cleanLook(Object.assign({}, p.look, { skin: SKINS[(p.id.length) % SKINS.length] })));
     const plan = {
       W, H, fps, dur: total, handle: o.handle ? '@' + String(o.handle).replace(/^@/, '') : '', cast: Object.fromEntries(S.order.map(id => [id, { look: S.cast[id].look }])), crowd: Math.max(0, Math.min(6, +o.crowd || 0)), crowdLooks,
-      shots: S.shots.map(s => ({ t0: s.t0, t1: s.t1, a0: s.a0, a1: s.a1, set: s.set, cam: s.cam, move: s.move, chars: s.chars, speaker: s.speaker, emotion: s.emotion, act: s.act, shake: s.shake })), words,
+      shots: S.shots.map(s => ({ t0: s.t0, t1: s.t1, a0: s.a0, a1: s.a1, set: s.set, cam: s.cam, move: s.move, orbitDir: s.orbitDir, dutch: s.dutch, prop: s.prop, chars: s.chars, speaker: s.speaker, emotion: s.emotion, act: s.act, shake: s.shake })), words,
       caps: { show: cp.show !== false, size: +cp.size || 100, normal: cp.normal, key: cp.key, shock: cp.shock, outline: +cp.outline, upper: cp.upper !== false, pop: cp.pop !== false, bottomPct: +cp.bottomPct, perChunk: +cp.perChunk || 2, fontUrl },
       look: { time: T, mood: o.mood }, camera: { zoom: +o.zoom, shake: +o.shake }, end: { show: endOn, t0: speechEnd, text: String(o.endText || 'THE END').slice(0, 40), sub: String(o.endSub || '').slice(0, 60) },
     };

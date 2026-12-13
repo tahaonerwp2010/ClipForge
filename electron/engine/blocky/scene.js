@@ -3,7 +3,8 @@
 (function () {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ease = x => x * x * (3 - 2 * x);
-  let plan, renderer, scene, camera, hemi, sun, scene0 = null, sets = {}, chars = {}, extras = [], chunks = [], curChunk = -1, capEl, endEl, handleEl, lastSet = null;
+  const easeIO = x => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
+  let plan, renderer, scene, camera, hemi, sun, rim, scene0 = null, sets = {}, propObjs = {}, chars = {}, extras = [], chunks = [], curChunk = -1, capEl, endEl, handleEl, lastSet = null;
   const INDOOR = new Set(['bedroom', 'livingroom', 'kitchen', 'classroom', 'castle', 'spooky', 'store', 'hallway', 'house', 'school', 'hospital']);
   const TIMES = {
     day: { sky: '#8fd3ff', hemiS: '#ffffff', hemiG: '#cdb89a', hemiI: 0.95, sun: '#fff1d6', sunI: 2.1, sunPos: [10, 24, 16], lamp: 0 },
@@ -50,6 +51,7 @@
     hemi = new THREE.HemisphereLight('#ffffff', '#888888', 1); scene.add(hemi);
     sun = new THREE.DirectionalLight('#ffffff', 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 20, bottom: -16, near: 1, far: 90 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun); scene.add(sun.target);
+    rim = new THREE.DirectionalLight('#9fd0ff', 0.75); rim.position.set(-9, 8, -14); scene.add(rim);
     const used = [...new Set(p.shots.map(s => s.set))]; used.forEach(n => { if (!sets[n]) sets[n] = makeSet(n); });
     Object.keys(p.cast).forEach(id => { const c = BLK.makeChar(p.cast[id].look); c.visible = false; scene.add(c); chars[id] = c; });
     const crowdLooks = p.crowdLooks || [];
@@ -81,16 +83,24 @@
     const pos = {};
     ids.forEach((id, i) => {
       const c = chars[id], sx = slots[i], dir = sx <= 0 ? 1 : -1; let x = sx, z = (id === sh.speaker ? 0.5 : 0), ry = ids.length > 1 ? (sx < 0 ? 0.4 : sx > 0 ? -0.4 : 0) : 0;
-      let act = (sh.act && sh.act[id]) || ((id === sh.speaker) ? 'talk' : 'idle');
+      let ttp = tt; let act = (sh.act && sh.act[id]) || ((id === sh.speaker) ? 'talk' : 'idle');
       const talk = !!speaking && id === sh.speaker;
       if (act === 'walk' || act === 'run') {
         const tin = Math.min(2.6, d * 0.85), q = clamp(tt / tin, 0, 1);
-        if (q < 1) { x = sx - dir * 9 * (1 - ease(q)); ry = dir * 1.15; } else act = talk ? 'talk' : 'idle';
+        if (q < 1) { x = sx - dir * 9 * (1 - ease(q)); ry = dir * 1.15; } else { act = talk ? 'talk' : 'idle'; ttp = tt - tin; ry = ry + dir * 1.15 * (1 - ease(clamp((tt - tin) / 0.35, 0, 1))); }
       }
       c.position.set(x, 0, z); c.rotation.y = ry; c.visible = true;
-      BLK.poseChar(c, act, tt, talk, (sh.emotion && sh.emotion[id]) || 'neutral', i * 1.3, t);
+      BLK.poseChar(c, act, ttp, talk, (sh.emotion && sh.emotion[id]) || 'neutral', i * 1.3, t);
       pos[id] = { x, z };
     });
+    ids.forEach(id => { const c = chars[id], hd = c.userData.head; if (!hd) return; const tg = sh.speaker && sh.speaker !== id && pos[sh.speaker] ? pos[sh.speaker] : (ids.length > 1 ? pos[ids.find(o => o !== id)] : null); hd.rotation.y = tg ? clamp((tg.x - pos[id].x) * 0.1 - c.rotation.y * 0.6, -0.55, 0.55) : Math.sin(t * 0.8 + id.charCodeAt(0)) * 0.06; });
+    // 3D prop for "insert" shots
+    Object.values(propObjs).forEach(o => { o.visible = false; });
+    if (sh.prop && BLK.makeProp) {
+      const key = sh.prop.type + '|' + (sh.prop.text || ''); let po = propObjs[key]; if (!po) { po = propObjs[key] = BLK.makeProp(sh.prop.type, sh.prop.text); scene.add(po); }
+      po.visible = true; po.position.set(ids.length ? -0.2 : 0, 0, 2.2); BLK.poseProp(po, tt, t);
+      if (ids.length) ids.forEach(id => { const c = chars[id]; c.position.z -= 2.4; c.position.x += 2.2; });
+    }
     // crowd in the background of wide / medium shots
     if (extras.length && (sh.cam === 'wide' || sh.cam === 'medium')) {
       extras.forEach((c, i) => { const xs = -12 + (i * 5.3) % 24, z = -5 - (i % 3) * 2.6; c.position.set(xs, 0, z); c.rotation.y = (xs > 0 ? -0.35 : 0.35); c.visible = Math.abs(xs - (ids.length ? pos[ids[0]].x : 0)) > 3.2; BLK.poseChar(c, i % 4 === 0 ? 'cheer' : 'idle', tt, false, 'happy', c.userData.ph, t); });
@@ -101,7 +111,9 @@
     const zoomK = ((plan.camera && plan.camera.zoom) ?? 0.5), shakeK = (plan.camera && plan.camera.shake) ?? 0.5;
     let tx = cx, ty = 3.1, cy = 3.9, dist;
     const span = (maxX - minX) + 4.6;
+    const FOV = { close: 42, medium: 48, wide: 54, low: 56, high: 50, over: 46, insert: 40 }; const fv = FOV[sh.cam] || 48; if (Math.abs(camera.fov - fv) > 0.01) { camera.fov = fv; camera.updateProjectionMatrix(); }
     switch (sh.cam) {
+      case 'insert': tx = 0; ty = (BLK.PROP_Y && sh.prop && BLK.PROP_Y[sh.prop.type]) || 2.1; cy = 3.0; dist = (BLK.PROP_DIST && sh.prop && BLK.PROP_DIST[sh.prop.type]) || 11; break;
       case 'close': tx = spk.x; ty = 4.1; cy = 4.2; dist = Math.max(6.5, fitDist(4.2)); break;
       case 'medium': ty = 3.2; cy = 3.8; dist = Math.max(10, fitDist(span)); break;
       case 'low': cy = 0.9; ty = 4.2; dist = Math.max(10, fitDist(span)); break;
@@ -109,12 +121,24 @@
       case 'over': tx = spk.x; ty = 3.9; cy = 4.6; dist = Math.max(7.5, fitDist(4.2)); break;
       default: ty = 3.2; cy = 4.6; dist = Math.max(12.5, fitDist(span + 2)); break;     // wide
     }
-    const mv = sh.move || 'push', amt = 0.05 + 0.14 * zoomK;
-    if (mv === 'push') dist *= 1 - amt * ease(p); else if (mv === 'pull') dist *= 1 - amt + amt * ease(p) * 1.0; else if (mv === 'pan') tx += (p - 0.5) * 2.4;
+    const mv = sh.move || 'push', amt = 0.06 + 0.16 * zoomK, e = easeIO(p);
+    let theta = 0, lift = 0, truck = 0;
+    if (mv === 'push') dist *= 1 - amt * e; else if (mv === 'pull') dist *= 1 - amt + amt * e;
+    else if (mv === 'pan') truck = (p - 0.5) * 2.6;
+    else if (mv === 'orbit') { theta = (p - 0.5) * 0.7 * (sh.orbitDir || 1); dist *= 1 - amt * 0.4 * e; }
+    else if (mv === 'crane') { lift = (e - 0.25) * 2.8; dist *= 1 - amt * 0.5 * e; }
+    else if (mv === 'tilt') { ty += (0.5 - e) * 1.4; dist *= 1 - amt * 0.3 * e; }
+    else if (mv === 'dolly') { truck = (p - 0.5) * 3.6; theta = (p - 0.5) * 0.14; }
+    dist *= 1 + 0.075 * Math.pow(Math.max(0, 1 - tt / 0.3), 2);                      // snappy cut-in: starts a touch wide and settles
+    const hh = 0.35 + 0.65 * shakeK;                                                // gentle hand-held sway (never fully still)
+    const hx = (Math.sin(t * 1.3) + Math.sin(t * 2.9 + 1.7)) * 0.035 * hh, hy = (Math.sin(t * 1.7 + 0.6) + Math.sin(t * 3.3)) * 0.03 * hh;
     let sx = 0, sy = 0; const sa = (sh.shake || 0) * shakeK * Math.max(0, 1 - tt / 0.9);
     if (sa > 0) { sx = Math.sin(t * 61) * 0.22 * sa; sy = Math.cos(t * 53) * 0.18 * sa; }
     const sideX = sh.cam === 'over' ? 2.4 : 0;
-    camera.position.set(tx + sideX + sx, cy + sy, spk.z + dist); camera.lookAt(tx + sx * 0.4, ty + sy * 0.4, 0);
+    const eye = new THREE.Vector3(tx + sideX + truck + sx + hx, cy + lift + sy + hy, (sh.cam === 'insert' ? 2.2 : spk.z) + dist), tgt = new THREE.Vector3(tx + truck * 0.6 + sx * 0.4, ty + sy * 0.4, sh.cam === 'insert' ? 2.2 : 0);
+    if (theta) { const rel = eye.clone().sub(tgt), c = Math.cos(theta), s2 = Math.sin(theta); eye.set(tgt.x + rel.x * c + rel.z * s2, eye.y, tgt.z - rel.x * s2 + rel.z * c); }
+    const roll = Math.sin(t * 0.7) * 0.007 * hh + (sh.dutch ? sh.dutch * 0.09 : 0);
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0); camera.position.copy(eye); camera.lookAt(tgt);
     sun.target.position.set(tx, 0, -2); sun.position.set(tx + (TIMES.day.sunPos[0]), 24, 16);
     renderer.render(scene, camera);
 
