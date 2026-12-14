@@ -14,7 +14,7 @@ function roundTree(g, x, z, h = 5, leaf = '#3fae4a') {
   const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + h * 0.12, 0), M(leaf)); s.position.set(x, h * 0.55 + 1.2, z); s.castShadow = true; g.add(s);
 }
 function windowBox(g, x, y, z, w, h, color = '#9ad7ff', rotY = 0) { const f = bx(w + 0.5, h + 0.5, 0.3, '#ffffff', x, y, z, g); const p = bx(w, h, 0.34, M(color), x, y, z + 0.02, g); p.material.emissive = new THREE.Color(color); p.material.emissiveIntensity = 0.35; f.rotation.y = p.rotation.y = rotY; return p; }
-function clouds(g, y = 22) { for (let i = 0; i < 6; i++) { const x = -26 + i * 10 + (i % 2) * 3, z = -40 - (i % 3) * 6; [0, 1, 2].forEach(k => { const c = bx(5 + k * 2, 1.6, 2.4, '#ffffff', x + k * 3.2 - 2, y + (k === 1 ? 0.7 : 0), z, g); c.castShadow = false; c.material.emissive = new THREE.Color('#ffffff'); c.material.emissiveIntensity = 0.25; }); } }
+function clouds(g, y = 22) { return; /* drifting clouds are now drawn by fx.js */  for (let i = 0; i < 6; i++) { const x = -26 + i * 10 + (i % 2) * 3, z = -40 - (i % 3) * 6; [0, 1, 2].forEach(k => { const c = bx(5 + k * 2, 1.6, 2.4, '#ffffff', x + k * 3.2 - 2, y + (k === 1 ? 0.7 : 0), z, g); c.castShadow = false; c.material.emissive = new THREE.Color('#ffffff'); c.material.emissiveIntensity = 0.25; }); } }
 function lamp(g, x, y, z, color = '#ffd27a') { bx(0.2, 0.9, 0.2, '#555', x, y + 0.45, z, g); const l = bx(0.8, 0.6, 0.8, color, x, y + 1.1, z, g); l.material.emissive = new THREE.Color(color); l.material.emissiveIntensity = 0.9; const pl = new THREE.PointLight(color, 0.0, 14); pl.position.set(x, y + 1.2, z); pl.userData.nightOnly = true; g.add(pl); }
 function room(g, o) {
   floor(g, 40, 30, o.floor, 0, -4);
@@ -120,6 +120,6 @@ const SETS = {
   },
 };
 SETS.hallway = SETS.classroom; SETS.house = SETS.livingroom; SETS.city = SETS.street; SETS.playground = SETS.park; SETS.hospital = SETS.store; SETS.school = SETS.classroom;
-window.BLK.SETS = SETS;
+window.BLK.SETS = SETS; window.BLK.SH = { floor, tree, roundTree, room, windowBox, lamp, rnd };
 
 })();

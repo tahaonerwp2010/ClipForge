@@ -1,6 +1,7 @@
 // "Motion Explainer": a script or idea -> a designed motion-graphics video (kinetic type, stats, charts, doodles) with free voice-over.
 // The screen stays mounted while hidden so a running job keeps showing its progress when you come back.
 import React, { useEffect, useRef, useState } from 'react';
+import { Switch } from './common/Switch';
 import { ArrowLeft, Clapperboard, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info } from 'lucide-react';
 import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
@@ -18,11 +19,11 @@ const Seg: React.FC<{ value: string; onChange: (v: string) => void; items: [stri
     <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={`px-3 min-h-[34px] rounded-lg text-[11px] font-bold border cursor-pointer ${ring} ${value === v ? 'bg-[#bef264] text-black border-[#bef264]' : 'bg-[#0f1c16] text-neutral-200 border-[#1d3228] hover:border-[#3f9a5a]'}`}>{t}</button>
   ))}</div>
 );
-const Toggle: React.FC<{ on: boolean; onChange: (v: boolean) => void; text: string }> = ({ on, onChange, text }) => (
-  <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`flex items-center gap-3 text-left w-full rounded-lg ${ring}`}>
-    <span className={`w-9 h-5 rounded-full shrink-0 relative transition-colors ${on ? 'bg-[#3f9a5a]' : 'bg-[#263c32]'}`}><span className={`absolute top-[3px] w-[14px] h-[14px] rounded-full bg-white transition-all ${on ? 'left-[19px]' : 'left-[3px]'}`} /></span>
-    <span className="text-xs font-bold text-neutral-100">{text}</span>
-  </button>
+const Toggle: React.FC<{ on: boolean; onChange: (v: boolean) => void; text: string; hint?: string; disabled?: boolean }> = ({ on, onChange, text, hint, disabled }) => (
+  <div className="flex items-center gap-3 w-full">
+    <Switch on={on && !disabled} onToggle={() => onChange(!on)} label={text} disabled={disabled} />
+    <button type="button" disabled={disabled} onClick={() => onChange(!on)} className="text-left min-w-0 cursor-pointer disabled:cursor-not-allowed"><span className="block text-xs font-bold text-neutral-100">{text}</span>{hint && <span className="block text-[10px] text-neutral-500">{hint}</span>}</button>
+  </div>
 );
 const Slider: React.FC<{ value: number; min: number; max: number; step?: number; onChange: (v: number) => void; text: string; fmt?: (v: number) => string }> = ({ value, min, max, step = 1, onChange, text, fmt }) => (
   <label className="block"><span className={lab}>{text}: <span className="text-[#bef264]">{fmt ? fmt(value) : value}</span></span>

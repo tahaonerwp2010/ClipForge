@@ -1,5 +1,6 @@
 import { ProTag } from '../common/ProTag';
 import React, { useState } from 'react';
+import { Switch, Disclose } from '../common/Switch';
 import { CaptionConfig } from '../../types/clipper';
 import { 
   ChevronDown, 
@@ -25,6 +26,7 @@ export const CaptionsTab: React.FC<CaptionsTabProps> = ({
 }) => {
   // Independent collapsible category states
   const [openPosition, setOpenPosition] = useState(false);
+  const [bodyOpen, setBodyOpen] = useState(true);
   const [openLang, setOpenLang] = useState(false);
 
   return (
@@ -56,22 +58,10 @@ export const CaptionsTab: React.FC<CaptionsTabProps> = ({
         </div>
 
         {/* Master Toggle Switch */}
-        <button
-          type="button"
-          onClick={() => onCaptionsChange({ ...captions, enabled: !captions.enabled })}
-          className={`w-14 h-7 rounded-full p-1 transition-all duration-300 cursor-pointer relative shadow-inner focus:outline-none focus:ring-2 focus:ring-[#3f9a5a]/40 ${
-            captions.enabled ? 'bg-[#bef264]' : 'bg-[#1d3228]'
-          }`}
-          title={captions.enabled ? 'Turn Captions OFF' : 'Turn Captions ON'}
-        >
-          <div className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-300 flex items-center justify-center ${
-            captions.enabled ? 'translate-x-7' : 'translate-x-0'
-          }`}>
-            <div className={`w-1.5 h-1.5 rounded-full ${captions.enabled ? 'bg-[#bef264]' : 'bg-neutral-500'}`} />
-          </div>
-        </button>
+        <Switch on={Boolean(captions.enabled)} onToggle={() => onCaptionsChange({ ...captions, enabled: !captions.enabled })} title={captions.enabled ? 'Turn Captions OFF' : 'Turn Captions ON'} />
       </section>
 
+      {captions.enabled && <div className="-mt-3"><Disclose open={bodyOpen} onToggle={() => setBodyOpen(o => !o)} label="caption settings" /></div>}
       {/* When Captions are Off, show a clean informative banner */}
       {!captions.enabled && (
         <div className="p-6 rounded-xl bg-[#0c1712] border border-[#1b2e25] text-center space-y-2">
@@ -93,7 +83,7 @@ export const CaptionsTab: React.FC<CaptionsTabProps> = ({
       )}
 
       {/* When Captions are ON, render closeable Templates and Position/Scale categories */}
-      {captions.enabled && (
+      {captions.enabled && bodyOpen && (
         <>
           <CaptionStylePicker captions={captions} onCaptionsChange={onCaptionsChange} />
 
@@ -118,9 +108,7 @@ export const CaptionsTab: React.FC<CaptionsTabProps> = ({
               <div className="text-xs font-black uppercase tracking-wider text-white">Caption sounds</div>
               <p className="text-[10px] text-neutral-400 mt-0.5">A soft whoosh when the hook appears and quiet pops on the strong words. Free, built in, mixed under the voice.</p>
             </div>
-            <button type="button" onClick={() => onCaptionsChange({ ...captions, sfx: captions.sfx === false })} className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${captions.sfx !== false ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
-              <div className={`w-5 h-5 rounded-full bg-black transition-transform ${captions.sfx !== false ? 'translate-x-5' : 'translate-x-0'}`} />
-            </button>
+            <Switch on={Boolean(captions.sfx !== false)} onToggle={() => onCaptionsChange({ ...captions, sfx: captions.sfx === false })} />
           </section>
 
 {!hideLanguage && <section className="rounded-xl bg-[#0b1410] border border-[#172820] overflow-hidden shadow-md">

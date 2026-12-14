@@ -1,6 +1,7 @@
 import { ProTag } from '../common/ProTag';
 import { hookLines, hookFitMax, wmImg, type FootageBand } from '../../utils/captionHelpers';
 import React, { useEffect, useRef, useState } from 'react';
+import { Switch, Disclose } from '../common/Switch';
 import { HookEmojiControls } from '../HookEmojiControls';
 import { BrandingConfig } from '../../types/clipper';
 import { 
@@ -29,6 +30,7 @@ interface BrandingTabProps {
   clipTitle?: string;
   footageRect?: FootageBand;   // where the footage sits (the hook size limit keeps the hook above / below it)
   only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music';   // show a single block (used by the clip editor)
+  previewVideo?: string;       // the user's own video, shown behind the end message in its preview
 }
 
 const AVAILABLE_FONTS = [
@@ -184,6 +186,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
   onBrandingChange,
   clipTitle = 'AI CODING REVOLUTION 2026',
   footageRect,
+  previewVideo,
   only
 }) => {
   const show = (k: string) => !only || only === k;
@@ -284,20 +287,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
           </div>
 
           {/* Master ON / OFF Switch */}
-          <button
-            type="button"
-            onClick={handleToggleAutoTitle}
-            className={`w-13 h-7 rounded-full p-1 transition-all cursor-pointer relative shadow-inner shrink-0 ${
-              isAutoTitleOn ? 'bg-[#bef264]' : 'bg-[#1d3228]'
-            }`}
-            title={isAutoTitleOn ? 'Disable Auto Hook' : 'Enable Auto Hook'}
-          >
-            <div className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-200 flex items-center justify-center ${
-              isAutoTitleOn ? 'translate-x-6' : 'translate-x-0'
-            }`}>
-              <div className={`w-1.5 h-1.5 rounded-full ${isAutoTitleOn ? 'bg-[#bef264]' : 'bg-neutral-500'}`} />
-            </div>
-          </button>
+          <Switch on={Boolean(isAutoTitleOn)} onToggle={handleToggleAutoTitle} title={isAutoTitleOn ? 'Disable Auto Hook' : 'Enable Auto Hook'} />
         </div>
 
         {/* When Auto Hook is ON: Sub-settings expand */}
@@ -498,20 +488,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
           </div>
 
           {/* Banner ON/OFF Toggle */}
-          <button
-            type="button"
-            onClick={() => onBrandingChange({ ...branding, showHookTitle: !branding.showHookTitle })}
-            className={`w-13 h-7 rounded-full p-1 transition-all cursor-pointer relative shadow-inner shrink-0 ${
-              branding.showHookTitle ? 'bg-[#bef264]' : 'bg-[#1d3228]'
-            }`}
-            title={branding.showHookTitle ? 'Disable Top Banner' : 'Enable Top Banner'}
-          >
-            <div className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-200 flex items-center justify-center ${
-              branding.showHookTitle ? 'translate-x-6' : 'translate-x-0'
-            }`}>
-              <div className={`w-1.5 h-1.5 rounded-full ${branding.showHookTitle ? 'bg-[#bef264]' : 'bg-neutral-500'}`} />
-            </div>
-          </button>
+          <Switch on={Boolean(branding.showHookTitle)} onToggle={() => onBrandingChange({ ...branding, showHookTitle: !branding.showHookTitle })} title={branding.showHookTitle ? 'Disable Top Banner' : 'Enable Top Banner'} />
         </div>
 
         {branding.showHookTitle  && <OpenBtn id="hook" />}
@@ -659,10 +636,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-neutral-300">Progress bar</div>
             <p className="text-[10px] text-neutral-400 mt-0.5">A thin bar that fills along the clip. It keeps people watching to the end.</p>
           </div>
-          <button type="button" onClick={() => onBrandingChange({ ...branding, barOverlay: { color: '#bef264', position: 'bottom', height: 8, ...(branding.barOverlay || {}), enabled: !branding.barOverlay?.enabled } })}
-            className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${branding.barOverlay?.enabled ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
-            <div className={`w-5 h-5 rounded-full bg-black transition-transform ${branding.barOverlay?.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
-          </button>
+          <Switch on={Boolean(branding.barOverlay?.enabled)} onToggle={() => onBrandingChange({ ...branding, barOverlay: { color: '#bef264', position: 'bottom', height: 8, ...(branding.barOverlay || {}), enabled: !branding.barOverlay?.enabled } })} />
         </div>
         {branding.barOverlay?.enabled && (
           <div className="flex items-center gap-2 flex-wrap text-[11px]">
@@ -682,10 +656,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-neutral-300">Keyword cards</div>
             <p className="text-[10px] text-neutral-400 mt-0.5">A big word pops in the middle of the screen on numbers and key words (a few times per clip).</p>
           </div>
-          <button type="button" role="switch" aria-checked={Boolean(branding.keywordCards)} aria-label="Keyword cards" onClick={() => onBrandingChange({ ...branding, keywordCards: !branding.keywordCards })}
-            className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${branding.keywordCards ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
-            <div className={`w-5 h-5 rounded-full bg-black transition-transform ${branding.keywordCards ? 'translate-x-5' : 'translate-x-0'}`} />
-          </button>
+          <Switch on={Boolean(branding.keywordCards)} onToggle={() => onBrandingChange({ ...branding, keywordCards: !branding.keywordCards })} label="Keyword cards" />
         </div>
       </section>
       {/* ========================================================
@@ -721,20 +692,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
           </div>
 
           {/* Watermark ON/OFF Toggle */}
-          <button
-            type="button"
-            onClick={() => onBrandingChange({ ...branding, showWatermark: !branding.showWatermark })}
-            className={`w-13 h-7 rounded-full p-1 transition-all cursor-pointer relative shadow-inner shrink-0 ${
-              branding.showWatermark ? 'bg-[#bef264]' : 'bg-[#1d3228]'
-            }`}
-            title={branding.showWatermark ? 'Disable Watermark' : 'Enable Watermark'}
-          >
-            <div className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-200 flex items-center justify-center ${
-              branding.showWatermark ? 'translate-x-6' : 'translate-x-0'
-            }`}>
-              <div className={`w-1.5 h-1.5 rounded-full ${branding.showWatermark ? 'bg-[#bef264]' : 'bg-neutral-500'}`} />
-            </div>
-          </button>
+          <Switch on={Boolean(branding.showWatermark)} onToggle={() => onBrandingChange({ ...branding, showWatermark: !branding.showWatermark })} title={branding.showWatermark ? 'Disable Watermark' : 'Enable Watermark'} />
         </div>
 
         {branding.showWatermark  && <OpenBtn id="mark" />}
@@ -852,7 +810,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
       </section>
       </>)}
 
-      {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} />}
+      {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} previewVideo={previewVideo} />}
 
       {show('music') && <MusicSection branding={branding} onBrandingChange={onBrandingChange} />}
     </div>

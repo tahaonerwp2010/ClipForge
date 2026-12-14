@@ -4,6 +4,7 @@
   html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
   #stage { position: absolute; inset: 0; width: 100vw; height: 100vh; display: block; filter: saturate(1.22) contrast(1.05); }
   #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 55%, rgba(20,10,0,.28) 100%); }
+  #flash { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; mix-blend-mode: screen; }
   #ui { position: absolute; inset: 0; pointer-events: none; --u: calc(100vw / 1080); font-family: 'RBFont', 'Arial Black', Impact, sans-serif; }
   #cap { position: absolute; left: 0; right: 0; text-align: center; padding: 0 calc(var(--u) * 60); line-height: 1.12; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--u) * 26); }
   #cap span { display: inline-block; transform-origin: 50% 70%; }
@@ -13,11 +14,13 @@
   #end .s { margin-top: calc(var(--u) * 34); font-size: calc(var(--u) * 48); color: #ffd54a; padding: 0 calc(var(--u) * 60); }
 </style></head>
 <body>
-<canvas id="stage"></canvas><div id="vig"></div>
+<canvas id="stage"></canvas><div id="vig"></div><div id="flash"></div>
 <div id="ui"><div id="handle"></div><div id="cap"></div><div id="end"><div class="t"></div><div class="s"></div></div></div>
 <script src="./vendor/three.min.js"></script>
 <script src="./chars.js"></script>
 <script src="./sets.js"></script>
+<script src="./sets2.js"></script>
 <script src="./props.js"></script>
+<script src="./fx.js"></script>
 <script src="./scene.js"></script>
 </body></html>

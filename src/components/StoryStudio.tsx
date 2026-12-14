@@ -1,5 +1,6 @@
 // "Script to Short" setup: three sections (Setup, Video, Captions and language). Pressing "Make my short" opens the project page.
 import React, { useEffect, useState } from 'react';
+import { Switch } from './common/Switch';
 import { ArrowLeft, Mic, Music, MonitorPlay, Sparkles, Folder, X, Wand2, Settings2, Film, Captions, Info } from 'lucide-react';
 import { StockService } from '../services/stockService';
 import { AiService } from '../services/aiService';
@@ -21,10 +22,10 @@ const Seg: React.FC<{ value: string; onChange: (v: string) => void; items: [stri
   ))}</div>
 );
 const Toggle: React.FC<{ on: boolean; onChange: (v: boolean) => void; text: string; hint?: string; disabled?: boolean }> = ({ on, onChange, text, hint, disabled }) => (
-  <button type="button" role="switch" aria-checked={on && !disabled} disabled={disabled} onClick={() => onChange(!on)} className={`flex items-start gap-3 text-left w-full rounded-lg ${ring} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
-    <span className={`mt-0.5 w-9 h-5 rounded-full shrink-0 relative transition-colors ${on && !disabled ? 'bg-[#3f9a5a]' : 'bg-[#263c32]'}`}><span className={`absolute top-[3px] w-[14px] h-[14px] rounded-full bg-white transition-all ${on && !disabled ? 'left-[19px]' : 'left-[3px]'}`} /></span>
-    <span><span className="text-xs font-bold text-neutral-100 block">{text}</span>{hint && <span className="text-[10px] text-neutral-400 block leading-snug">{hint}</span>}</span>
-  </button>
+  <div className="flex items-center gap-3 w-full">
+    <Switch on={on && !disabled} onToggle={() => onChange(!on)} label={text} disabled={disabled} />
+    <button type="button" disabled={disabled} onClick={() => onChange(!on)} className="text-left min-w-0 cursor-pointer disabled:cursor-not-allowed"><span className="block text-xs font-bold text-neutral-100">{text}</span>{hint && <span className="block text-[10px] text-neutral-500">{hint}</span>}</button>
+  </div>
 );
 const Section: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
   <section className={card}><h3 className="text-[13px] font-extrabold text-white">{title}</h3>{hint && <p className="text-[11px] text-neutral-400 mt-0.5 mb-3 leading-snug">{hint}</p>}{!hint && <div className="mb-3" />}{children}</section>

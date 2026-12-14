@@ -799,6 +799,7 @@ export default function App() {
                       onBrandingChange={setBranding}
                       clipTitle={selectedVideo.title}
                       footageRect={studioFootage}
+                      previewVideo={selectedVideo.url}
                     />
                   )}
                 </div>

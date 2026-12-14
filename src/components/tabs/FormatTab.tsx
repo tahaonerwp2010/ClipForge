@@ -1,6 +1,7 @@
 import { ProTag } from '../common/ProTag';
 import { getHardware, setHardware, HardwareMode } from '../../services/hardwareMode';
 import React, { useState } from 'react';
+import { Switch } from '../common/Switch';
 import { 
   OuterCanvasRatio, 
   InnerFramingConfig, 
@@ -84,11 +85,7 @@ const AutoReframeControls: React.FC<{ framing: InnerFramingConfig; onFramingChan
           <div className="text-white font-semibold flex items-center gap-1.5"><UserCheck className="w-3.5 h-3.5 text-[#8fd0a4]" />AI Auto-Reframing<ProTag /></div>
           <div className="text-neutral-400">Follows the speaker's face and keeps them centred.</div>
         </div>
-        <button type="button" onClick={() => onFramingChange({ ...framing, autoReframing: !on })}
-          className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${on ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}
-          title={on ? 'Turn off AI auto-reframing' : 'Turn on AI auto-reframing'}>
-          <div className={`w-5 h-5 rounded-full bg-black transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`} />
-        </button>
+        <Switch on={Boolean(on)} onToggle={() => onFramingChange({ ...framing, autoReframing: !on })} title={on ? 'Turn off AI auto-reframing' : 'Turn on AI auto-reframing'} />
       </div>
       {on && (
         <div className="grid grid-cols-2 gap-2">
@@ -114,10 +111,7 @@ const MultiSpeakerControl: React.FC<{ framing: InnerFramingConfig; onFramingChan
           <div className="text-white font-semibold flex items-center gap-1.5"><UserCheck className="w-3.5 h-3.5 text-[#8fd0a4]" />Multi-speaker layout</div>
           <div className="text-neutral-400">When two people sit side by side in a wide video (podcast), each one gets half of the screen, stacked top and bottom, with their natural proportions. Normal single-person videos are not changed.</div>
         </div>
-        <button type="button" onClick={() => onFramingChange({ ...framing, multiSpeaker: !on } as any)}
-          className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${on ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`} title={on ? 'Turn off multi-speaker layout' : 'Turn on multi-speaker layout'}>
-          <div className={`w-5 h-5 rounded-full bg-black transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`} />
-        </button>
+        <Switch on={Boolean(on)} onToggle={() => onFramingChange({ ...framing, multiSpeaker: !on } as any)} title={on ? 'Turn off multi-speaker layout' : 'Turn on multi-speaker layout'} />
       </div>
       {on && <p className="text-[10px] text-amber-300/90">Preview shows the normal crop; the stacked layout is applied when the clips are rendered, only on videos where two people are found.</p>}
     </div>

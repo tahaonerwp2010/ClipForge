@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Switch, Disclose } from './common/Switch';
 import { Clapperboard, ImagePlus, Trash2 } from 'lucide-react';
 import { BrandingConfig } from '../types/clipper';
 import { FontPicker } from './common/FontPicker';
@@ -19,7 +20,7 @@ const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNo
   <button type="button" onClick={onClick} className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer whitespace-nowrap ${on ? 'bg-[#12201a] border border-[#3f9a5a] text-[#8fd0a4] font-bold' : 'bg-[#0f1c16] border border-[#1d3228] text-neutral-400 hover:text-white'}`}>{children}</button>
 );
 
-export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange: (b: BrandingConfig) => void }> = ({ branding, onBrandingChange }) => {
+export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange: (b: BrandingConfig) => void; previewVideo?: string }> = ({ branding, onBrandingChange, previewVideo }) => {
   const o: any = branding.outro || {};
   const on = !!o.enabled;
   const set = (patch: any) => onBrandingChange({ ...branding, outro: { text: '', subtext: '', duration: 2.5, transition: 'fade', transitionSec: 0.6, bg: 'black', textColor: '#FFFFFF', accentColor: '#BEF264', anim: 'pop', size: 100, imageSize: 40, upper: true, color: '#0b3d2a', color2: '#000000', ...o, ...patch } });
@@ -36,6 +37,7 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
   const overlay = o.mode === 'overlay';
   const px = o.posX ?? 50, py = o.posY ?? (o.image && !overlay ? 58 : 47);
   const boxRef = useRef<HTMLDivElement>(null);
+  const [bodyOpen, setBodyOpen] = React.useState(true);
   const place = (e: React.PointerEvent) => { const r = boxRef.current?.getBoundingClientRect(); if (!r) return; set({ posX: Math.round(Math.max(10, Math.min(90, (e.clientX - r.left) / r.width * 100))), posY: Math.round(Math.max(5, Math.min(95, (e.clientY - r.top) / r.height * 100))) }); };
   const half = Math.min(42, px, 100 - px), unit = 7.22 * (o.size ?? 100) / 100;      // 1080-wide video: font = 78 px = 7.22% of the width (same maths as the renderer)
   const outPx = overlay ? Math.max(0, (o.outline ?? 6)) / 1080 * 100 : 0;
@@ -46,11 +48,10 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
           <div className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"><Clapperboard className="w-3.5 h-3.5" /> End screen</div>
           <p className="text-[10px] text-neutral-400 mt-0.5">At the end of every clip a transition leads to a screen with your message (call to action, channel name, logo…).</p>
         </div>
-        <button type="button" onClick={() => set({ enabled: !on })} className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${on ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`}>
-          <div className={`w-5 h-5 rounded-full bg-black transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`} />
-        </button>
+        <Switch on={Boolean(on)} onToggle={() => set({ enabled: !on })} />
       </div>
-      {on && (
+      {on && <Disclose open={bodyOpen} onToggle={() => setBodyOpen(v => !v)} label="end screen settings" />}
+      {on && bodyOpen && (
         <div className="flex gap-4 flex-wrap md:flex-nowrap">
           <div className="flex-1 min-w-[240px] space-y-3 text-[11px]">
             <div className="flex gap-1.5 flex-wrap">{PRESETS.map(p => <Chip key={p.name} on={o.text === p.text} onClick={() => set({ text: p.text, subtext: p.subtext })}>{p.name}</Chip>)}</div>
@@ -74,7 +75,7 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
               <label className="flex items-center gap-2 text-neutral-400">Left / right <input type="range" min={10} max={90} value={px} onChange={e => set({ posX: +e.target.value })} className="flex-1 accent-[#bef264]" /></label>
               <label className="flex items-center gap-2 text-neutral-400">Up / down <input type="range" min={5} max={95} value={py} onChange={e => set({ posY: +e.target.value })} className="flex-1 accent-[#bef264]" /></label>
             </div>
-            <p className="text-[10px] text-neutral-500 -mt-1">You can also click or drag inside the preview to place the text.</p>
+            <p className="text-[10px] text-neutral-500 -mt-1">You can also click or drag inside the preview to place the text.{overlay ? ' The preview shows your own video with only this message on it (the hook, banner and watermark are not shown here).' : ''}</p>
             {!overlay && <div className="flex items-center gap-2 flex-wrap">
               <span className="text-neutral-400">Logo / picture</span>
               {o.image ? (<>
@@ -111,6 +112,10 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
             <div className="text-[10px] text-neutral-500 mb-1 text-center">Preview</div>
             <div ref={boxRef} onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); place(e); }} onPointerMove={e => { if (e.buttons) place(e); }}
               className="relative w-[160px] rounded-xl overflow-hidden border border-[#20322a] cursor-crosshair select-none touch-none" style={{ aspectRatio: '9 / 16', containerType: 'inline-size', background: overlay ? 'linear-gradient(160deg,#5b7a8c,#2d3f4a 55%,#6b5a48)' : bgCss }}>
+              {overlay && previewVideo && <>
+                <video src={previewVideo} muted loop autoPlay playsInline aria-hidden onLoadedMetadata={e => { try { const v = e.currentTarget; if (v.duration > 8) v.currentTime = v.duration * 0.3; } catch { /* ignore */ } }} className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-70 pointer-events-none" />
+                <video src={previewVideo} muted loop autoPlay playsInline aria-hidden onLoadedMetadata={e => { try { const v = e.currentTarget; if (v.duration > 8) v.currentTime = v.duration * 0.3; } catch { /* ignore */ } }} className="absolute left-0 right-0 top-1/2 -translate-y-1/2 w-full object-contain pointer-events-none" />
+              </>}
               {overlay && (o.dim ?? 0) > 0 && <div className="absolute inset-0 bg-black" style={{ opacity: (o.dim ?? 0) / 100 }} />}
               <div className="absolute text-center" style={{ left: `${px}%`, top: `${py}%`, transform: 'translate(-50%,-50%)', width: `${half * 2}%` }}>
                 {!overlay && o.image && <img src={o.image.dataUrl} alt="" draggable={false} className="absolute left-1/2 object-contain" style={{ bottom: '100%', transform: 'translateX(-50%)', width: `${o.imageSize ?? 40}cqw`, marginBottom: `${unit * 0.35}cqw` }} />}

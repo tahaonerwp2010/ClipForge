@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Switch } from './common/Switch';
 import { createPortal } from 'react-dom';
 import { X, Smile } from 'lucide-react';
 import { HOOK_EMOJI_GROUPS } from '../data/hookEmojis';
@@ -21,10 +22,7 @@ export const HookEmojiControls: React.FC<{ at: any; onChange: (patch: any) => vo
     <div className="pt-2 space-y-2">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[11px] font-semibold text-neutral-300">Hook emoji</span>
-        <button type="button" onClick={() => onChange({ showEmoji: !on })}
-          className={`w-12 h-6 rounded-full p-0.5 cursor-pointer transition-colors flex items-center ${on ? 'bg-[#bef264]' : 'bg-[#1d3228]'}`} title={on ? 'Hook emoji: ON' : 'Hook emoji: OFF'}>
-          <span className={`block w-5 h-5 rounded-full bg-black/80 transition-transform ${on ? 'translate-x-6' : 'translate-x-0'}`} />
-        </button>
+        <Switch on={Boolean(on)} onToggle={() => onChange({ showEmoji: !on })} title={on ? 'Hook emoji: ON' : 'Hook emoji: OFF'} />
       </div>
       {on && (<>
         <div className="flex items-center gap-2 flex-wrap">

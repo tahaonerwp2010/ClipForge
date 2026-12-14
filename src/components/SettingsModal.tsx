@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Switch } from './common/Switch';
 import { Sparkles, Mic, FolderOpen, Cpu, Eye, EyeOff, Download, ShieldCheck, Trash2, Check, Loader2, CheckCircle2, AlertTriangle, RotateCw, Plus, Lock, Film } from 'lucide-react';
 import { StockService, STOCK_PROVIDERS } from '../services/stockService';
 import { SpeechModelItem } from '../types/clipper';
@@ -231,10 +232,7 @@ const AiTab: React.FC = () => {
               <div className="text-xs font-bold text-white">Auto fallback</div>
               <div className="text-[11px] text-neutral-400">{pc.auto ? 'The app decides the model. If one model fails, it moves to the next one by itself.' : 'Off: only the model you choose below is used.'}</div>
             </div>
-            <button type="button" onClick={() => patchProv(sel, { auto: !pc.auto })} role="switch" aria-checked={pc.auto}
-              className={`w-10 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 ${pc.auto ? 'bg-[#bef264]' : 'bg-[#263b31]'}`}>
-              <span className={`block w-5 h-5 rounded-full bg-[#07100c] transition-all ${pc.auto ? 'translate-x-4' : ''}`} />
-            </button>
+            <Switch on={Boolean(pc.auto)} onToggle={() => patchProv(sel, { auto: !pc.auto })} />
           </div>
           <div className="flex gap-2">
             <div className="relative flex-1">

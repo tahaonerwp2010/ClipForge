@@ -5,7 +5,8 @@
   const ease = x => x * x * (3 - 2 * x);
   const easeIO = x => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
   let plan, renderer, scene, camera, hemi, sun, rim, scene0 = null, sets = {}, propObjs = {}, chars = {}, extras = [], chunks = [], curChunk = -1, capEl, endEl, handleEl, lastSet = null;
-  const INDOOR = new Set(['bedroom', 'livingroom', 'kitchen', 'classroom', 'castle', 'spooky', 'store', 'hallway', 'house', 'school', 'hospital']);
+  const INDOOR = new Set(['bedroom', 'livingroom', 'kitchen', 'classroom', 'castle', 'spooky', 'store', 'hallway', 'house', 'school', 'hospital', 'office', 'gym', 'gymnasium', 'restaurant', 'cafe', 'restaurant2', 'library', 'lab', 'laboratory', 'bank', 'jail', 'prison', 'police', 'garage', 'courtroom']);
+  const SPECIAL = { space: ['#04061a', 0], moon: ['#04061a', 0], planet: ['#04061a', 0], underwater: ['#0b5d94', 1], ocean: ['#0b5d94', 1], sea: ['#0b5d94', 1], volcano: ['#3a0e06', 1], lava: ['#3a0e06', 1], cave: ['#12101c', 1], dungeon: ['#12101c', 1], mine: ['#12101c', 1], graveyard: ['#10142b', 1], cemetery: ['#10142b', 1], ship: ['#7ec8ff', 0], pirate: ['#7ec8ff', 0] };
   const TIMES = {
     day: { sky: '#8fd3ff', hemiS: '#ffffff', hemiG: '#cdb89a', hemiI: 0.95, sun: '#fff1d6', sunI: 2.1, sunPos: [10, 24, 16], lamp: 0 },
     sunset: { sky: '#ff9d6e', hemiS: '#ffc79a', hemiG: '#6b4a5a', hemiI: 0.8, sun: '#ff9f55', sunI: 1.9, sunPos: [-20, 9, 14], lamp: 0.5 },
@@ -26,8 +27,9 @@
   }
   function setLook(name) {
     const T = applyTime(); const indoor = INDOOR.has(name);
-    scene.background = new THREE.Color(indoor ? '#1a1a22' : T.sky);
-    scene.fog = indoor ? null : new THREE.Fog(new THREE.Color(T.sky), 55, 150);
+    const sp = SPECIAL[name]; scene.background = new THREE.Color(sp ? sp[0] : indoor ? '#1a1a22' : T.sky);
+    scene.fog = sp ? (sp[1] ? new THREE.Fog(new THREE.Color(sp[0]), 25, 90) : null) : indoor ? null : new THREE.Fog(new THREE.Color(T.sky), 55, 150);
+    if (sp && /graveyard|cemetery|cave|dungeon|mine|volcano|lava|space|moon|planet/.test(name)) { hemi.intensity = Math.max(hemi.intensity, 0.7); }
     if (indoor) { hemi.intensity = Math.max(hemi.intensity, 0.85); sun.intensity *= 0.6; }
     const g = sets[name]; g.traverse(o => { if (o.isPointLight && o.userData.nightOnly) o.intensity = T.lamp; });
   }
@@ -80,20 +82,55 @@
     Object.values(chars).forEach(c => { c.visible = false; }); extras.forEach(c => { c.visible = false; });
     const ids = sh.chars.filter(id => chars[id]); const slots = SLOTS[Math.min(5, Math.max(1, ids.length))] || [0];
     const speaking = sh.speaker && t >= (sh.a0 ?? sh.t0) && t <= (sh.a1 ?? sh.t1);
-    const pos = {};
+    const pos = {}, ov = {}, SINGLE = new Set(['tornado', 'earthquake', 'ufo', 'portal', 'spotlight', 'sparks', 'shield', 'freeze', 'heal', 'emote', 'fireworks', 'disco', 'fire', 'magic', 'sparkle', 'hearts', 'smoke', 'stars']);
+    const FXL = []; (sh.fx || []).forEach(f0 => { if (!f0 || !BLK.FX || BLK.FX.DUR[f0.type] == null) return; const f = Object.assign({}, f0); FXL.push(f);
+      const COMIC = { blast: 'BOOM!', punch: 'POW!', lightning: 'ZAP!', meteor: 'BOOM!', beam: 'ZAP!' };
+      if (f.type === 'meteor') { FXL.push({ type: 'blast', at: (f.at || 0) + 0.85, to: f.to, from: null, kill: f.kill }); FXL.push({ type: 'comic', text: 'BOOM!', at: (f.at || 0) + 0.9, to: f.to }); }
+      else if (COMIC[f.type] && f.comic !== false) FXL.push({ type: 'comic', text: COMIC[f.type], at: (f.at || 0) + (f.type === 'beam' ? 0.65 : 0.05), to: f.to, from: f.from, _after: true }); });
+    const slotOf = id => { const i = ids.indexOf(id); return i < 0 ? 0 : slots[i]; };
+    FXL.forEach(f => {
+      const u = tt - (f.at || 0), dur = Math.min(f.dur || BLK.FX.DUR[f.type], 99), fr = f.from && ids.includes(f.from) ? f.from : null, to = f.to && ids.includes(f.to) ? f.to : (fr ? ids.find(o => o !== fr) || null : null);
+      f._fr = fr; f._to = to || ((SINGLE.has(f.type) || f.type === 'comic' || f.type === 'emote') ? (f.to && ids.includes(f.to) ? f.to : (f.from && ids.includes(f.from) ? f.from : (sh.speaker && ids.includes(sh.speaker) ? sh.speaker : ids[0] || null))) : null);
+      const ATK = { beam: ['shoot', 0.45, 0.65], blast: ['cast', 0.0, 0.4], lightning: ['cast', 0.0, 0.5], magic: ['cast', 0.3, 0.6], punch: ['punch', 0.0, 0.5], kick: ['kick', 0.0, 0.55] };
+      if (fr && ATK[f.type] && u > -0.35 && u < dur + 0.3 && !ov[fr]) { const a = ATK[f.type]; ov[fr] = { act: a[0], start: (f.at || 0) - 0.3, face: to, lunge: (f.type === 'punch' || f.type === 'kick') ? Math.sin(clamp((u + 0.1) / 0.5, 0, 1) * Math.PI) : 0 }; }
+      const HIT = { beam: 0.62, blast: 0.06, lightning: 0.06, punch: 0.1, kick: 0.15 };
+      if (to && HIT[f.type] != null && u >= HIT[f.type] && !ov[to]) { const src = fr || null, sxp = src ? slotOf(src) : slotOf(to) + 1, dirx = slotOf(to) >= sxp ? 1 : -1, q = clamp((u - HIT[f.type]) / 0.55, 0, 1), far = f.type === 'punch' || f.type === 'kick' ? 2.4 : 4.2; ov[to] = { act: f.kill === false || f.type === 'punch' || f.type === 'kick' ? 'hit' : 'die', start: (f.at || 0) + HIT[f.type], dx: dirx * far * (1 - Math.pow(1 - q, 3)), dz: -0.6 * q, face: src }; }
+    });
     ids.forEach((id, i) => {
       const c = chars[id], sx = slots[i], dir = sx <= 0 ? 1 : -1; let x = sx, z = (id === sh.speaker ? 0.5 : 0), ry = ids.length > 1 ? (sx < 0 ? 0.4 : sx > 0 ? -0.4 : 0) : 0;
-      let ttp = tt; let act = (sh.act && sh.act[id]) || ((id === sh.speaker) ? 'talk' : 'idle');
+      let ttp = tt; let act = (sh.act && sh.act[id]) || ((id === sh.speaker) ? 'talk' : 'idle'); const o2 = ov[id];
       const talk = !!speaking && id === sh.speaker;
       if (act === 'walk' || act === 'run') {
         const tin = Math.min(2.6, d * 0.85), q = clamp(tt / tin, 0, 1);
         if (q < 1) { x = sx - dir * 9 * (1 - ease(q)); ry = dir * 1.15; } else { act = talk ? 'talk' : 'idle'; ttp = tt - tin; ry = ry + dir * 1.15 * (1 - ease(clamp((tt - tin) / 0.35, 0, 1))); }
       }
+      if (act === 'fly') { const q = ease(clamp(tt / Math.max(1.2, d * 0.95), 0, 1)); x = sx - dir * 7 + dir * 14 * q; ry = dir * Math.PI / 2; }
+      if (o2) { act = o2.act; ttp = tt - o2.start; if (o2.face && o2.act !== 'die') { const fx2 = slotOf(o2.face) - sx; ry = Math.atan2(fx2, 3) * 1.6; } if (o2.lunge) { x += Math.sign(slotOf(o2.face) - sx || 1) * 1.7 * o2.lunge; } if (o2.dx != null) { x += o2.dx; z += o2.dz; if (o2.act === 'die') ry = ry * 0.4; } }
       c.position.set(x, 0, z); c.rotation.y = ry; c.visible = true;
-      BLK.poseChar(c, act, ttp, talk, (sh.emotion && sh.emotion[id]) || 'neutral', i * 1.3, t);
-      pos[id] = { x, z };
+      BLK.poseChar(c, act, Math.max(0, ttp), talk && !o2, (sh.emotion && sh.emotion[id]) || 'neutral', i * 1.3, t);
+      pos[id] = { x, z, ry };
     });
     ids.forEach(id => { const c = chars[id], hd = c.userData.head; if (!hd) return; const tg = sh.speaker && sh.speaker !== id && pos[sh.speaker] ? pos[sh.speaker] : (ids.length > 1 ? pos[ids.find(o => o !== id)] : null); hd.rotation.y = tg ? clamp((tg.x - pos[id].x) * 0.1 - c.rotation.y * 0.6, -0.55, 0.55) : Math.sin(t * 0.8 + id.charCodeAt(0)) * 0.06; });
+    // visual effects + living background
+    let shakeFx = 0, flashV = 0;
+    if (BLK.FX) {
+      BLK.FX.hideAll(); const indoor = INDOOR.has(sh.set), night = ((plan.look && plan.look.time) || 'day') === 'night';
+      const specialSet = !!SPECIAL[sh.set] && sh.set !== 'ship' && sh.set !== 'pirate'; BLK.FX.ambient(scene, t, sh.set, !indoor && !specialSet, night);
+      if (/underwater|ocean|sea/.test(sh.set) && !FXL.some(f => f.type === 'bubbles')) FXL.push({ type: 'bubbles', at: 0 }, { type: 'fish', at: 0 }); const si = plan.shots.indexOf(sh), cxm = ids.length ? ids.reduce((a, id) => a + pos[id].x, 0) / ids.length : 0;
+      FXL.forEach((f, i) => {
+        const u = tt - (f.at || 0), dur = f.dur || BLK.FX.DUR[f.type]; if (u < 0 || u > dur + 0.2) return;
+        const fp = f._fr ? pos[f._fr] : null, tp = f._to ? pos[f._to] : null, ground = ['blast', 'fire', 'smoke', 'magic', 'sparkle', 'hearts', 'tornado', 'earthquake', 'ufo', 'portal', 'spotlight', 'sparks', 'shield', 'freeze', 'heal', 'emote', 'comic', 'fireworks', 'disco', 'meteor', 'stars'].includes(f.type);
+        const P = tp ? { x: tp.x, y: ground ? 0 : 3.3, z: tp.z } : (fp && f.type === 'blast' ? { x: fp.x + (fp.x <= 0 ? 6 : -6), y: 0, z: -1 } : { x: cxm, y: ground ? 0 : 3.3, z: 0 });
+        if (f.type === 'lightning' && !tp) P.y = 0;
+        const F = fp ? { x: fp.x + Math.sin(fp.ry || 0) * 1.6, y: 3.4, z: fp.z + Math.cos(fp.ry || 0) * 1.6 } : { x: P.x - 6, y: 4, z: 0 };
+        const fo = BLK.FX.getFx(scene, si + '|' + i, f.type); BLK.FX.draw(fo, u, P, F, { color: f.color, dur, size: f.size, text: f.text || f.emote }, camera);
+        if (f.type === 'blast') { shakeFx = Math.max(shakeFx, clamp(1 - u / 0.9, 0, 1)); flashV = Math.max(flashV, clamp(0.85 - u * 6, 0, 0.85)); }
+        if (f.type === 'lightning') { const fl = Math.floor(u * 14); if (fl % 3 !== 2 || u < 0.25) flashV = Math.max(flashV, 0.5 * (u < dur ? 1 : 0)); shakeFx = Math.max(shakeFx, clamp(1 - u / 0.6, 0, 1) * 0.6); }
+        if (f.type === 'punch') shakeFx = Math.max(shakeFx, clamp(1 - u / 0.4, 0, 1) * 0.7);
+        if (f.type === 'beam' && u > 0.6) shakeFx = Math.max(shakeFx, 0.25); if (f.type === 'earthquake') shakeFx = Math.max(shakeFx, 0.9 * clamp(u / 0.4, 0, 1)); if (f.type === 'tornado') shakeFx = Math.max(shakeFx, 0.3); if (f.type === 'meteor' && u > 0.8) shakeFx = Math.max(shakeFx, 0.8 * (1 - clamp((u - 0.8) / 0.5, 0, 1))); if (f.type === 'ufo') shakeFx = Math.max(shakeFx, 0.1); if (f.type === 'fireworks' && (u % 0.7) < 0.1) flashV = Math.max(flashV, 0.12);
+      });
+    }
+    const fe = document.getElementById('flash'); if (fe) fe.style.opacity = String(flashV);
     // 3D prop for "insert" shots
     Object.values(propObjs).forEach(o => { o.visible = false; });
     if (sh.prop && BLK.makeProp) {
@@ -103,7 +140,7 @@
     }
     // crowd in the background of wide / medium shots
     if (extras.length && (sh.cam === 'wide' || sh.cam === 'medium')) {
-      extras.forEach((c, i) => { const xs = -12 + (i * 5.3) % 24, z = -5 - (i % 3) * 2.6; c.position.set(xs, 0, z); c.rotation.y = (xs > 0 ? -0.35 : 0.35); c.visible = Math.abs(xs - (ids.length ? pos[ids[0]].x : 0)) > 3.2; BLK.poseChar(c, i % 4 === 0 ? 'cheer' : 'idle', tt, false, 'happy', c.userData.ph, t); });
+      const stroll = /street|city|park|playground|beach/.test(sh.set); extras.forEach((c, i) => { const dirE = i % 2 ? 1 : -1, xs = stroll ? ((((i * 7.3 + t * (0.9 + (i % 3) * 0.45) * dirE) % 30) + 30) % 30) - 15 : -12 + (i * 5.3) % 24, z = -5 - (i % 3) * 2.6; c.position.set(xs, 0, z); c.rotation.y = stroll ? dirE * Math.PI / 2 : (xs > 0 ? -0.35 : 0.35); c.visible = Math.abs(xs - (ids.length ? pos[ids[0]].x : 0)) > 3.2; BLK.poseChar(c, stroll ? 'walk' : (i % 4 === 0 ? 'cheer' : 'idle'), tt, false, 'happy', c.userData.ph, t); });
     }
     // camera
     const xs = ids.map(id => pos[id].x), minX = Math.min(...xs, 0), maxX = Math.max(...xs, 0), cx = ids.length ? (minX + maxX) / 2 : 0;
@@ -132,7 +169,7 @@
     dist *= 1 + 0.075 * Math.pow(Math.max(0, 1 - tt / 0.3), 2);                      // snappy cut-in: starts a touch wide and settles
     const hh = 0.35 + 0.65 * shakeK;                                                // gentle hand-held sway (never fully still)
     const hx = (Math.sin(t * 1.3) + Math.sin(t * 2.9 + 1.7)) * 0.035 * hh, hy = (Math.sin(t * 1.7 + 0.6) + Math.sin(t * 3.3)) * 0.03 * hh;
-    let sx = 0, sy = 0; const sa = (sh.shake || 0) * shakeK * Math.max(0, 1 - tt / 0.9);
+    let sx = 0, sy = 0; const sa = Math.max((sh.shake || 0) * shakeK * Math.max(0, 1 - tt / 0.9), shakeFx * (0.4 + shakeK));
     if (sa > 0) { sx = Math.sin(t * 61) * 0.22 * sa; sy = Math.cos(t * 53) * 0.18 * sa; }
     const sideX = sh.cam === 'over' ? 2.4 : 0;
     const eye = new THREE.Vector3(tx + sideX + truck + sx + hx, cy + lift + sy + hy, (sh.cam === 'insert' ? 2.2 : spk.z) + dist), tgt = new THREE.Vector3(tx + truck * 0.6 + sx * 0.4, ty + sy * 0.4, sh.cam === 'insert' ? 2.2 : 0);

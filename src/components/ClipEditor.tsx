@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Switch } from './common/Switch';
 import { HookEmojiControls } from './HookEmojiControls';
 import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Clapperboard, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
 import { PhonePreview } from './PhonePreview';
@@ -235,7 +236,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                   <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-3 text-xs">
                     <div className="flex items-center justify-between gap-3">
                       <div><div className="text-[12px] font-bold text-white">Show the hook</div><div className="text-[10px] text-neutral-500">Turn it off to remove the hook text from this clip.</div></div>
-                      <button type="button" role="switch" aria-checked={hookOn} onClick={() => setHook({ enabled: !hookOn })} className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${hookOn ? 'bg-[#8fd13a]' : 'bg-[#1d3228]'}`}><span className={`block w-5 h-5 rounded-full bg-white transition-transform ${hookOn ? 'translate-x-5' : ''}`} /></button>
+                      <Switch on={Boolean(hookOn)} onToggle={() => setHook({ enabled: !hookOn })} />
                     </div>
                     {hookOn && (<>
                     <div>
@@ -287,7 +288,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                 )}
                 {cat === 'banner' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="banner" />}
                 {cat === 'watermark' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="watermark" />}
-                {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" />}
+                {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" previewVideo={url} />}
                 {cat === 'music' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="music" />}
               </div>
             </div>

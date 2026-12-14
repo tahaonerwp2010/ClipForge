@@ -16,8 +16,10 @@ const { run, checkCancel } = require('./proc.cjs');
 const ffmpeg = () => P.binOrPath('ffmpeg');
 const slug = s => String(s || 'explainer').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'explainer';
 
-const TYPES = ['slam', 'stat', 'stack', 'terminal', 'chart', 'quote', 'doodle', 'cta'];
-const MINDUR = { slam: 1.6, stat: 2.6, stack: 2.4, terminal: 3.0, chart: 2.8, quote: 2.4, doodle: 2.6, cta: 3.4 };
+const TYPES = ['slam', 'stat', 'list', 'terminal', 'chart', 'quote', 'doodle', 'cta', 'flow', 'compare', 'timeline', 'hub', 'steps', 'phone', 'icons', 'meter', 'countdown', 'pros', 'ranking', 'progress', 'funnel', 'cycle', 'venn', 'matrix', 'globe', 'calendar', 'notify', 'post', 'code', 'price', 'rating', 'toggle', 'search', 'loading', 'alert', 'highlight', 'reactions', 'stats3', 'question'];
+const ALIAS = { stack: 'list', checklist: 'list', process: 'flow', vs: 'compare', versus: 'compare', gauge: 'meter', grid: 'icons', chat: 'phone', mindmap: 'hub', roadmap: 'timeline', proscons: 'pros', leaderboard: 'ranking', bars: 'progress', skills: 'progress', pyramid: 'funnel', loop: 'cycle', flywheel: 'cycle', quadrant: 'matrix', map: 'globe', world: 'globe', notifications: 'notify', social: 'post', tweet: 'post', editor: 'code', pricing: 'price', stars: 'rating', switches: 'toggle', settings: 'toggle', google: 'search', download: 'loading', danger: 'alert', text: 'highlight', likes: 'reactions', numbers: 'stats3', quiz: 'question', poll: 'question', timer: 'countdown' };
+const ICONS = 'video play scissors ai clock rocket chart money heart fire eye star phone bell lock check cross bolt target globe mic camera user trophy bulb mail cloud gear warning search thumb'.split(' ');
+const MINDUR = { slam: 1.8, stat: 2.8, list: 3.0, terminal: 3.2, chart: 3.0, quote: 2.6, doodle: 2.8, cta: 3.6, flow: 3.4, compare: 3.6, timeline: 3.4, hub: 3.4, steps: 3.2, phone: 3.4, icons: 3.2, meter: 2.8, countdown: 3.4, pros: 3.6, ranking: 3.4, progress: 3.2, funnel: 3.4, cycle: 3.4, venn: 3.2, matrix: 3.4, globe: 3.4, calendar: 3.2, notify: 3.4, post: 3.6, code: 3.6, price: 3.0, rating: 3.0, toggle: 3.2, search: 3.6, loading: 3.0, alert: 2.8, highlight: 3.0, reactions: 3.0, stats3: 3.6, question: 3.8 };
 const PALETTES = ['signal', 'ice', 'mint', 'paper'];
 const LENGTH = { short: [6, 8], medium: [9, 12], long: [13, 17] };
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -29,16 +31,50 @@ ${o.script ? 'SCRIPT FROM THE USER (keep its meaning, tighten the wording for sp
 LANGUAGE of the spoken text: ${o.langName || 'English'}.
 ${o.ctaWord ? 'End with a call to action: comment the word "' + o.ctaWord + '" (last scene type "cta").' : 'No call to action scene unless it fits.'}
 Write ${mn}-${mx} scenes. Each scene is ONE idea spoken in 1-2 short sentences (max 22 words, simple spoken words). The first scene is a hook that creates curiosity in 3 seconds. Leave the best line for a "slam" scene.
-Scene "type" and its "data":
-- slam: {"word": "ONE OR TWO WORDS (use \\n for two lines)", "sub": "tiny label"} - a giant word, for hooks and big claims
-- stat: {"value": number, "prefix": "$", "suffix": "%|M|K|x", "label": "what it measures"} - only with a real number from the text
-- stack: {"items": ["VERB","VERB","VERB"], "tags": ["tiny","tiny","tiny"]} - a 3-step list
-- terminal: {"lines": ["command or step", ...3-5 short lines]} - a process or "how it works"
-- chart: {"title": "TITLE", "bars": [{"label": "A", "value": 10}, ...3-5 bars]} - only with real comparable numbers
+Scene "type" and its "data" (VISUAL variety is the whole point: the viewer must see a different diagram or motion graphic every few seconds, in sync with the narration):
+- slam: {"word": "ONE OR TWO WORDS (use \\n for two lines)", "sub": "tiny label", "icon": "name"} - giant word, hooks and big claims
+- stat: {"value": number, "prefix": "$", "suffix": "%|M|K|x", "label": "what it measures", "icon": "name"} - ring + count-up, only with a real number from the text
+- list: {"title": "optional", "items": ["SHORT","SHORT","SHORT"], "icons": ["name","name","name"], "tags": ["tiny"]} - 2-4 animated cards (max 3 words each)
+- flow: {"nodes": [{"label": "STEP", "icon": "name", "sub": "tiny"}, ...3-4 nodes]} - animated process diagram with arrows
+- compare: {"a": {"title": "OLD WAY", "items": ["x","y"]}, "b": {"title": "NEW WAY", "items": ["x","y"]}} - versus split, bad vs good
+- timeline: {"events": [{"label": "SHORT", "when": "Day 1", "icon": "name"}, ...3-4]} - things that happen in order or over time
+- hub: {"center": "MAIN IDEA", "icon": "name", "nodes": [{"label": "PART", "icon": "name"}, ...3-5]} - one thing connected to its parts
+- steps: {"items": ["DO THIS","THEN THIS","FINALLY"]} - giant numbered steps that light up one by one
+- phone: {"title": "Messages", "messages": [{"from": "them|me", "text": "short"}, ...3-4]} - a chat / comments mock-up
+- icons: {"items": [{"label": "WORD", "icon": "name"}, ...4-6]} - grid of icon cards for features, benefits or examples
+- meter: {"value": 0-100, "max": 100, "label": "what it measures", "suffix": "%"} - gauge, for levels/scores
+- countdown: {"from": 3, "go": "GO!", "label": "tiny"} - a ticking 3-2-1 for urgency or "in 3 seconds"
+- pros: {"proTitle": "PROS", "pros": ["x","y","z"], "conTitle": "CONS", "cons": ["x","y"]} - two columns of good vs bad
+- ranking: {"title": "TOP", "unit": "", "items": [{"label": "A", "value": 90}, ...3-5]} - leaderboard bars, sorted, trophy for #1 (real numbers only)
+- progress: {"items": [{"label": "SKILL", "value": 0-100}, ...2-5]} - filling progress bars
+- funnel: {"levels": ["VISITORS","LEADS","BUYERS"], "value": "optional"} - narrowing funnel / pyramid / stages
+- cycle: {"center": "LOOP", "nodes": [{"label": "A", "icon": "name"}, ...3-5]} - a repeating loop / flywheel
+- venn: {"a": "LEFT", "b": "RIGHT", "center": "OVERLAP"} - two overlapping circles
+- matrix: {"x": "EFFORT", "y": "IMPACT", "quads": ["TL","TR","BL","BR"], "pick": 0-3} - 2x2 quadrant, highlight the best
+- globe: {"title": "optional", "pins": ["PLACE","PLACE",...2-5]} - spinning world with pins and routes (global, travel, reach)
+- calendar: {"title": "30 DAYS", "days": 30, "marks": [optional day numbers]} - days filling in (habits, challenges, deadlines)
+- notify: {"items": [{"icon": "name", "title": "SHORT", "text": "tiny"}, ...2-4]} - phone notifications dropping in
+- post: {"user": "@name", "text": "short post", "likes": 12000, "comments": 340, "shares": 90} - social post card with counting likes
+- code: {"file": "app.js", "lines": ["const x = 1", ...3-6]} - a code editor typing (tech/automation/AI topics)
+- price: {"old": 99, "new": 19, "prefix": "$", "label": "tiny"} - old price struck out, new price slams in
+- rating: {"value": 4.8, "label": "tiny"} - five stars filling
+- toggle: {"items": ["Autopilot","Notifications"]} - settings switches flipping on, one by one
+- search: {"query": "how to ...", "results": [{"title": "SHORT", "text": "tiny"}, ...2-3]} - search bar typing + results
+- loading: {"label": "RENDERING", "value": 100} - ring loader filling to done
+- alert: {"title": "WARNING", "text": "short", "icon": "name"} - pulsing red alert for dangers and mistakes
+- highlight: {"text": "a short sentence", "words": ["key","words"]} - a sentence where key words get marker-highlighted as spoken
+- reactions: {"value": 12000, "suffix": "", "label": "LIKES", "items": ["heart","fire","thumb"]} - icons floating up with a big counter (viral, popular)
+- stats3: {"items": [{"value": 10, "suffix": "x", "label": "WHAT"}, ...3]} - three big count-up numbers
+- question: {"q": "short question", "options": ["A","B","C"], "answer": 0-2} - quiz: options then the right one lights up
+- terminal: {"lines": ["command or step", ...3-5 short lines]} - a "how it works" console
+- chart: {"title": "TITLE", "kind": "bars|line|donut", "bars": [{"label": "A", "value": 10}, ...3-6]} - only with real comparable numbers
 - quote: {"quote": "a short line", "by": "optional"} - the honest, emotional line
-- doodle: {"line": "SHORT PHRASE", "word": "the word to circle", "sub": "tiny label"} - hand-drawn circle + underline + arrow on one key word
+- doodle: {"line": "SHORT PHRASE", "word": "the word to circle", "sub": "tiny label", "icon": "name"} - hand-drawn circle + underline + arrow on one key word
 - cta: {"top": "COMMENT", "word": "KEYWORD", "sub": "what they get"}
-Never invent statistics: if the script has no number, do not use stat or chart. Mix scene types (never the same type twice in a row).
+Any scene may also carry "kicker": a 1-3 word label shown above it (e.g. "STEP ONE", "THE PROBLEM").
+Icon names (use ONLY these): ${ICONS.join(', ')}.
+VARIETY RULES: use at least 7 different scene types, and choose the scene type that fits what the sentence DESCRIBES (a loop -> cycle, a before/after -> compare, a price -> price, a global thing -> globe, a how-to in code -> code, a danger -> alert, a quiz -> question...); never the same type twice in a row; include at least 2 diagram scenes (flow, compare, timeline, hub, steps, phone, icons, meter) when the topic allows; keep on-screen text minimal (the voice says the details, the picture shows the idea); each scene's items must be named in the spoken text in the same order so they appear on the right word.
+Never invent statistics: if the script has no number, do not use stat, meter or chart. 
 Each scene also has "text" (the exact spoken words) and "key": [1-3 important words from the text].
 Return ONLY JSON: {"title":"under 28 chars","caption":"post caption with 4 hashtags","scenes":[{"type":"slam","data":{},"text":"","key":[]}]}`;
   const r = await AI.generate(g, { prompt, json: true, timeoutMs: 120000 });
@@ -50,21 +86,64 @@ Return ONLY JSON: {"title":"under 28 chars","caption":"post caption with 4 hasht
 function clean(j, o) {
   let prev = null;
   const scenes = j.scenes.slice(0, 20).map(s => {
-    const text = str(s.text, 300); if (!text) return null; let type = TYPES.includes(s.type) ? s.type : 'slam', d = s.data && typeof s.data === 'object' ? s.data : {};
+    const text = str(s.text, 300); if (!text) return null; let type = TYPES.includes(ALIAS[s.type] || s.type) ? (ALIAS[s.type] || s.type) : 'slam', d = s.data && typeof s.data === 'object' ? s.data : {};
+    const arr = x => Array.isArray(x) ? x : [], ico = x => ICONS.includes(String(x)) ? String(x) : undefined, lab = x => str(x && typeof x === 'object' ? (x.label || x.title || x.text) : x, 26);
+    const nodes = arr(d.nodes || d.items || d.events), it = arr(d.items);
     if (type === 'stat' && !(isFinite(+d.value) && d.value !== '' && d.value != null)) type = 'slam';
-    if (type === 'chart' && !(Array.isArray(d.bars) && d.bars.filter(b => isFinite(+b.value)).length >= 2)) type = 'quote';
-    if (type === 'stack' && !(Array.isArray(d.items) && d.items.length >= 2)) type = 'slam';
-    if (type === 'terminal' && !(Array.isArray(d.lines) && d.lines.length >= 1)) type = 'slam';
-    if (type === prev && type !== 'cta') type = 'slam'; prev = type;
+    if (type === 'meter' && !(isFinite(+d.value) && d.value !== '' && d.value != null)) type = 'slam';
+    if (type === 'chart' && !(arr(d.bars).filter(b => isFinite(+b.value)).length >= 2)) type = 'quote';
+    if (type === 'list' && it.length < 2) type = 'slam';
+    if (type === 'steps' && it.length < 2) type = 'slam';
+    if (type === 'icons' && it.length < 3) type = it.length >= 2 ? 'list' : 'slam';
+    if (['flow', 'hub', 'timeline'].includes(type) && nodes.length < 2) type = 'slam';
+    if (type === 'compare' && !(d.a && d.b)) type = 'slam';
+    if (type === 'phone' && arr(d.messages).length < 2) type = 'quote';
+    if (type === 'terminal' && !(arr(d.lines).length >= 1)) type = 'slam';
+    const L2 = x => arr(x).length, bad = {
+      pros: !(L2(d.pros) >= 1 && L2(d.cons) >= 1), ranking: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), progress: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), funnel: L2(d.levels || d.items) < 2, cycle: nodes.length < 3, venn: !(d.a && d.b), matrix: L2(d.quads) < 4, globe: L2(d.pins || d.items) < 2, notify: it.length < 2,
+      post: !d.text, code: L2(d.lines) < 2, price: !(isFinite(+d.old) && isFinite(+d.new)), rating: !isFinite(+d.value), toggle: it.length < 1, search: !d.query, highlight: !d.text, stats3: arr(d.items).filter(x => x && isFinite(+x.value)).length < 2, question: !d.q || L2(d.options) < 2, calendar: false, countdown: false, loading: false, alert: false, reactions: false };
+    if (bad[type]) type = 'slam';
+    if (type === prev && type !== 'cta') type = prev === 'slam' ? 'doodle' : 'slam'; prev = type;
     let data;
-    if (type === 'slam') data = { word: str(d.word || text.split(' ').slice(0, 2).join(' '), 30).replace(/\\n/g, '\n'), sub: str(d.sub, 40) };
-    else if (type === 'stat') data = { value: +d.value, prefix: str(d.prefix, 3), suffix: str(d.suffix, 3), label: str(d.label, 36) };
-    else if (type === 'stack') data = { items: d.items.slice(0, 4).map(x => str(x, 14)), tags: (d.tags || []).slice(0, 4).map(x => str(x, 22)) };
+    if (type === 'slam') data = { word: str(d.word || text.split(' ').slice(0, 2).join(' '), 30).replace(/\\n/g, '\n'), sub: str(d.sub, 40), icon: ico(d.icon) };
+    else if (type === 'stat') data = { value: +d.value, prefix: str(d.prefix, 3), suffix: str(d.suffix, 3), label: str(d.label, 36), icon: ico(d.icon) };
+    else if (type === 'meter') data = { value: +d.value, max: +d.max || 100, label: str(d.label, 36), suffix: str(d.suffix, 3) };
+    else if (type === 'list' || type === 'steps') data = { title: str(d.title, 24), items: it.slice(0, 4).map(lab), icons: it.slice(0, 4).map((x, i) => ico((x && x.icon) || arr(d.icons)[i])), tags: arr(d.tags).slice(0, 4).map(x => str(x, 18)) };
+    else if (type === 'icons') data = { items: it.slice(0, 6).map(x => ({ label: lab(x), icon: ico(x && x.icon) })) };
+    else if (type === 'flow') data = { nodes: nodes.slice(0, 4).map(x => ({ label: lab(x), icon: ico(x && x.icon), sub: str(x && x.sub, 24) })) };
+    else if (type === 'hub') data = { center: str(d.center || d.title, 16), icon: ico(d.icon), nodes: nodes.slice(0, 5).map(x => ({ label: lab(x), icon: ico(x && x.icon) })) };
+    else if (type === 'timeline') data = { events: nodes.slice(0, 4).map(x => ({ label: lab(x), when: str(x && x.when, 14), icon: ico(x && x.icon), sub: str(x && x.sub, 30) })) };
+    else if (type === 'compare') { const side = o2 => ({ title: str(o2.title, 14), items: arr(o2.items).slice(0, 3).map(x => str(x, 28)) }); data = { a: side(d.a), b: side(d.b) }; }
+    else if (type === 'phone') data = { title: str(d.title || 'Messages', 16), messages: arr(d.messages).slice(0, 5).map(m => ({ from: m && m.from === 'me' ? 'me' : 'them', text: str(m && m.text, 60) })) };
+    else if (type === 'countdown') data = { from: +d.from || 3, go: str(d.go || 'GO!', 8), label: str(d.label, 30) };
+    else if (type === 'pros') data = { proTitle: str(d.proTitle || 'PROS', 12), conTitle: str(d.conTitle || 'CONS', 12), pros: arr(d.pros).slice(0, 4).map(x => str(x, 34)), cons: arr(d.cons).slice(0, 4).map(x => str(x, 34)) };
+    else if (type === 'ranking') data = { title: str(d.title, 24), unit: str(d.unit, 4), items: arr(d.items).filter(x => x && isFinite(+x.value)).slice(0, 5).map(x => ({ label: str(x.label, 16), value: +x.value })) };
+    else if (type === 'progress') data = { items: arr(d.items).filter(x => x && isFinite(+x.value)).slice(0, 5).map(x => ({ label: str(x.label, 20), value: +x.value })) };
+    else if (type === 'funnel') data = { levels: arr(d.levels || d.items).slice(0, 5).map(x => str(x && x.label || x, 18)), value: str(d.value, 14) };
+    else if (type === 'cycle') data = { center: str(d.center, 12), nodes: nodes.slice(0, 5).map(x => ({ label: lab(x), icon: ico(x && x.icon) })) };
+    else if (type === 'venn') data = { a: str(d.a, 14), b: str(d.b, 14), center: str(d.center, 16) };
+    else if (type === 'matrix') data = { x: str(d.x, 14), y: str(d.y, 14), quads: arr(d.quads).slice(0, 4).map(x => str(x, 22)), pick: Number.isFinite(+d.pick) ? +d.pick : -1 };
+    else if (type === 'globe') data = { title: str(d.title, 26), pins: arr(d.pins || d.items).slice(0, 5).map(x => str(x && x.label || x, 14)) };
+    else if (type === 'calendar') data = { title: str(d.title || '30 DAYS', 20), days: +d.days || 30, marks: arr(d.marks).map(Number).filter(isFinite).slice(0, 31) };
+    else if (type === 'notify') data = { items: it.slice(0, 4).map(x => ({ icon: ico(x && x.icon), title: str(x && x.title || x, 24), text: str(x && x.text, 40) })) };
+    else if (type === 'post') data = { user: str(d.user || '@you', 18), text: str(d.text, 120), likes: +d.likes || 0, comments: +d.comments || 0, shares: +d.shares || 0 };
+    else if (type === 'code') data = { file: str(d.file || 'main.js', 16), lines: arr(d.lines).slice(0, 7).map(x => str(x, 32)) };
+    else if (type === 'price') data = { old: +d.old, new: +d.new, prefix: str(d.prefix || '$', 3), label: str(d.label, 30) };
+    else if (type === 'rating') data = { value: +d.value, label: str(d.label, 30) };
+    else if (type === 'toggle') data = { items: it.slice(0, 4).map(x => str(x && x.label || x, 22)) };
+    else if (type === 'search') data = { query: str(d.query, 40), results: arr(d.results).slice(0, 3).map(x => ({ title: str(x && x.title || x, 24), text: str(x && x.text, 40) })) };
+    else if (type === 'loading') data = { label: str(d.label || 'LOADING', 20), value: +d.value || 100 };
+    else if (type === 'alert') data = { title: str(d.title || 'WARNING', 18), text: str(d.text, 70), icon: ico(d.icon) };
+    else if (type === 'highlight') data = { text: str(d.text, 120), words: arr(d.words).slice(0, 4).map(x => str(x, 16)) };
+    else if (type === 'reactions') data = { value: +d.value || 10000, suffix: str(d.suffix, 3), label: str(d.label || 'LIKES', 16), items: arr(d.items).filter(x => ICONS.includes(x)).slice(0, 4) };
+    else if (type === 'stats3') data = { items: arr(d.items).filter(x => x && isFinite(+x.value)).slice(0, 3).map(x => ({ value: +x.value, prefix: str(x.prefix, 3), suffix: str(x.suffix, 3), label: str(x.label, 22) })) };
+    else if (type === 'question') data = { q: str(d.q, 70), options: arr(d.options).slice(0, 4).map(x => str(x, 24)), answer: Number.isFinite(+d.answer) ? +d.answer : -1 };
     else if (type === 'terminal') data = { lines: d.lines.slice(0, 6).map(x => str(x, 34)) };
-    else if (type === 'chart') data = { title: str(d.title, 30), bars: d.bars.filter(b => isFinite(+b.value)).slice(0, 5).map(b => ({ label: str(b.label, 10), value: +b.value })) };
+    else if (type === 'chart') data = { title: str(d.title, 30), kind: ['bars', 'line', 'donut'].includes(d.kind) ? d.kind : 'bars', bars: d.bars.filter(b => isFinite(+b.value)).slice(0, 6).map(b => ({ label: str(b.label, 10), value: +b.value })) };
     else if (type === 'quote') data = { quote: str(d.quote || text, 140), by: str(d.by, 30) };
-    else if (type === 'doodle') data = { line: str(d.line || d.word || text, 28), word: str(d.word || (d.line || text).split(' ')[0], 18), sub: str(d.sub, 40) };
+    else if (type === 'doodle') data = { line: str(d.line || d.word || text, 28), word: str(d.word || (d.line || text).split(' ')[0], 18), sub: str(d.sub, 40), icon: ico(d.icon) };
     else data = { top: str(d.top || 'COMMENT', 14), word: str(d.word || o.ctaWord || 'GO', 14), sub: str(d.sub, 44) };
+    if (d.kicker) data.kicker = str(d.kicker, 22);
     return { type, data, text, key: Array.isArray(s.key) ? s.key.map(x => str(x, 20)) : [], shock: [] };
   }).filter(Boolean);
   if (scenes.length < 3) throw new Error('The script was too short. Try again.');
@@ -115,7 +194,7 @@ async function runExplainer(job, emit) {
     const sfx = [];
     if (o.sfx !== 'none') {
       let lib = null; try { lib = require('./sfxlib.cjs'); } catch {}
-      const ev = []; S.scenes.forEach((sc, i) => { if (i) ev.push({ t: sc.t0, role: 'whoosh' }); if (sc.type === 'slam' || sc.type === 'stat') ev.push({ t: sc.t0 + 0.04, role: 'hit' }); if (sc.type === 'cta') ev.push({ t: sc.t0 + 0.2, role: 'reward' }); if (sc.type === 'terminal' || sc.type === 'chart' || sc.type === 'stack') ev.push({ t: sc.t0 + 0.3, role: 'pop' }); if (o.sfx === 'lots' && (sc.type === 'slam' || sc.type === 'doodle')) ev.push({ t: Math.max(0, sc.t0 - 0.9), role: 'riser' }); });
+      const ev = []; S.scenes.forEach((sc, i) => { if (i) ev.push({ t: sc.t0, role: 'whoosh' }); if (sc.type === 'slam' || sc.type === 'stat') ev.push({ t: sc.t0 + 0.04, role: 'hit' }); if (sc.type === 'cta') ev.push({ t: sc.t0 + 0.2, role: 'reward' }); if (['terminal','chart','list','flow','hub','icons','steps','timeline','compare','phone'].includes(sc.type)) ev.push({ t: sc.t0 + 0.3, role: 'pop' }); if (o.sfx === 'lots' && (sc.type === 'slam' || sc.type === 'doodle')) ev.push({ t: Math.max(0, sc.t0 - 0.9), role: 'riser' }); });
       if (o.sfx === 'lots') words.forEach(w => { if (w.k) ev.push({ t: w.t0, role: 'pop' }); });
       ev.sort((a, b) => a.t - b.t); let last = -9; const cnt = {};
       for (const e of ev) { if (e.t - last < 0.35) continue; last = e.t; try { const l = lib ? lib.byRole(e.role) : []; if (!l.length) continue; const p = l[(cnt[e.role] = (cnt[e.role] || 0) + 1) % l.length]; if (p.path && fs.existsSync(p.path)) sfx.push({ t: e.t, file: p.path, gain: p.gainDb || 0 }); } catch {} }
