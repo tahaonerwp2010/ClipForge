@@ -30,6 +30,7 @@ interface BrandingTabProps {
   clipTitle?: string;
   footageRect?: FootageBand;   // where the footage sits (the hook size limit keeps the hook above / below it)
   only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music';   // show a single block (used by the clip editor)
+  previewFraming?: any;        // the layout/zoom chosen in the editor, so the end-screen preview matches the real clip
   previewVideo?: string;       // the user's own video, shown behind the end message in its preview
 }
 
@@ -187,6 +188,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
   clipTitle = 'AI CODING REVOLUTION 2026',
   footageRect,
   previewVideo,
+  previewFraming,
   only
 }) => {
   const show = (k: string) => !only || only === k;
@@ -810,7 +812,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
       </section>
       </>)}
 
-      {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} previewVideo={previewVideo} />}
+      {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} previewVideo={previewVideo} framing={previewFraming} />}
 
       {show('music') && <MusicSection branding={branding} onBrandingChange={onBrandingChange} />}
     </div>

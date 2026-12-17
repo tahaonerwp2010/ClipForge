@@ -33,7 +33,7 @@ const Color: React.FC<{ value: string; onChange: (v: string) => void; text: stri
   <label className="flex items-center gap-2 text-[11px] font-bold text-neutral-300"><input type="color" value={value} onChange={e => onChange(e.target.value)} className="w-8 h-8 rounded cursor-pointer bg-transparent border border-[#1d3228]" />{text}</label>
 );
 
-const DEFAULTS = { idea: '', script: '', ctaWord: '', handle: '', palette: 'signal', length: 'medium', voice: 'en-US-AndrewMultilingualNeural', speed: 5, musicMood: 'upbeat', musicVol: 12, sfx: 'lots', storyboard: true, fps: 30, size: 720, endText: '', perChunk: 3, caps: true };
+const DEFAULTS = { idea: '', script: '', ctaWord: '', handle: '', palette: 'signal', length: 'medium', voice: 'en-US-AndrewMultilingualNeural', speed: 5, musicMood: 'upbeat', musicVol: 12, sfx: 'lots', storyboard: true, fps: 30, size: 1080, endText: '', perChunk: 3, caps: true };
 const KEY = 'clipforge_explainer_opts';
 const load = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) return { ...DEFAULTS, ...j }; } catch { /* storage may be blocked */ } return DEFAULTS; };
 
@@ -137,7 +137,7 @@ export const ExplainerStudio: React.FC<{ visible: boolean; onBack: () => void; o
           {o.caps && <Slider text="Words per caption" value={o.perChunk} min={1} max={5} onChange={v => set('perChunk', v)} />}
           <div className="grid sm:grid-cols-2 gap-3">
             <div><span className={lab}>Smoothness</span><Seg value={String(o.fps)} onChange={v => set('fps', +v)} items={[['24', '24 fps (faster)'], ['30', '30 fps (smooth)']]} /></div>
-            <div><span className={lab}>Size</span><Seg value={String(o.size)} onChange={v => set('size', +v)} items={[['720', '720p (faster)'], ['1080', '1080p (sharper)']]} /></div>
+            <div><span className={lab}>Size</span><Seg value={String(o.size)} onChange={v => set('size', +v)} items={[['720', '720p (fast)'], ['1080', '1080p HD'], ['2160', '4K (slow, big file)']]} /></div>
           </div>
           <div><label className={lab} htmlFor="ex-end">End card text (optional)</label><input id="ex-end" className={field} value={o.endText} onChange={e => set('endText', e.target.value.slice(0, 28))} placeholder="FOLLOW FOR MORE" /></div>
           <Toggle on={o.storyboard} onChange={v => set('storyboard', v)} text="Show a storyboard to approve before the video renders" />

@@ -288,7 +288,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                 )}
                 {cat === 'banner' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="banner" />}
                 {cat === 'watermark' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="watermark" />}
-                {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" previewVideo={url} />}
+                {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" previewVideo={url} previewFraming={fr} />}
                 {cat === 'music' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="music" />}
               </div>
             </div>

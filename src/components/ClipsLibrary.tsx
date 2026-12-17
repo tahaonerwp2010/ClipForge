@@ -350,7 +350,7 @@ export const ClipsLibrary: React.FC<ClipsLibraryProps> = ({
                       {/* Virality Badge */}
                       {clip.viralityScore > 0 && <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md border border-[#3f9a5a]/40 text-[#8fd0a4] text-[10px] font-black shadow-lg">
                         <Flame className="w-3 h-3 fill-current" />
-                        <span>{clip.viralityScore}/100 Virality</span>
+                        <span>{(clip.viralityScore / 10).toFixed(1)}/10 Viral</span>
                       </div>}
 
                       {/* Duration */}

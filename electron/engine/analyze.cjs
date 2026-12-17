@@ -36,7 +36,8 @@ function offline(words, count, clipLen, keywords = []) {
       const density = slice.length / d;
       const lower = text.toLowerCase(), kw = keywords.filter(k => lower.includes(k)).length;
       const score = (auto ? 0 : -Math.abs(d - clipLen) / clipLen * 6) + kw * 7 + density * 10 + (text.match(/[?!]/g) || []).length * 3 + (HOOK.test(text) ? 8 : 0) + (HOOK.test(slice.slice(0, 8).map(w => w.word).join(' ')) ? 6 : 0);
-      cands.push({ start, end, score, text });
+      if (start < 120 && INTRO_RE.test(text.split(/\s+/).slice(0, 45).join(' '))) continue;
+      cands.push({ start, end, score: score - (start < 20 ? 4 : 0), text });
     }
   }
   cands.sort((x, y) => y.score - x.score);
@@ -49,7 +50,7 @@ function offline(words, count, clipLen, keywords = []) {
   return picked.sort((x, y) => x.start - y.start).map(p => {
     const first = p.text.split(/\s+/).slice(0, 6).join(' ').replace(/[.,!?]+$/, '');
     return { start: p.start, end: p.end, title: first.toUpperCase(), hookText: first, reason: 'Dense, punchy speech (offline analysis)',
-      viralityScore: Math.round(80 + 19 * (p.score / maxScore)), category: /[?!]/.test(p.text) ? 'High Energy' : 'Deep Insight' };
+      viralityScore: Math.max(30, Math.min(88, Math.round(30 + 58 * Math.max(0, p.score) / (maxScore * 1.0)))), category: /[?!]/.test(p.text) ? 'High Energy' : 'Deep Insight' };
   });
 }
 
@@ -83,8 +84,8 @@ async function gemini(words, count, clipLen, g, log = () => {}, userPrompt = '')
     const ch = chunks[ci];
     const where = chunks.length > 1 ? `This is part ${ci + 1} of ${chunks.length} of a longer video (${Math.round(ch[0].start / 60)}–${Math.round(ch[ch.length - 1].end / 60)} min). ` : '';
     const prompt = `You are a viral short-form video editor. ${where}Transcript with timestamps below.${req}
-${userPrompt ? `Pick UP TO ${per} self-contained moments that match the request (fewer or none is fine).` : `Pick the ${per} moments most likely to GO VIRAL and get views as a standalone short. Think like a top short-form editor: what would make a stranger stop scrolling, watch to the end, share or comment?\nPREFER: a bold / surprising / controversial claim or opinion; a strong emotional peak (laughter, anger, shock, vulnerability); a story with a clear setup AND payoff; a surprising number, fact or secret; practical advice that is useful right away; a funny or quotable line; a sharp disagreement or a myth being busted; the most talked-about / most memorable part of the conversation. The first sentence must hook by itself.\nAVOID: intros, greetings, sponsor reads, housekeeping, rambling context, small talk, anything that needs the rest of the video to be understood, calm filler with no point or payoff. Spread the picks over the whole video (not all from one minute) and rank honestly: the most viral moment gets the highest viralityScore.`} ${clipLen ? `Aim for about ${clipLen} seconds each, but a moment may be anywhere from ${Math.round(clipLen * 0.6)} to ${Math.round(clipLen * 1.5)} seconds when that is what it needs to be complete: finishing the thought properly matters more than hitting ${clipLen} seconds exactly.` : 'There is NO fixed length: every moment is exactly as long as it needs to be to make complete sense on its own (usually 15 to 90 seconds). Never cut a thought in half and never pad with filler.'} Each moment must make sense without the rest of the video: it starts at the beginning of a sentence or thought (never in the middle of one, never on a leftover word of the previous sentence) and ends right when the thought is finished, on the last word of a sentence. Never end on a question that is not answered inside the moment (if a question starts the moment, include its answer; if the speaker answers a question, start at that question). Never start with an answer fragment ("and", "but", "so", "because"...). No overlaps.
-Score honestly and strictly on the same scale for every part of the video: 90+ only for exceptional moments, most moments are 55-80.
+${userPrompt ? `Pick UP TO ${per} self-contained moments that match the request (fewer or none is fine).` : `Pick the ${per} moments most likely to GO VIRAL and get views as a standalone short. Think like a top short-form editor: what would make a stranger stop scrolling, watch to the end, share or comment?\nPREFER: a bold / surprising / controversial claim or opinion; a strong emotional peak (laughter, anger, shock, vulnerability); a story with a clear setup AND payoff; a surprising number, fact or secret; practical advice that is useful right away; a funny or quotable line; a sharp disagreement or a myth being busted; the most talked-about / most memorable part of the conversation. The first sentence must hook by itself.\nAVOID: intros, greetings, "welcome to the show", sponsor reads, housekeeping, and the TEASER / PREVIEW at the very start of a video where the host or editor plays short snippets of the best moments before the real content begins (those same lines are spoken again in full later: pick the full version later in the video, never the preview or the intro talk around it), rambling context, small talk, anything that needs the rest of the video to be understood, calm filler with no point or payoff. Spread the picks over the whole video (not all from one minute) and rank honestly: the most viral moment gets the highest viralityScore.`} ${clipLen ? `Aim for about ${clipLen} seconds each, but a moment may be anywhere from ${Math.round(clipLen * 0.6)} to ${Math.round(clipLen * 1.5)} seconds when that is what it needs to be complete: finishing the thought properly matters more than hitting ${clipLen} seconds exactly.` : 'There is NO fixed length: every moment is exactly as long as it needs to be to make complete sense on its own (usually 15 to 90 seconds). Never cut a thought in half and never pad with filler.'} Each moment must make sense without the rest of the video: it starts at the beginning of a sentence or thought (never in the middle of one, never on a leftover word of the previous sentence) and ends right when the thought is finished, on the last word of a sentence. Never end on a question that is not answered inside the moment (if a question starts the moment, include its answer; if the speaker answers a question, start at that question). Never start with an answer fragment ("and", "but", "so", "because"...). No overlaps.
+Score honestly and strictly on the same scale for every part of the video. viralityScore is how likely this exact clip is to get views as a standalone short (the app shows it as score/10): 90+ only for exceptional moments that would likely be the best in a whole channel, 70-85 strong, 50-69 average, below 50 weak. Most moments are 45-80. Never inflate: a flat or generic moment must get a low score. Return the moments you believe will get the MOST views, strongest first.
 Return ONLY a JSON array of objects: {${userPrompt ? '"fit":0-10,' : ''}"start":number,"end":number,"title":"punchy hook title max 8 words","hookText":"first-3-seconds hook line","viralityScore":1-99,"reason":"short","category":"High Energy|Deep Insight|Storytelling|Shocking Truth"}
 
 ${transcriptForLLM(ch)}`;
@@ -180,13 +181,35 @@ function snapSentences(c, words) {
   }
   return best ? { ...c, start: words[best.a].start, end: words[best.b].end } : null;
 }
+// Intros and teasers: the first minute(s) of many videos are a greeting, a sponsor read, or a preview montage of the best moments that are repeated in full later. These must never become clips.
+const INTRO_RE = /\b(welcome (back )?to|hello (everyone|everybody|guys|friends)|hey (guys|everyone|everybody|folks|y'all)|hi (everyone|everybody|guys|folks)|what'?s up (guys|everyone)|my name is|subscribe|smash (that|the) like|hit the (like|bell)|before we (start|begin|get started|jump)|in today'?s (video|episode|show|podcast)|in this (video|episode|podcast)|on today'?s (show|episode|podcast)|coming up|stay (tuned|with us)|sponsor(ed)?|brought to you|promo code|let'?s get (started|into it)|let'?s jump (in|into)|today we('re| are) (going to|gonna)|thanks for (watching|joining|tuning)|this episode is)\b/i;
+const normIW = w => String(w.word || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff']/g, '');
+function isIntroLike(c, words) {
+  const sl = words.filter(w => w.start >= c.start - 0.05 && w.end <= c.end + 0.05);
+  if (!sl.length) return false;
+  const head = sl.slice(0, 45).map(w => w.word).join(' ');
+  const total = words[words.length - 1].end;
+  if (c.start < 120 && INTRO_RE.test(head)) return 'intro';
+  if (c.start < Math.min(150, total * 0.15)) {                  // a teaser: the same lines are spoken again later in the video
+    const toks = sl.map(normIW).filter(Boolean);
+    if (toks.length >= 12) {
+      const later = new Set(), lw = words.filter(w => w.start > c.end + 25).map(normIW).filter(Boolean);
+      for (let i = 0; i + 4 <= lw.length; i++) later.add(lw.slice(i, i + 4).join(' '));
+      let hit = 0, n = 0;
+      for (let i = 0; i + 4 <= toks.length; i++) { n++; if (later.has(toks.slice(i, i + 4).join(' '))) hit++; }
+      if (n && hit / n >= 0.3) return 'teaser';
+    }
+  }
+  return false;
+}
 function sanitize(clips, words) {
   const cats = ['High Energy', 'Deep Insight', 'Storytelling', 'Shocking Truth'];
   return clips.map(c => snapSentences({ ...c, start: Math.max(0, +c.start), end: Math.min(words[words.length - 1].end, +c.end) }, words)).filter(Boolean)
     .filter(c => c.end - c.start >= LIM.min && c.end - c.start <= LIM.max)
     .map(c => ({ ...c, category: cats.includes(c.category) ? c.category : 'Deep Insight',
-      viralityScore: Math.max(60, Math.min(99, Math.round(c.viralityScore || 85))), fit: c.fit == null ? undefined : Math.max(0, Math.min(10, +c.fit || 0)),
-      title: String(c.title || c.hookText || 'Highlight').slice(0, 70), hookText: String(c.hookText || c.title || '') }));
+      viralityScore: Math.max(10, Math.min(99, Math.round(c.viralityScore || 55))), fit: c.fit == null ? undefined : Math.max(0, Math.min(10, +c.fit || 0)),
+      title: String(c.title || c.hookText || 'Highlight').slice(0, 70), hookText: String(c.hookText || c.title || '') }))
+    .filter(c => { const why = isIntroLike(c, words); if (why) { try { console.log('[clips] skipped ' + why + ' at ' + c.start.toFixed(1) + 's'); } catch {} } return !why; });
 }
 
 

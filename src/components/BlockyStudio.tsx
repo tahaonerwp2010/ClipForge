@@ -37,7 +37,7 @@ const DEFAULTS = {
   idea: '', kind: 'auto', teller: 'narrator', ending: 'auto', firstWords: '', follow: true, skipCommon: true, length: 'medium',
   voice: 'en-US-AndrewMultilingualNeural', charVoices: true, speed: 0, musicVol: 14, sfx: 'some', musicMood: 'none', storyboard: true,
   time: 'auto', place: 'auto', mood: 'clean', crowd: 2, main: 'auto',
-  wordsPerShot: 9, closeUps: true, shake: 0.5, zoom: 0.5,
+  wordsPerShot: 7, closeUps: true, shake: 0.5, zoom: 0.5,
   fps: 30, size: 720, handle: '', end: true, endText: 'THE END', endSub: '',
   caps: { show: true, size: 100, normal: '#ffffff', key: '#ffd23f', shock: '#ff3b3b', outline: 9, upper: true, pop: true, bottomPct: 30, font: 'Lilita One', perChunk: 2 },
 };

@@ -4,7 +4,7 @@
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ease = x => x * x * (3 - 2 * x);
   const easeIO = x => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
-  let plan, renderer, scene, camera, hemi, sun, rim, scene0 = null, sets = {}, propObjs = {}, chars = {}, extras = [], chunks = [], curChunk = -1, capEl, endEl, handleEl, lastSet = null;
+  let plan, renderer, scene, camera, hemi, sun, rim, scene0 = null, sets = {}, propObjs = {}, decoObjs = {}, chars = {}, extras = [], chunks = [], curChunk = -1, capEl, endEl, handleEl, lastSet = null;
   const INDOOR = new Set(['bedroom', 'livingroom', 'kitchen', 'classroom', 'castle', 'spooky', 'store', 'hallway', 'house', 'school', 'hospital', 'office', 'gym', 'gymnasium', 'restaurant', 'cafe', 'restaurant2', 'library', 'lab', 'laboratory', 'bank', 'jail', 'prison', 'police', 'garage', 'courtroom']);
   const SPECIAL = { space: ['#04061a', 0], moon: ['#04061a', 0], planet: ['#04061a', 0], underwater: ['#0b5d94', 1], ocean: ['#0b5d94', 1], sea: ['#0b5d94', 1], volcano: ['#3a0e06', 1], lava: ['#3a0e06', 1], cave: ['#12101c', 1], dungeon: ['#12101c', 1], mine: ['#12101c', 1], graveyard: ['#10142b', 1], cemetery: ['#10142b', 1], ship: ['#7ec8ff', 0], pirate: ['#7ec8ff', 0] };
   const TIMES = {
@@ -86,6 +86,7 @@
     const FXL = []; (sh.fx || []).forEach(f0 => { if (!f0 || !BLK.FX || BLK.FX.DUR[f0.type] == null) return; const f = Object.assign({}, f0); FXL.push(f);
       const COMIC = { blast: 'BOOM!', punch: 'POW!', lightning: 'ZAP!', meteor: 'BOOM!', beam: 'ZAP!' };
       if (f.type === 'meteor') { FXL.push({ type: 'blast', at: (f.at || 0) + 0.85, to: f.to, from: null, kill: f.kill }); FXL.push({ type: 'comic', text: 'BOOM!', at: (f.at || 0) + 0.9, to: f.to }); }
+      else if (f.miss) { if (f.type === 'beam' || f.type === 'punch' || f.type === 'kick') FXL.push({ type: 'comic', text: 'WHOOSH!', at: (f.at || 0) + (f.type === 'beam' ? 0.7 : 0.1), to: f.to, from: f.from, _after: true }); }
       else if (COMIC[f.type] && f.comic !== false) FXL.push({ type: 'comic', text: COMIC[f.type], at: (f.at || 0) + (f.type === 'beam' ? 0.65 : 0.05), to: f.to, from: f.from, _after: true }); });
     const slotOf = id => { const i = ids.indexOf(id); return i < 0 ? 0 : slots[i]; };
     FXL.forEach(f => {
@@ -94,7 +95,8 @@
       const ATK = { beam: ['shoot', 0.45, 0.65], blast: ['cast', 0.0, 0.4], lightning: ['cast', 0.0, 0.5], magic: ['cast', 0.3, 0.6], punch: ['punch', 0.0, 0.5], kick: ['kick', 0.0, 0.55] };
       if (fr && ATK[f.type] && u > -0.35 && u < dur + 0.3 && !ov[fr]) { const a = ATK[f.type]; ov[fr] = { act: a[0], start: (f.at || 0) - 0.3, face: to, lunge: (f.type === 'punch' || f.type === 'kick') ? Math.sin(clamp((u + 0.1) / 0.5, 0, 1) * Math.PI) : 0 }; }
       const HIT = { beam: 0.62, blast: 0.06, lightning: 0.06, punch: 0.1, kick: 0.15 };
-      if (to && HIT[f.type] != null && u >= HIT[f.type] && !ov[to]) { const src = fr || null, sxp = src ? slotOf(src) : slotOf(to) + 1, dirx = slotOf(to) >= sxp ? 1 : -1, q = clamp((u - HIT[f.type]) / 0.55, 0, 1), far = f.type === 'punch' || f.type === 'kick' ? 2.4 : 4.2; ov[to] = { act: f.kill === false || f.type === 'punch' || f.type === 'kick' ? 'hit' : 'die', start: (f.at || 0) + HIT[f.type], dx: dirx * far * (1 - Math.pow(1 - q, 3)), dz: -0.6 * q, face: src }; }
+      if (to && HIT[f.type] != null && f.miss) { const h0 = HIT[f.type] - 0.4; if (u >= h0 && u < h0 + 1.3 && !ov[to]) { const src = fr || null, sxp = src ? slotOf(src) : slotOf(to) + 1, dirx = slotOf(to) >= sxp ? 1 : -1, q = clamp((u - h0) / 0.8, 0, 1); ov[to] = { act: 'dodge', start: (f.at || 0) + h0, dx: dirx * 0.9 * ease(q), dz: 0, hop: Math.sin(q * Math.PI) * 2.0, face: src }; } }
+      else if (to && HIT[f.type] != null && u >= HIT[f.type] && !ov[to]) { const src = fr || null, sxp = src ? slotOf(src) : slotOf(to) + 1, dirx = slotOf(to) >= sxp ? 1 : -1, q = clamp((u - HIT[f.type]) / 0.55, 0, 1), far = f.type === 'punch' || f.type === 'kick' ? 2.4 : 4.2; ov[to] = { act: f.kill === false || f.type === 'punch' || f.type === 'kick' ? 'hit' : 'die', start: (f.at || 0) + HIT[f.type], dx: dirx * far * (1 - Math.pow(1 - q, 3)), dz: -0.6 * q, face: src }; }
     });
     ids.forEach((id, i) => {
       const c = chars[id], sx = slots[i], dir = sx <= 0 ? 1 : -1; let x = sx, z = (id === sh.speaker ? 0.5 : 0), ry = ids.length > 1 ? (sx < 0 ? 0.4 : sx > 0 ? -0.4 : 0) : 0;
@@ -106,7 +108,7 @@
       }
       if (act === 'fly') { const q = ease(clamp(tt / Math.max(1.2, d * 0.95), 0, 1)); x = sx - dir * 7 + dir * 14 * q; ry = dir * Math.PI / 2; }
       if (o2) { act = o2.act; ttp = tt - o2.start; if (o2.face && o2.act !== 'die') { const fx2 = slotOf(o2.face) - sx; ry = Math.atan2(fx2, 3) * 1.6; } if (o2.lunge) { x += Math.sign(slotOf(o2.face) - sx || 1) * 1.7 * o2.lunge; } if (o2.dx != null) { x += o2.dx; z += o2.dz; if (o2.act === 'die') ry = ry * 0.4; } }
-      c.position.set(x, 0, z); c.rotation.y = ry; c.visible = true;
+      c.position.set(x, (o2 && o2.hop) || 0, z); c.rotation.y = ry; c.visible = true;
       BLK.poseChar(c, act, Math.max(0, ttp), talk && !o2, (sh.emotion && sh.emotion[id]) || 'neutral', i * 1.3, t);
       pos[id] = { x, z, ry };
     });
@@ -122,8 +124,9 @@
         const fp = f._fr ? pos[f._fr] : null, tp = f._to ? pos[f._to] : null, ground = ['blast', 'fire', 'smoke', 'magic', 'sparkle', 'hearts', 'tornado', 'earthquake', 'ufo', 'portal', 'spotlight', 'sparks', 'shield', 'freeze', 'heal', 'emote', 'comic', 'fireworks', 'disco', 'meteor', 'stars'].includes(f.type);
         const P = tp ? { x: tp.x, y: ground ? 0 : 3.3, z: tp.z } : (fp && f.type === 'blast' ? { x: fp.x + (fp.x <= 0 ? 6 : -6), y: 0, z: -1 } : { x: cxm, y: ground ? 0 : 3.3, z: 0 });
         if (f.type === 'lightning' && !tp) P.y = 0;
+        if (f.miss && f.type === 'beam' && fp && tp) { P.x += (tp.x >= fp.x ? 1 : -1) * 9; P.y = 0.9; }
         const F = fp ? { x: fp.x + Math.sin(fp.ry || 0) * 1.6, y: 3.4, z: fp.z + Math.cos(fp.ry || 0) * 1.6 } : { x: P.x - 6, y: 4, z: 0 };
-        const fo = BLK.FX.getFx(scene, si + '|' + i, f.type); BLK.FX.draw(fo, u, P, F, { color: f.color, dur, size: f.size, text: f.text || f.emote }, camera);
+        const fo = BLK.FX.getFx(scene, si + '|' + i, f.type); BLK.FX.draw(fo, u, P, F, { color: f.color, dur, size: f.size, text: f.text || f.emote, miss: f.miss }, camera);
         if (f.type === 'blast') { shakeFx = Math.max(shakeFx, clamp(1 - u / 0.9, 0, 1)); flashV = Math.max(flashV, clamp(0.85 - u * 6, 0, 0.85)); }
         if (f.type === 'lightning') { const fl = Math.floor(u * 14); if (fl % 3 !== 2 || u < 0.25) flashV = Math.max(flashV, 0.5 * (u < dur ? 1 : 0)); shakeFx = Math.max(shakeFx, clamp(1 - u / 0.6, 0, 1) * 0.6); }
         if (f.type === 'punch') shakeFx = Math.max(shakeFx, clamp(1 - u / 0.4, 0, 1) * 0.7);
@@ -138,6 +141,21 @@
       po.visible = true; po.position.set(ids.length ? -0.2 : 0, 0, 2.2); BLK.poseProp(po, tt, t);
       if (ids.length) ids.forEach(id => { const c = chars[id]; c.position.z -= 2.4; c.position.x += 2.2; });
     }
+    // background decoration (big gold age numbers, party bunting, a table with cake + phone, a gravestone...): story props that live in the shot behind the cast
+    Object.values(decoObjs).forEach(o => { o.visible = false; });
+    if (!sh.prop && BLK.makeProp && Array.isArray(sh.deco)) sh.deco.forEach(d => {
+      const ty = d.type, indoorOnly = ['bunting', 'table', 'clock'].includes(ty); if (indoorOnly && !INDOOR.has(sh.set)) return;
+      const key = ty + '|' + (d.text || ''); let o = decoObjs[key]; if (!o) { o = decoObjs[key] = BLK.makeProp(ty, d.text); o.userData.deco = true; scene.add(o); if (ty === 'number') { const e = BLK.makeProp('number', d.text); e.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.16; m.castShadow = false; } }); e.position.set(1.4, 6.2, -7.5); e.scale.setScalar(1.05); o.add(e); } }
+      o.visible = true; const g0 = o.userData.inner, bob = Math.sin(t * 1.3) * 0.12, ap = Math.min(1, tt / 0.35), pop = 1 - Math.pow(1 - ap, 3);
+      if (ty === 'number') { o.position.set(0, 5.4 + bob, -5.8); o.scale.setScalar(0.62 * pop); o.rotation.y = Math.sin(t * 0.8) * 0.14; }
+      else if (ty === 'bunting') { o.position.set(0, 8.4, -4.6); o.scale.setScalar(0.8); g0.children.forEach(m => { if (m.userData.sway != null) m.rotation.z = Math.sin(t * 2 + m.userData.sway) * 0.12; }); }
+      else if (ty === 'table') { o.position.set(ids.length > 1 ? 0 : 3.4, 0, ids.length > 1 ? -3.4 : -1.2); o.scale.setScalar(0.9 * pop); }
+      else if (ty === 'tombstone') { o.position.set(ids.length > 1 ? 5.8 : 4.6, 0, -3.8); o.scale.setScalar(0.8 * pop); o.rotation.y = -0.3; }
+      else if (ty === 'clock') { o.position.set(-6.4, 7.0, -5.6); o.scale.setScalar(0.62 * pop); o.rotation.y = 0.25; }
+      else { o.position.set(5.2, 0, -3.5); o.scale.setScalar(0.8 * pop); }
+      if (g0.userData.hands) { g0.userData.hands[0].rotation.z = -t * 0.35; g0.userData.hands[1].rotation.z = -t * 4.2; }
+      g0.traverse(m => { if (m.userData && m.userData.flame) m.scale.y = 1.4 + Math.sin(t * 17 + m.position.x * 9) * 0.35; if (m.userData && m.userData.ring) { m.rotation.z = Math.sin(t * 46) * 0.035; } });
+    });
     // crowd in the background of wide / medium shots
     if (extras.length && (sh.cam === 'wide' || sh.cam === 'medium')) {
       const stroll = /street|city|park|playground|beach/.test(sh.set); extras.forEach((c, i) => { const dirE = i % 2 ? 1 : -1, xs = stroll ? ((((i * 7.3 + t * (0.9 + (i % 3) * 0.45) * dirE) % 30) + 30) % 30) - 15 : -12 + (i * 5.3) % 24, z = -5 - (i % 3) * 2.6; c.position.set(xs, 0, z); c.rotation.y = stroll ? dirE * Math.PI / 2 : (xs > 0 ? -0.35 : 0.35); c.visible = Math.abs(xs - (ids.length ? pos[ids[0]].x : 0)) > 3.2; BLK.poseChar(c, stroll ? 'walk' : (i % 4 === 0 ? 'cheer' : 'idle'), tt, false, 'happy', c.userData.ph, t); });
@@ -173,11 +191,16 @@
     if (sa > 0) { sx = Math.sin(t * 61) * 0.22 * sa; sy = Math.cos(t * 53) * 0.18 * sa; }
     const sideX = sh.cam === 'over' ? 2.4 : 0;
     const eye = new THREE.Vector3(tx + sideX + truck + sx + hx, cy + lift + sy + hy, (sh.cam === 'insert' ? 2.2 : spk.z) + dist), tgt = new THREE.Vector3(tx + truck * 0.6 + sx * 0.4, ty + sy * 0.4, sh.cam === 'insert' ? 2.2 : 0);
+    // whip-pan: the camera is already swinging as a new place (or every 4th cut) begins, then snaps onto the subject
+    { const wi = plan.shots.indexOf(sh); if (wi > 0 && tt < 0.22 && !sh.shake && (plan.shots[wi - 1].set !== sh.set || wi % 4 === 0)) { const q = 1 - tt / 0.22, w = q * q * q * 9 * (wi % 2 ? 1 : -1); tgt.x += w; eye.x += w * 0.15; } }
     if (theta) { const rel = eye.clone().sub(tgt), c = Math.cos(theta), s2 = Math.sin(theta); eye.set(tgt.x + rel.x * c + rel.z * s2, eye.y, tgt.z - rel.x * s2 + rel.z * c); }
     const roll = Math.sin(t * 0.7) * 0.007 * hh + (sh.dutch ? sh.dutch * 0.09 : 0);
     camera.up.set(Math.sin(roll), Math.cos(roll), 0); camera.position.copy(eye); camera.lookAt(tgt);
     sun.target.position.set(tx, 0, -2); sun.position.set(tx + (TIMES.day.sunPos[0]), 24, 16);
     renderer.render(scene, camera);
+    // tilt-shift depth of field: a softly blurred copy fades in over the top and the bottom of the frame (like the reference reels)
+    { const dk = (plan.camera && plan.camera.dof != null) ? +plan.camera.dof : 0.55, dc = document.getElementById('dof');
+      if (dc) { if (dk <= 0) dc.style.display = 'none'; else { const rw = Math.round(renderer.domElement.width / 3), rh = Math.round(renderer.domElement.height / 3); if (dc.width !== rw) { dc.width = rw; dc.height = rh; } const dx = dc.getContext('2d'); dx.filter = 'blur(' + (1.2 + 2.6 * dk).toFixed(2) + 'px)'; dx.drawImage(renderer.domElement, 0, 0, rw, rh); dc.style.display = 'block'; dc.style.opacity = String(Math.min(1, 0.55 + dk * 0.6)); } } }
 
     // captions
     const caps = plan.caps || {}; let ci = -1;

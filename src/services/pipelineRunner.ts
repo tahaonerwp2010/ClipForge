@@ -349,7 +349,7 @@ export class PipelineRunner {
       : `${generatedClips.length} clips (Offline Local Engine)`;
 
     updateStep(5, 'completed', '6.8s', stepDetail);
-    emitLog('System', `Discovered ${generatedClips.length} viral clips (scores: ${generatedClips.map(c => c.viralityScore + '%').join(', ')})`, 'success');
+    emitLog('System', `Discovered ${generatedClips.length} viral clips (scores: ${generatedClips.map(c => (c.viralityScore / 10).toFixed(1) + '/10').join(', ')})`, 'success');
     callbacks.onProgressChange?.(75);
 
     // STEP 7: Cutting Clips

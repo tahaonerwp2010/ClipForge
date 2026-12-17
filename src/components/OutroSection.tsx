@@ -20,7 +20,7 @@ const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNo
   <button type="button" onClick={onClick} className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer whitespace-nowrap ${on ? 'bg-[#12201a] border border-[#3f9a5a] text-[#8fd0a4] font-bold' : 'bg-[#0f1c16] border border-[#1d3228] text-neutral-400 hover:text-white'}`}>{children}</button>
 );
 
-export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange: (b: BrandingConfig) => void; previewVideo?: string }> = ({ branding, onBrandingChange, previewVideo }) => {
+export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange: (b: BrandingConfig) => void; previewVideo?: string; framing?: any }> = ({ branding, onBrandingChange, previewVideo, framing }) => {
   const o: any = branding.outro || {};
   const on = !!o.enabled;
   const set = (patch: any) => onBrandingChange({ ...branding, outro: { text: '', subtext: '', duration: 2.5, transition: 'fade', transitionSec: 0.6, bg: 'black', textColor: '#FFFFFF', accentColor: '#BEF264', anim: 'pop', size: 100, imageSize: 40, upper: true, color: '#0b3d2a', color2: '#000000', ...o, ...patch } });
@@ -112,10 +112,15 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
             <div className="text-[10px] text-neutral-500 mb-1 text-center">Preview</div>
             <div ref={boxRef} onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); place(e); }} onPointerMove={e => { if (e.buttons) place(e); }}
               className="relative w-[160px] rounded-xl overflow-hidden border border-[#20322a] cursor-crosshair select-none touch-none" style={{ aspectRatio: '9 / 16', containerType: 'inline-size', background: overlay ? 'linear-gradient(160deg,#5b7a8c,#2d3f4a 55%,#6b5a48)' : bgCss }}>
-              {overlay && previewVideo && <>
-                <video src={previewVideo} muted loop autoPlay playsInline aria-hidden onLoadedMetadata={e => { try { const v = e.currentTarget; if (v.duration > 8) v.currentTime = v.duration * 0.3; } catch { /* ignore */ } }} className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-70 pointer-events-none" />
-                <video src={previewVideo} muted loop autoPlay playsInline aria-hidden onLoadedMetadata={e => { try { const v = e.currentTarget; if (v.duration > 8) v.currentTime = v.duration * 0.3; } catch { /* ignore */ } }} className="absolute left-0 right-0 top-1/2 -translate-y-1/2 w-full object-contain pointer-events-none" />
-              </>}
+              {overlay && previewVideo && (() => {
+                const fr: any = framing || {}, mode = fr.mode || 'fit-blur', bgOn = fr.fitBackground !== 'black', bl = Math.round((fr.blurIntensity ?? 18) * 0.5), cs = fr.customScale ?? 100, rad = Math.round((fr.innerBorderRadius ?? 12) * 0.4);
+                const seek = (e: React.SyntheticEvent<HTMLVideoElement>) => { try { const v = e.currentTarget; if (v.duration > 8) v.currentTime = v.duration * 0.3; } catch { /* ignore */ } };
+                const V = (cls: string, st?: React.CSSProperties) => <video src={previewVideo} muted loop autoPlay playsInline aria-hidden onLoadedMetadata={seek} className={cls + ' pointer-events-none'} style={st} />;
+                const back = bgOn && mode !== 'fill-crop' ? V('absolute inset-0 w-full h-full object-cover scale-125', { filter: `blur(${bl}px) brightness(${1 - (fr.backdropDarken ?? 0.3)})` }) : null;
+                if (mode === 'fill-crop') return V('absolute inset-0 w-full h-full object-cover', { objectPosition: `${Math.max(0, Math.min(100, 50 + (fr.panX ?? 0)))}% center` });
+                if (mode === 'custom-scale') return <>{back}<div className="absolute left-1/2 top-1/2 overflow-hidden" style={{ width: `${cs}%`, transform: `translate(calc(-50% + ${fr.offsetX ?? 0}% * 100 / ${cs}), calc(-50% + ${fr.offsetY ?? 0}% * 100 / ${cs}))`, borderRadius: rad, boxShadow: fr.innerShadow ? '0 4px 10px rgba(0,0,0,.9)' : 'none' }}>{V('w-full block')}</div></>;
+                return <>{back}<div className="absolute left-0 right-0 top-1/2 overflow-hidden" style={{ transform: `translateY(calc(-50% + ${fr.offsetY ?? 0}%))`, borderRadius: rad, boxShadow: fr.innerShadow ? '0 4px 10px rgba(0,0,0,.9)' : 'none' }}>{V('w-full block')}</div></>;
+              })()}
               {overlay && (o.dim ?? 0) > 0 && <div className="absolute inset-0 bg-black" style={{ opacity: (o.dim ?? 0) / 100 }} />}
               <div className="absolute text-center" style={{ left: `${px}%`, top: `${py}%`, transform: 'translate(-50%,-50%)', width: `${half * 2}%` }}>
                 {!overlay && o.image && <img src={o.image.dataUrl} alt="" draggable={false} className="absolute left-1/2 object-contain" style={{ bottom: '100%', transform: 'translateX(-50%)', width: `${o.imageSize ?? 40}cqw`, marginBottom: `${unit * 0.35}cqw` }} />}

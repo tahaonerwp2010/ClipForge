@@ -217,7 +217,7 @@ export interface GeneratedClip {
   startTime: number;
   endTime: number;
   duration: number;
-  viralityScore: number; // 80 - 99
+  viralityScore: number; // 10 - 99 (shown as score/10)
   reason: string;
   category: 'High Energy' | 'Deep Insight' | 'Storytelling' | 'Shocking Truth';
   thumbnailTime: number;

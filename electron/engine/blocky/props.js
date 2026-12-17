@@ -9,12 +9,13 @@
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
   function digit(ch, color) {
     const g = new THREE.Group(), on = SEG[ch] || '', t = 0.5, L = 1.7, W = 1.2;
-    const bar = (x, y, h, v) => bx(v ? t : 1.55, v ? L : t, t, color, x, y, 0, g);
-    const pos = { a: [0, L * 1.0 + t * 0.5, 0], b: [W * 0.6, L * 0.5 + t * 0.25, 1], c: [W * 0.6, -L * 0.5 - t * 0.25, 1], d: [0, -L * 1.0 - t * 0.5, 0], e: [-W * 0.6, -L * 0.5 - t * 0.25, 1], f: [-W * 0.6, L * 0.5 + t * 0.25, 1], g: [0, 0, 0] };
-    on.split('').forEach(k => { const p = pos[k]; bar(p[0], p[1], L, p[2]); });
+    const mat = new THREE.MeshPhysicalMaterial({ color, metalness: 0.78, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const tube = (x, y, vert, len) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(t * 0.5, len, 6, 16), mat); if (!vert) m.rotation.z = Math.PI / 2; m.position.set(x, y, 0); m.castShadow = true; g.add(m); };
+    const pos = { a: [0, L + t * 0.5, 0], b: [W * 0.6, L * 0.5 + t * 0.25, 1], c: [W * 0.6, -L * 0.5 - t * 0.25, 1], d: [0, -L - t * 0.5, 0], e: [-W * 0.6, -L * 0.5 - t * 0.25, 1], f: [-W * 0.6, L * 0.5 + t * 0.25, 1], g: [0, 0, 0] };
+    on.split('').forEach(k => { const q = pos[k]; tube(q[0], q[1], q[2] === 1, q[2] ? L * 0.9 : W * 0.95); });
     return g;
   }
-  const COL = ['#ffb300', '#ff4f7b', '#35c6ff', '#7ddc4a'];
+  const COL = ['#e8a317', '#ff4f7b', '#35c6ff', '#7ddc4a'];
   const makers = {
     number(text) { const g = new THREE.Group(), s = String(text || '13').slice(0, 3); s.split('').forEach((ch, i) => { const d = digit(ch, COL[(s.length > 1 ? i : 0) % 4 === 0 ? 0 : 1]); d.position.x = (i - (s.length - 1) / 2) * 2.5; g.add(d); }); g.scale.setScalar(1.0); g.position.y = 3.6; return g; },
     phone() {
@@ -68,6 +69,10 @@
     key() { const g = new THREE.Group(); const r = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.3, 14, 32), M('#ffc400')); r.position.y = 2.6; r.castShadow = true; g.add(r); bx(0.36, 2.4, 0.36, '#ffc400', 0, 1.0, 0, g); bx(0.8, 0.3, 0.3, '#ffc400', 0.4, 0.3, 0, g); bx(0.6, 0.3, 0.3, '#ffc400', 0.3, 0.8, 0, g); return g; },
     letter(text) { const g = new THREE.Group(); const t = tex(256, 160, (c, w, h) => { c.fillStyle = '#fff6df'; c.fillRect(0, 0, w, h); c.fillStyle = '#c1121f'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w / 2, h * 0.62); c.lineTo(w, 0); c.closePath(); c.fill(); c.fillStyle = '#7a5c2a'; c.font = `900 30px ${FONT}`; c.textAlign = 'center'; c.fillText(String(text || '').toUpperCase().slice(0, 12), w / 2, h * 0.88); });
       const m = [M('#fff6df'), M('#fff6df'), M('#fff6df'), M('#fff6df'), faceMat(t), M('#e8d9b0')]; const s = new THREE.Mesh(B.RB(3.6, 2.3, 0.25, 0.1), m); s.position.y = 1.4; s.castShadow = true; g.add(s); return g; },
+    bunting() { const g = new THREE.Group(), cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'], n = 21; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 26, y = -Math.sin((i / (n - 1)) * Math.PI) * 1.1; const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, -1.0); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide })); m.position.set(x, y, 0); m.userData.sway = i; g.add(m); } const pts = []; for (let i = 0; i <= 24; i++) pts.push(new THREE.Vector3((i / 24 - 0.5) * 26, -Math.sin((i / 24) * Math.PI) * 1.1, 0)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#444' }))); return g; },
+    table(text) { const g = new THREE.Group(); const top = cyl(2.8, 2.8, 0.3, '#8a4b24', 40); top.position.y = 2.6; g.add(top); const leg = cyl(0.45, 0.6, 2.5, '#6b3a1c', 18); leg.position.y = 1.3; g.add(leg); const foot = cyl(1.4, 1.5, 0.25, '#6b3a1c', 24); foot.position.y = 0.12; g.add(foot);
+      const cake = new THREE.Group(); const c1 = cyl(1.0, 1.0, 0.55, '#f6d7c4', 32), c2 = cyl(0.9, 0.9, 0.2, '#e84d8a', 32); c1.position.y = 0.3; c2.position.y = 0.68; cake.add(c1, c2); for (let i = 0; i < 4; i++) { const cd = cyl(0.05, 0.05, 0.4, '#38bdf8', 8); cd.position.set(Math.cos(i * 1.57) * 0.45, 1.0, Math.sin(i * 1.57) * 0.45); cake.add(cd); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); fl.position.set(cd.position.x, 1.28, cd.position.z); fl.userData.flame = true; cake.add(fl); } cake.position.set(-1.1, 2.75, 0.2); g.add(cake);
+      const ph = makers.phone(); ph.scale.setScalar(0.42); ph.position.set(1.0, 2.75, 0.4); ph.rotation.y = -0.4; g.add(ph); return g; },
     door(text) { const g = new THREE.Group(); bx(3.4, 5.2, 0.5, '#5a3a1e', 0, 2.6, 0, g); bx(2.8, 4.7, 0.3, '#8a5a2e', 0, 2.55, 0.2, g); const k = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), M('#ffd23f')); k.position.set(1.0, 2.5, 0.5); g.add(k); g.scale.setScalar(0.85); return g; },
   };
   const TYPES = Object.keys(makers);

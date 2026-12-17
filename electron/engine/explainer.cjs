@@ -16,10 +16,13 @@ const { run, checkCancel } = require('./proc.cjs');
 const ffmpeg = () => P.binOrPath('ffmpeg');
 const slug = s => String(s || 'explainer').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'explainer';
 
-const TYPES = ['slam', 'stat', 'list', 'terminal', 'chart', 'quote', 'doodle', 'cta', 'flow', 'compare', 'timeline', 'hub', 'steps', 'phone', 'icons', 'meter', 'countdown', 'pros', 'ranking', 'progress', 'funnel', 'cycle', 'venn', 'matrix', 'globe', 'calendar', 'notify', 'post', 'code', 'price', 'rating', 'toggle', 'search', 'loading', 'alert', 'highlight', 'reactions', 'stats3', 'question'];
+const NEWG = {"T": ["marquee", "typewriter", "sticky", "newspaper", "neon", "billboard", "stamp", "redact", "megaphone", "thought", "speech", "ticket", "receipt", "certificate", "roadsign", "tag", "cinema", "notebook", "breaking", "fortune", "idea", "alarm", "mailbox", "gift", "unlock", "chest", "bullseye", "launch", "magnifier", "clapper", "stage", "award", "envelope"], "L": ["orbit", "bubbles", "ladder", "mountain", "domino", "iceberg", "tiers", "tree", "subway", "conveyor", "filmstrip", "bookshelf", "puzzle", "gears", "bricks", "stones", "stages", "balloons", "fishbone", "carousel", "kanban", "network", "elevator", "signpost", "vending"], "V": ["radar", "pie", "podium", "skyline", "treemap", "wordcloud", "coinstack", "candles", "lollipop", "thermos", "gauges", "waterfall", "stairsup", "area", "bubblechart"], "N": ["battery", "thermometer", "tank", "plant", "rocket", "speedo", "heartbeat", "odometer", "scoreboard", "hourglass", "sunrise", "stopwatch", "waffle", "pizza", "snowball"], "AB": ["balance", "tug", "boxing", "bridge", "doors", "slider", "fork", "swap", "splitscreen", "seesaw", "coinflip", "race"]};
+const NEWALL = [].concat(...Object.values(NEWG)), NEWK = n => Object.keys(NEWG).find(k => NEWG[k].includes(n));
+const TYPES = ['slam', 'stat', 'list', 'terminal', 'chart', 'quote', 'doodle', 'cta', 'flow', 'compare', 'timeline', 'hub', 'steps', 'phone', 'icons', 'meter', 'countdown', 'pros', 'ranking', 'progress', 'funnel', 'cycle', 'venn', 'matrix', 'globe', 'calendar', 'notify', 'post', 'code', 'price', 'rating', 'toggle', 'search', 'loading', 'alert', 'highlight', 'reactions', 'stats3', 'question', 'tunnel', 'mask', 'shock', 'cards'].concat(NEWALL);
 const ALIAS = { stack: 'list', checklist: 'list', process: 'flow', vs: 'compare', versus: 'compare', gauge: 'meter', grid: 'icons', chat: 'phone', mindmap: 'hub', roadmap: 'timeline', proscons: 'pros', leaderboard: 'ranking', bars: 'progress', skills: 'progress', pyramid: 'funnel', loop: 'cycle', flywheel: 'cycle', quadrant: 'matrix', map: 'globe', world: 'globe', notifications: 'notify', social: 'post', tweet: 'post', editor: 'code', pricing: 'price', stars: 'rating', switches: 'toggle', settings: 'toggle', google: 'search', download: 'loading', danger: 'alert', text: 'highlight', likes: 'reactions', numbers: 'stats3', quiz: 'question', poll: 'question', timer: 'countdown' };
 const ICONS = 'video play scissors ai clock rocket chart money heart fire eye star phone bell lock check cross bolt target globe mic camera user trophy bulb mail cloud gear warning search thumb'.split(' ');
-const MINDUR = { slam: 1.8, stat: 2.8, list: 3.0, terminal: 3.2, chart: 3.0, quote: 2.6, doodle: 2.8, cta: 3.6, flow: 3.4, compare: 3.6, timeline: 3.4, hub: 3.4, steps: 3.2, phone: 3.4, icons: 3.2, meter: 2.8, countdown: 3.4, pros: 3.6, ranking: 3.4, progress: 3.2, funnel: 3.4, cycle: 3.4, venn: 3.2, matrix: 3.4, globe: 3.4, calendar: 3.2, notify: 3.4, post: 3.6, code: 3.6, price: 3.0, rating: 3.0, toggle: 3.2, search: 3.6, loading: 3.0, alert: 2.8, highlight: 3.0, reactions: 3.0, stats3: 3.6, question: 3.8 };
+const MINDUR = { slam: 1.8, stat: 2.8, list: 3.0, terminal: 3.2, chart: 3.0, quote: 2.6, doodle: 2.8, cta: 3.6, flow: 3.4, compare: 3.6, timeline: 3.4, hub: 3.4, steps: 3.2, phone: 3.4, icons: 3.2, meter: 2.8, countdown: 3.4, pros: 3.6, ranking: 3.4, progress: 3.2, funnel: 3.4, cycle: 3.4, venn: 3.2, matrix: 3.4, globe: 3.4, calendar: 3.2, notify: 3.4, post: 3.6, code: 3.6, price: 3.0, rating: 3.0, toggle: 3.2, search: 3.6, loading: 3.0, alert: 2.8, highlight: 3.0, reactions: 3.0, stats3: 3.6, question: 3.8, tunnel: 3.0, mask: 2.6, shock: 4.0, cards: 3.6 };
+NEWALL.forEach(n => { MINDUR[n] = { T: 2.8, L: 3.6, V: 3.4, N: 3.2, AB: 3.2 }[NEWK(n)]; });
 const PALETTES = ['signal', 'ice', 'mint', 'paper'];
 const LENGTH = { short: [6, 8], medium: [9, 12], long: [13, 17] };
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -65,6 +68,10 @@ Scene "type" and its "data" (VISUAL variety is the whole point: the viewer must 
 - highlight: {"text": "a short sentence", "words": ["key","words"]} - a sentence where key words get marker-highlighted as spoken
 - reactions: {"value": 12000, "suffix": "", "label": "LIKES", "items": ["heart","fire","thumb"]} - icons floating up with a big counter (viral, popular)
 - stats3: {"items": [{"value": 10, "suffix": "x", "label": "WHAT"}, ...3]} - three big count-up numbers
+- tunnel: {"words": ["3-6 single words"]} - words rush at the camera one by one, the last one lands (energetic lists of ideas, hooks)
+- mask: {"word": "ONE WORD", "sub": "tiny"} - giant word filled with moving colour, a stylish title
+- shock: {"title":"tiny","bars":[{"label":"A","value":10},{"label":"B","value":14}],"big":{"label":"C","value":900},"prefix":"","suffix":""} - small bars, then one giant bar forces the axis to rescale (shocking size difference)
+- cards: {"items": [{"label":"SHORT","icon":"name"}]} - 3-5 cards slam onto a stack one per spoken idea
 - question: {"q": "short question", "options": ["A","B","C"], "answer": 0-2} - quiz: options then the right one lights up
 - terminal: {"lines": ["command or step", ...3-5 short lines]} - a "how it works" console
 - chart: {"title": "TITLE", "kind": "bars|line|donut", "bars": [{"label": "A", "value": 10}, ...3-6]} - only with real comparable numbers
@@ -73,6 +80,13 @@ Scene "type" and its "data" (VISUAL variety is the whole point: the viewer must 
 - cta: {"top": "COMMENT", "word": "KEYWORD", "sub": "what they get"}
 Any scene may also carry "kicker": a 1-3 word label shown above it (e.g. "STEP ONE", "THE PROBLEM").
 Icon names (use ONLY these): ${ICONS.join(', ')}.
+PACING (director rules): the hook lands in the first 3 seconds; vary the pace (fast scenes then one slow breath); fewer words per screen rather than faster; use tunnel/mask/shock/cards for energy, and shock only when two numbers differ hugely.
+MORE SCENES (100 extra, pick by what the sentence describes; "type" is the exact name):
+[T] data {"text":"short phrase, max 8 words","sub":"tiny"}: marquee (scrolling banner), typewriter, sticky (post-it), newspaper (headline), neon (neon sign), billboard, stamp (APPROVED-style slam), redact (secret revealed), megaphone (announcement), thought (thought bubble), speech (comic bubble), ticket, receipt, certificate, roadsign, tag (hanging tag), cinema (film subtitle), notebook (handwritten), breaking (breaking news), fortune (fortune cookie), idea (light bulb), alarm (alarm clock), mailbox, gift (unboxing reveal), unlock (lock opening), chest (treasure), bullseye (hit the target), launch (rocket lift-off), magnifier (zoom in on a detail), clapper (movie clapperboard), stage (spotlight reveal), award (medal), envelope (letter opens)
+[L] data {"items":[{"label":"1-3 words","icon":"name"}],"center":"optional short"} with 3-6 items: orbit (things around one core, center), bubbles, ladder (levels up), mountain (journey to a goal), domino (chain reaction), iceberg (visible vs hidden: first 2 items on top), tiers (pyramid layers), tree (center root + branches), subway (route of stops), conveyor (pipeline/process items), filmstrip, bookshelf, puzzle (pieces fit), gears (parts working together), bricks (build up), stones (step by step), stages (rocket stages), balloons, fishbone (causes, center = result), carousel, kanban (to do/doing/done), network (connected things, center), elevator (floors), signpost (options/directions), vending (choices)
+[V] data {"items":[{"label":"short","value":number}],"unit":""} with 3-6 items: radar (skills profile, 3+), pie (share of a whole), podium (top 3), skyline (city bars), treemap (sizes), wordcloud (sizes), coinstack (money piles), candles (stock ups and downs), lollipop, thermos (several temperatures/levels), gauges (up to 3 dials), waterfall (+/- changes, may be negative), stairsup (growth steps), area (trend over time), bubblechart
+[N] data {"value":number,"max":100,"suffix":"%","label":"tiny"}: battery (energy), thermometer (temperature/heat), tank (filling up), plant (growth), rocket (altitude/progress to goal), speedo (speed), heartbeat (value = bpm), odometer (rolling counter), scoreboard, hourglass (time running), sunrise (new day/opportunity), stopwatch (value = seconds), waffle (percent of 100 people), pizza (slice of a share), snowball (snowballing growth)
+[AB] data {"a":"short","b":"short","win":"a|b|empty"}: balance (weighing), tug (tug of war), boxing (fight, loser knocked out), bridge (connect A to B), doors (choose a door), slider (before/after), fork (road splits), swap (exchange), splitscreen (VS), seesaw, coinflip (luck), race (who is faster)
 VARIETY RULES: use at least 7 different scene types, and choose the scene type that fits what the sentence DESCRIBES (a loop -> cycle, a before/after -> compare, a price -> price, a global thing -> globe, a how-to in code -> code, a danger -> alert, a quiz -> question...); never the same type twice in a row; include at least 2 diagram scenes (flow, compare, timeline, hub, steps, phone, icons, meter) when the topic allows; keep on-screen text minimal (the voice says the details, the picture shows the idea); each scene's items must be named in the spoken text in the same order so they appear on the right word.
 Never invent statistics: if the script has no number, do not use stat, meter or chart. 
 Each scene also has "text" (the exact spoken words) and "key": [1-3 important words from the text].
@@ -99,9 +113,14 @@ function clean(j, o) {
     if (type === 'compare' && !(d.a && d.b)) type = 'slam';
     if (type === 'phone' && arr(d.messages).length < 2) type = 'quote';
     if (type === 'terminal' && !(arr(d.lines).length >= 1)) type = 'slam';
+    const NK = NEWK(type), itm = arr(d.items || d.nodes || d.pins || d.events).map(x => (x && typeof x === 'object') ? x : { label: x }), vitm = itm.filter(x => isFinite(+x.value));
+    if (NK === 'L' && itm.length < 3) type = 'slam';
+    if (NK === 'V' && vitm.length < (type === 'radar' ? 3 : 2)) type = 'slam';
+    if (NK === 'N' && !(isFinite(+d.value) && d.value !== '' && d.value != null)) type = 'slam';
+    if (NK === 'AB' && !(d.a && d.b)) type = 'slam';
     const L2 = x => arr(x).length, bad = {
       pros: !(L2(d.pros) >= 1 && L2(d.cons) >= 1), ranking: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), progress: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), funnel: L2(d.levels || d.items) < 2, cycle: nodes.length < 3, venn: !(d.a && d.b), matrix: L2(d.quads) < 4, globe: L2(d.pins || d.items) < 2, notify: it.length < 2,
-      post: !d.text, code: L2(d.lines) < 2, price: !(isFinite(+d.old) && isFinite(+d.new)), rating: !isFinite(+d.value), toggle: it.length < 1, search: !d.query, highlight: !d.text, stats3: arr(d.items).filter(x => x && isFinite(+x.value)).length < 2, question: !d.q || L2(d.options) < 2, calendar: false, countdown: false, loading: false, alert: false, reactions: false };
+      post: !d.text, code: L2(d.lines) < 2, price: !(isFinite(+d.old) && isFinite(+d.new)), rating: !isFinite(+d.value), toggle: it.length < 1, search: !d.query, highlight: !d.text, stats3: arr(d.items).filter(x => x && isFinite(+x.value)).length < 2, tunnel: L2(d.words) < 3, mask: !d.word, shock: !(L2(d.bars) >= 1 && d.big && isFinite(+d.big.value)), cards: L2(d.items) < 3, question: !d.q || L2(d.options) < 2, calendar: false, countdown: false, loading: false, alert: false, reactions: false };
     if (bad[type]) type = 'slam';
     if (type === prev && type !== 'cta') type = prev === 'slam' ? 'doodle' : 'slam'; prev = type;
     let data;
@@ -137,6 +156,16 @@ function clean(j, o) {
     else if (type === 'highlight') data = { text: str(d.text, 120), words: arr(d.words).slice(0, 4).map(x => str(x, 16)) };
     else if (type === 'reactions') data = { value: +d.value || 10000, suffix: str(d.suffix, 3), label: str(d.label || 'LIKES', 16), items: arr(d.items).filter(x => ICONS.includes(x)).slice(0, 4) };
     else if (type === 'stats3') data = { items: arr(d.items).filter(x => x && isFinite(+x.value)).slice(0, 3).map(x => ({ value: +x.value, prefix: str(x.prefix, 3), suffix: str(x.suffix, 3), label: str(x.label, 22) })) };
+    else if (NEWK(type)) { const k = NEWK(type);
+      if (k === 'T') data = { text: str(d.text || d.word || d.quote || text.split(' ').slice(0, 7).join(' '), 64), sub: str(d.sub, 36) };
+      else if (k === 'L') data = { items: itm.slice(0, 6).map(x => ({ label: lab(x), icon: ico(x.icon) })), center: str(d.center || d.title, 16), icon: ico(d.icon) };
+      else if (k === 'V') data = { items: vitm.slice(0, 6).map(x => ({ label: lab(x), value: +x.value })), unit: str(d.unit, 4) };
+      else if (k === 'N') data = { value: +d.value, max: +d.max > 0 ? +d.max : 100, suffix: str(d.suffix, 4), prefix: str(d.prefix, 3), label: str(d.label, 36) };
+      else data = { a: str(d.a, 16), b: str(d.b, 16), win: d.win === 'a' || d.win === 'b' ? d.win : '' }; }
+    else if (type === 'tunnel') data = { words: arr(d.words).slice(0, 6).map(x => str(x, 14)) };
+    else if (type === 'mask') data = { word: str(d.word, 24).replace(/\\n/g, '\n'), sub: str(d.sub, 36) };
+    else if (type === 'shock') data = { title: str(d.title, 28), bars: arr(d.bars).filter(b => b && isFinite(+b.value)).slice(0, 3).map(b => ({ label: str(b.label, 10), value: +b.value })), big: { label: str(d.big.label, 10), value: +d.big.value }, prefix: str(d.prefix, 3), suffix: str(d.suffix, 3) };
+    else if (type === 'cards') data = { items: arr(d.items).slice(0, 5).map(x => ({ label: lab(x), icon: ico(x && x.icon) })) };
     else if (type === 'question') data = { q: str(d.q, 70), options: arr(d.options).slice(0, 4).map(x => str(x, 24)), answer: Number.isFinite(+d.answer) ? +d.answer : -1 };
     else if (type === 'terminal') data = { lines: d.lines.slice(0, 6).map(x => str(x, 34)) };
     else if (type === 'chart') data = { title: str(d.title, 30), kind: ['bars', 'line', 'donut'].includes(d.kind) ? d.kind : 'bars', bars: d.bars.filter(b => isFinite(+b.value)).slice(0, 6).map(b => ({ label: str(b.label, 10), value: +b.value })) };
@@ -155,7 +184,7 @@ async function runExplainer(job, emit) {
   const logBuf = []; let logFile = null;
   const log = (src, msg, kind) => { emit({ type: 'log', src, msg, kind: kind || 'info' }); try { const l = `[${new Date().toISOString().slice(11, 19)}] ${kind || 'info'} ${src}: ${msg}\n`; logFile ? fs.appendFileSync(logFile, l) : logBuf.push(l); } catch {} };
   const stage = (st, pct, msg) => emit({ type: 'progress', stage: st, pct: Math.round(pct), msg });
-  const o = Object.assign({ idea: '', script: '', ctaWord: '', handle: '', palette: 'signal', length: 'medium', lang: 'en', voice: '', speed: 5, musicMood: 'none', musicVol: 12, sfx: 'lots', storyboard: true, fps: 30, size: 720, endText: '', perChunk: 3, caps: true }, job.options || {});
+  const o = Object.assign({ idea: '', script: '', ctaWord: '', handle: '', palette: 'signal', length: 'medium', lang: 'en', voice: '', speed: 5, musicMood: 'none', musicVol: 12, sfx: 'lots', storyboard: true, fps: 30, size: 1080, endText: '', perChunk: 3, caps: true }, job.options || {});
   if (!AI.ready(job.gemini) && !job.testPlan) throw new Error('Motion Explainer needs the free AI key to write the scenes. Add a free Gemini key in Settings, then try again.');
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
   const outDir = path.join(job.clipsBase || path.join(P.userDataDir(), 'out'), 'MotionExplainer', `${slug((o.idea || o.script).split(/\s+/).slice(0, 5).join(' '))}_${stamp}`);
@@ -182,7 +211,7 @@ async function runExplainer(job, emit) {
     S.scenes.forEach((sc, i) => { const a = audio[i]; sc.t0 = t; sc.a0 = t + 0.18; sc.a1 = sc.a0 + a.dur; sc.t1 = Math.max(t + (MINDUR[sc.type] || 2), sc.a1 + 0.3); t = sc.t1;
       words.push(...shotWords({ text: sc.text, key: sc.key, shock: [] }, a.bounds, a.dur, sc.a0)); });
     const speechEnd = t, endDur = o.endText ? 1.8 : 0, total = +(speechEnd + endDur).toFixed(2);
-    const W = o.size === 1080 ? 1080 : 720, H = W === 1080 ? 1920 : 1280, fps = o.fps === 24 ? 24 : 30;
+    const W = +o.size >= 2160 ? 2160 : +o.size === 720 ? 720 : 1080, H = Math.round(W * 16 / 9), fps = o.fps === 24 ? 24 : 30;
 
     // voice track: each line starts at its scene's audio start
     const ins = [], parts = []; audio.forEach((a, i) => { ins.push('-i', a.file); const d = (S.scenes[i].t1 - S.scenes[i].t0).toFixed(3); const dl = i === 0 ? 380 : 180; parts.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${dl}|${dl},apad=whole_dur=${d},atrim=0:${d}[a${i}]`); });
@@ -194,7 +223,7 @@ async function runExplainer(job, emit) {
     const sfx = [];
     if (o.sfx !== 'none') {
       let lib = null; try { lib = require('./sfxlib.cjs'); } catch {}
-      const ev = []; S.scenes.forEach((sc, i) => { if (i) ev.push({ t: sc.t0, role: 'whoosh' }); if (sc.type === 'slam' || sc.type === 'stat') ev.push({ t: sc.t0 + 0.04, role: 'hit' }); if (sc.type === 'cta') ev.push({ t: sc.t0 + 0.2, role: 'reward' }); if (['terminal','chart','list','flow','hub','icons','steps','timeline','compare','phone'].includes(sc.type)) ev.push({ t: sc.t0 + 0.3, role: 'pop' }); if (o.sfx === 'lots' && (sc.type === 'slam' || sc.type === 'doodle')) ev.push({ t: Math.max(0, sc.t0 - 0.9), role: 'riser' }); });
+      const ev = []; S.scenes.forEach((sc, i) => { if (i) ev.push({ t: sc.t0, role: 'whoosh' }); if (sc.type === 'slam' || sc.type === 'stat') ev.push({ t: sc.t0 + 0.04, role: 'hit' }); if (sc.type === 'cta') ev.push({ t: sc.t0 + 0.2, role: 'reward' }); if ((['terminal','chart','list','flow','hub','icons','steps','timeline','compare','phone'].includes(sc.type) || NEWALL.includes(sc.type))) ev.push({ t: sc.t0 + 0.3, role: 'pop' }); if (o.sfx === 'lots' && (sc.type === 'slam' || sc.type === 'doodle')) ev.push({ t: Math.max(0, sc.t0 - 0.9), role: 'riser' }); });
       if (o.sfx === 'lots') words.forEach(w => { if (w.k) ev.push({ t: w.t0, role: 'pop' }); });
       ev.sort((a, b) => a.t - b.t); let last = -9; const cnt = {};
       for (const e of ev) { if (e.t - last < 0.35) continue; last = e.t; try { const l = lib ? lib.byRole(e.role) : []; if (!l.length) continue; const p = l[(cnt[e.role] = (cnt[e.role] || 0) + 1) % l.length]; if (p.path && fs.existsSync(p.path)) sfx.push({ t: e.t, file: p.path, gain: p.gainDb || 0 }); } catch {} }
@@ -217,7 +246,7 @@ async function runExplainer(job, emit) {
     const af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus, musicVol: +o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
     stage('Rendering', 55, 'Drawing the animation');
     await BR.renderToFfmpeg({ plan: planObj, ffmpegBin: ffmpeg(), inputsExtra: inputs,
-      outArgs: () => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-r', String(fps), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out],
+      outArgs: () => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', W >= 2160 ? '20' : '17', '-maxrate', W >= 2160 ? '40M' : W >= 1080 ? '12M' : '6M', '-bufsize', W >= 2160 ? '80M' : '24M', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
       onFrame: (i, n) => stage('Rendering', 55 + 40 * i / n, `Drawing the animation (${Math.round(100 * i / n)}%)`) });
     checkCancel();
     const thumb = path.join(outDir, 'thumbnail.jpg'); try { await run(ffmpeg(), ['-y', '-ss', String(Math.min(total * 0.25, total - 1)), '-i', out, '-frames:v', '1', '-q:v', '2', thumb]); } catch {}
