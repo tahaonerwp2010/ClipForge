@@ -22,7 +22,7 @@ async function withScene(plan, fn) {
       const r = await win.webContents.executeJavaScript(`window.init(${JSON.stringify({ ...plan, W, H })}).then(() => 'ok').catch(e => 'ERR ' + (e && e.stack || e))`);
       if (r !== 'ok') throw new Error('the scene could not start (' + String(r).slice(0, 200) + ')');
       const at = async (t) => {
-        await win.webContents.executeJavaScript(`window.seek(${(+t).toFixed(4)}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+        await win.webContents.executeJavaScript(`Promise.resolve(window.seek(${(+t).toFixed(4)})).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`);
         for (let k = 0; k < 40; k++) { const img = await win.webContents.capturePage(); const z = img.getSize(); if (z.width > 0 && z.height > 0) return img; await sleep(100); }
         throw new Error('the drawing window never painted');
       };
@@ -52,7 +52,7 @@ async function renderToFfmpeg({ plan, ffmpegBin, outArgs, inputsExtra = [], onFr
           ff.done = new Promise((res, rej) => { ff.on('close', c => { if (ff.__cancelled) rej(new Error('CANCELLED')); else c === 0 ? res() : rej(new Error('ffmpeg exited ' + c + ': ' + fferr.slice(-600))); }); ff.on('error', rej); });
           ff.done.catch(() => {});
         }
-        if (!ff.stdin.write(img.toBitmap())) await new Promise(r => ff.stdin.once('drain', r));
+        if (!ff.stdin.write(img.toBitmap())) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), ff.done]);
         if (i % 10 === 0) { checkCancel(); onFrame && onFrame(i + 1, total); }
       }
       ff.stdin.end(); await ff.done; return true;

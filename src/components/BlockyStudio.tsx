@@ -2,11 +2,12 @@
 // The screen stays mounted while hidden so a running job keeps showing its progress when you come back.
 import React, { useEffect, useRef, useState } from 'react';
 import { Switch } from './common/Switch';
-import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info } from 'lucide-react';
+import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film } from 'lucide-react';
 import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
 import { StoryboardPanel } from './StoryboardPanel';
 import { ElevenKeyField, getElevenKey } from './ElevenKeyField';
+import { VoicePicker } from './VoicePicker';
 
 const card = 'rounded-2xl border border-[#1d3228] bg-[#0b1611] p-4';
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70';
@@ -38,11 +39,56 @@ const DEFAULTS = {
   voice: 'en-US-AndrewMultilingualNeural', charVoices: true, speed: 0, musicVol: 14, sfx: 'some', musicMood: 'none', storyboard: true,
   time: 'auto', place: 'auto', mood: 'clean', crowd: 2, main: 'auto',
   wordsPerShot: 7, closeUps: true, shake: 0.5, zoom: 0.5,
+  engine: 'fast', blenderQuality: 'good',
   fps: 30, size: 720, handle: '', end: true, endText: 'THE END', endSub: '',
   caps: { show: true, size: 100, normal: '#ffffff', key: '#ffd23f', shock: '#ff3b3b', outline: 9, upper: true, pop: true, bottomPct: 30, font: 'Lilita One', perChunk: 2 },
 };
 const KEY = 'clipforge_blocky_opts';
 const load = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) return { ...DEFAULTS, ...j, caps: { ...DEFAULTS.caps, ...(j.caps || {}) } }; } catch { /* storage may be blocked */ } return DEFAULTS; };
+
+
+const BlenderCard: React.FC<{ o: any; set: (k: string, v: any) => void; api: any }> = ({ o, set, api }) => {
+  const [st, setSt] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const detect = async () => { setBusy(true); try { setSt(await api?.blenderDetect?.()); } catch { setSt({ found: false, ok: false }); } setBusy(false); };
+  useEffect(() => { if (o.engine === 'blender' && !st) detect(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [o.engine]);
+  const pick = async () => { const r = await api?.blenderPick?.(); if (r) setSt(r); };
+  const eng = (id: string, title: string, sub: string, Icon: any) => (
+    <button type="button" onClick={() => set('engine', id)} aria-pressed={o.engine === id} className={`text-left p-3.5 rounded-2xl border cursor-pointer flex gap-3 items-start transition ${ring} ${o.engine === id ? 'bg-[#16301f] border-emerald-500/70' : 'bg-[#101a15] border-[#263c32] hover:bg-[#14231c]'}`}>
+      <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${o.engine === id ? 'text-emerald-300' : 'text-neutral-400'}`} />
+      <span><span className="block text-sm font-extrabold text-neutral-100">{title}</span><span className="block text-[11px] text-neutral-400 mt-0.5 leading-snug">{sub}</span></span>
+    </button>
+  );
+  return (
+    <div className="space-y-3">
+      <span className={lab}>Render engine</span>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {eng('fast', 'Fast (built-in 3D)', 'Ready in a few minutes. No extra program needed.', Zap)}
+        {eng('blender', 'Studio quality (Blender)', 'Real Roblox-style look: soft shadows, detailed faces, body animation. Slow: about 1 hour for a 90 second video.', Film)}
+      </div>
+      {o.engine === 'blender' && (
+        <div className="rounded-2xl border border-[#263c32] bg-[#0e1813] p-3.5 space-y-3">
+          {busy && !st && <div className="flex items-center gap-2 text-xs text-neutral-300"><Loader2 className="w-4 h-4 animate-spin" />Looking for Blender on this computer...</div>}
+          {st?.ok && <div className="flex items-center gap-2 text-xs text-emerald-300 font-bold"><CheckCircle2 className="w-4 h-4" />Blender {st.version} found and ready.</div>}
+          {st && !st.ok && (
+            <div className="space-y-2.5">
+              <div className="flex items-start gap-2 text-xs text-amber-300 font-bold"><AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />{st.tooOld ? `Your Blender (${st.version}) is too old. Install Blender ${st.minVersion} or newer.` : 'Blender is not installed on this computer.'}</div>
+              <p className="text-[11px] text-neutral-400 leading-snug">Blender is free. Press Download, install it (keep the default folder), then come back and press "I installed it, check again".</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={`${btn} !bg-emerald-600 hover:!bg-emerald-500 !border-emerald-500`} onClick={() => api?.blenderOpenDownload?.()}><Download className="w-4 h-4" />Download Blender (free)</button>
+                <button type="button" className={btn} onClick={detect} disabled={busy}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}I installed it, check again</button>
+                <button type="button" className={btn} onClick={pick}><FolderOpen className="w-4 h-4" />Choose blender.exe myself</button>
+              </div>
+            </div>
+          )}
+          {st?.ok && <div className="flex gap-2 flex-wrap"><button type="button" className={btn} onClick={detect} disabled={busy}><RefreshCw className="w-4 h-4" />Check again</button></div>}
+          <div><span className={lab}>Picture quality</span><Seg value={o.blenderQuality} onChange={v => set('blenderQuality', v)} items={[['draft', 'Draft (fastest)'], ['good', 'Good (recommended)'], ['best', 'Best (slowest)']]} /></div>
+          <p className="text-[11px] text-neutral-500 leading-snug">The video length follows your script and voice. You can keep working in other tabs while it renders. Close other heavy programs for a faster render.</p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSettings: () => void }> = ({ visible, onBack, onSettings }) => {
   const api = (window as any).electronAPI;
@@ -118,7 +164,7 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
 
         <div className={card}>
           <label className={lab} htmlFor="bk-idea">Your story idea</label>
-          <textarea id="bk-idea" rows={3} value={o.idea} onChange={e => set('idea', e.target.value)} placeholder="e.g. A boy finds a door in his school that was never there before... (leave empty and the AI invents one)" className={field} disabled={phase === 'running'} />
+          <textarea id="bk-idea" rows={3} value={o.idea} onChange={e => set('idea', e.target.value)} placeholder="e.g. A boy finds a door in his school that was never there before... (leave empty and the AI invents one). Paste a full script and the video is exactly as long as your script." className={field} disabled={phase === 'running'} />
           <div className="flex items-center gap-3 mt-3 flex-wrap">
             <button type="button" onClick={start} disabled={phase === 'running'} className={`px-6 min-h-[44px] rounded-xl font-extrabold text-sm flex items-center gap-2 ${ring} ${phase === 'running' ? 'bg-[#13241b] text-neutral-500 cursor-not-allowed' : 'bg-[#bef264] hover:bg-[#a3e635] text-black cursor-pointer'}`}><Sparkles className="w-4 h-4" />Make my story</button>
             {!aiOk && <span className="text-[11px] text-amber-300">Needs the free Gemini key (Settings).</span>}
@@ -134,15 +180,14 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
             <div><span className={lab}>Kind of story</span><Seg value={o.kind} onChange={v => set('kind', v)} items={[['auto', 'Auto'], ['scary', 'Scary'], ['heartwarming', 'Heartwarming'], ['funny', 'Funny'], ['adventure', 'Adventure']]} /></div>
             <div><span className={lab}>Who tells it</span><Seg value={o.teller} onChange={v => set('teller', v)} items={[['narrator', 'A narrator'], ['main', 'The main character']]} /></div>
             <div><span className={lab}>Ending</span><Seg value={o.ending} onChange={v => set('ending', v)} items={[['auto', 'Auto'], ['happy', 'Happy'], ['punchline', 'Punchline'], ['cliffhanger', 'Cliffhanger'], ['bittersweet', 'Bittersweet'], ['bad', 'Bad ending']]} /></div>
-            <div><span className={lab}>Length</span><Seg value={o.length} onChange={v => set('length', v)} items={[['short', 'Short (~25 s)'], ['medium', 'Medium (~45 s)'], ['long', 'Long (~70 s)']]} /></div>
             <div><label className={lab} htmlFor="bk-fw">First words (optional)</label><input id="bk-fw" className={field} value={o.firstWords} onChange={e => set('firstWords', e.target.value)} placeholder="In this world," /></div>
             <Toggle on={o.follow} onChange={v => set('follow', v)} text="Ask viewers to follow at the end" />
             <Toggle on={o.skipCommon} onChange={v => set('skipCommon', v)} text="Skip story ideas everyone has already done" />
           </>}
           {tab === 'voice' && <>
             <div><label className={lab} htmlFor="bk-voice">Narrator voice</label>
-              <select id="bk-voice" className={field} value={o.voice} onChange={e => set('voice', e.target.value)}>{voices.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}{!voices.length && <option value={o.voice}>{o.voice}</option>}</select>
-              <p className="text-[10px] text-neutral-500 mt-1">The story is written in the language of this voice.</p><ElevenKeyField voice={o.voice} /></div>
+              <VoicePicker id="bk-voice" value={o.voice} onChange={v => set('voice', v)} voices={voices} />
+              <p className="text-[10px] text-neutral-500 mt-1">The story is written in the language of this voice.</p><ElevenKeyField voice={o.voice} onSettings={onSettings} /></div>
             <Toggle on={o.charVoices} onChange={v => set('charVoices', v)} text="Give each character their own voice" />
             <Slider text="Speaking speed" value={o.speed} min={-30} max={40} step={5} onChange={v => set('speed', v)} fmt={v => (v > 0 ? '+' : '') + v + '%'} />
             <div><span className={lab}>Sound effects</span><Seg value={o.sfx} onChange={v => set('sfx', v)} items={[['none', 'None'], ['some', 'Some'], ['lots', 'Lots']]} /></div>
@@ -179,10 +224,11 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
             <Slider text="Slow zoom" value={o.zoom} min={0} max={1} step={0.1} onChange={v => set('zoom', v)} fmt={v => (v === 0 ? 'off' : Math.round(v * 100) + '%')} />
           </>}
           {tab === 'video' && <>
+            <BlenderCard o={o} set={set} api={api} />
             <div><span className={lab}>Smoothness</span><Seg value={String(o.fps)} onChange={v => set('fps', +v)} items={[['24', '24 fps (faster)'], ['30', '30 fps (smooth)']]} /></div>
             <div><span className={lab}>Size</span><Seg value={String(o.size)} onChange={v => set('size', +v)} items={[['720', '720p (faster)'], ['1080', '1080p (sharper, slower)']]} /></div>
             <div><label className={lab} htmlFor="bk-handle">@name on screen (optional)</label><input id="bk-handle" className={field} value={o.handle} onChange={e => set('handle', e.target.value.replace(/\s+/g, ''))} placeholder="yourname" /></div>
-            <Toggle on={o.storyboard} onChange={v => set('storyboard', v)} text="Show a storyboard to approve before the video renders" />
+            {o.engine !== 'blender' && <Toggle on={o.storyboard} onChange={v => set('storyboard', v)} text="Show a storyboard to approve before the video renders" />}
             <Toggle on={o.end} onChange={v => set('end', v)} text="End screen" />
             {o.end && <div className="grid sm:grid-cols-2 gap-3"><input aria-label="End screen text" className={field} value={o.endText} onChange={e => set('endText', e.target.value)} placeholder="THE END" /><input aria-label="End screen small text" className={field} value={o.endSub} onChange={e => set('endSub', e.target.value)} placeholder="Follow for more (optional)" /></div>}
           </>}

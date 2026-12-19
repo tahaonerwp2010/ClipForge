@@ -4,6 +4,7 @@ const os = require('os');
 const path = require('path');
 const P = require('./paths.cjs');
 const R = require('./render.cjs');
+const VOICE = require('./voiceover.cjs');
 const W = require('./whisper.cjs');
 const A = require('./analyze.cjs');
 const GM = require('./gaming.cjs');
@@ -407,6 +408,7 @@ async function runInner(job, emit, deps = {}) {
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: capWords, clipStart: c.start, clipEnd: c.end, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: job.filePath, start: c.start, end: c.end, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: info.width / info.height, fontFamilies, watermark, music, outro: require('./outro.cjs').config(br), split, fps: Math.round(info.fps || 30) || 30, onProgress: p => setPct(8, (doneN + p * 0.97) / clips.length) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
+    if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, outputPath: out, thumbnailUrl: thumb, words: capWords.filter(w => w.start >= c.start && w.start < c.end) };
     writeJson(`res_${n}.json`, item);
@@ -653,6 +655,7 @@ async function runShortsInner(job, emit, deps = {}) {
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: cw, clipStart: 0, clipEnd: dur, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: files[i].path, start: 0, end: dur, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: infos[i].width / infos[i].height, hasAudio: infos[i].hasAudio, fontFamilies, watermark, music, outro: require('./outro.cjs').config(br), onProgress: p => setPct(8, (doneN + p * 0.97) / N) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
+    if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, start: 0, end: dur, outputPath: out, thumbnailUrl: thumb, words: cw };
     writeJson(`res_${n}.json`, item);

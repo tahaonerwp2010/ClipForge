@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "8.5.5",
+  "version": "8.5.6",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -72,6 +72,7 @@
     ],
     "asarUnpack": [
       "electron/engine/facetrack/**",
+      "electron/blender/**",
       "node_modules/onnxruntime-node/**"
     ],
     "mac": {

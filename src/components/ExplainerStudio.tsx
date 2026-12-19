@@ -7,6 +7,7 @@ import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
 import { StoryboardPanel } from './StoryboardPanel';
 import { ElevenKeyField, getElevenKey } from './ElevenKeyField';
+import { VoicePicker } from './VoicePicker';
 
 const card = 'rounded-2xl border border-[#1d3228] bg-[#0b1611] p-4';
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70';
@@ -127,8 +128,8 @@ export const ExplainerStudio: React.FC<{ visible: boolean; onBack: () => void; o
           <div><span className={lab}>Colour style</span><Seg value={o.palette} onChange={v => set('palette', v)} items={[['signal', 'Signal (dark + orange)'], ['ice', 'Ice (dark + blue)'], ['mint', 'Mint (dark + green)'], ['paper', 'Paper (light)']]} /></div>
           <div><span className={lab}>Length</span><Seg value={o.length} onChange={v => set('length', v)} items={[['short', 'Short (~20 s)'], ['medium', 'Medium (~35 s)'], ['long', 'Long (~55 s)']]} /></div>
           <div><label className={lab} htmlFor="ex-voice">Voice</label>
-            <select id="ex-voice" className={field} value={o.voice} onChange={e => set('voice', e.target.value)}>{voices.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}{!voices.length && <option value={o.voice}>{o.voice}</option>}</select>
-            <p className="text-[10px] text-neutral-500 mt-1">The script is written in the language of this voice.</p><ElevenKeyField voice={o.voice} /></div>
+            <VoicePicker id="ex-voice" value={o.voice} onChange={v => set('voice', v)} voices={voices} />
+            <p className="text-[10px] text-neutral-500 mt-1">The script is written in the language of this voice.</p><ElevenKeyField voice={o.voice} onSettings={onSettings} /></div>
           <Slider text="Speaking speed" value={o.speed} min={-20} max={30} step={5} onChange={v => set('speed', v)} fmt={v => (v > 0 ? '+' : '') + v + '%'} />
           <div><span className={lab}>Free background music (made by ClipForge)</span><Seg value={o.musicMood} onChange={v => set('musicMood', v)} items={[['none', 'None'], ['calm', 'Calm'], ['tense', 'Tense'], ['upbeat', 'Upbeat'], ['funny', 'Funny']]} /></div>
           {o.musicMood !== 'none' && <Slider text="Music volume" value={o.musicVol} min={4} max={40} onChange={v => set('musicVol', v)} fmt={v => v + '%'} />}

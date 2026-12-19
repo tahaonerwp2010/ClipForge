@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Switch } from './common/Switch';
-import { Sparkles, Mic, FolderOpen, Cpu, Eye, EyeOff, Download, ShieldCheck, Trash2, Check, Loader2, CheckCircle2, AlertTriangle, RotateCw, Plus, Lock, Film } from 'lucide-react';
+import { Sparkles, Mic, FolderOpen, Cpu, Eye, EyeOff, Download, ShieldCheck, Trash2, Check, Loader2, CheckCircle2, AlertTriangle, RotateCw, Plus, Lock, Film, Volume2 } from 'lucide-react';
 import { StockService, STOCK_PROVIDERS } from '../services/stockService';
 import { SpeechModelItem } from '../types/clipper';
 import { ProTag } from './common/ProTag';
+import { VoicesTab } from './VoicesTab';
 import { SoftwareManager } from '../services/softwareManager';
 import { AiService, AiConfig, AiProviderCfg, KeyStatus, PROVIDERS, PROVIDER_ORDER } from '../services/aiService';
 
-type Tab = 'ai' | 'stock' | 'models' | 'folders' | 'system';
+type Tab = 'ai' | 'voices' | 'stock' | 'models' | 'folders' | 'system';
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'ai', label: 'AI Boost', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'voices', label: 'Voices', icon: <Volume2 className="w-4 h-4" /> },
   { id: 'stock', label: 'Stock footage', icon: <Film className="w-4 h-4" /> },
   { id: 'models', label: 'Speech Models', icon: <Mic className="w-4 h-4" /> },
   { id: 'folders', label: 'Folders', icon: <FolderOpen className="w-4 h-4" /> },
@@ -447,6 +449,7 @@ export const SettingsView: React.FC = () => {
       </div>
       <div className="p-4 md:p-8 max-w-3xl">
         {tab === 'ai' && <AiTab />}
+        {tab === 'voices' && <VoicesTab />}
         {tab === 'stock' && <StockTab />}
         {tab === 'models' && <ModelsTab />}
         {tab === 'folders' && <FoldersTab />}

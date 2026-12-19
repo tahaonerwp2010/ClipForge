@@ -66,11 +66,12 @@ const ENDINGS = { happy: 'a happy ending', punchline: 'a funny punchline ending'
 const LENGTH = { short: [8, 10], medium: [11, 14], long: [15, 19] };
 
 async function planStory(g, o, log) {
-  const [mn, mx] = LENGTH[o.length] || LENGTH.medium;
+  const idea = String(o.idea || '').trim(), isScript = idea.split(/\s+/).filter(Boolean).length >= 40;   // a long text is the person's own script: its length decides the video length
+  const [mn, mx] = LENGTH.medium;
   const presets = PRESETS.map(p => p.id).join(', ');
   const place = o.place && o.place !== 'auto' && SETS.includes(o.place);
   const prompt = `You write short viral animated stories for TikTok / Reels / Shorts, played by blocky Roblox-style characters.
-IDEA FROM THE USER: ${o.idea ? '"' + String(o.idea).slice(0, 1200) + '"' : '(none - invent a fresh, surprising, highly shareable story that people finish watching)'}
+IDEA FROM THE USER: ${o.idea ? '"' + String(o.idea).slice(0, 6000) + '"' : '(none - invent a fresh, surprising, highly shareable story that people finish watching)'}
 ${o.kind && o.kind !== 'auto' ? 'STYLE: ' + KINDS[o.kind] + '.' : 'STYLE: pick whatever makes the best story.'}
 ${o.ending && o.ending !== 'auto' && ENDINGS[o.ending] ? 'ENDING: ' + ENDINGS[o.ending] + '.' : ''}
 ${o.firstWords ? 'The very first words of the story must be: "' + String(o.firstWords).slice(0, 80) + '".' : 'Open with a hook in the first 3 seconds (a question, a shock, or a strange situation).'}
@@ -78,7 +79,7 @@ TELLER: ${o.teller === 'main' ? 'the main character tells it in first person ("I
 LANGUAGE of all spoken text: ${o.langName || 'English'}.
 ${o.follow ? 'The LAST shot must be a short call to action asking viewers to follow for more (spoken text).' : ''}
 ${o.skipCommon ? 'Avoid story ideas that everyone has already done (no "it was all a dream", no "the monster was the friend").' : ''}
-Write ${mn}-${mx} shots. Each shot is ONE spoken sentence, at most ${o.wordsPerShot || 12} words, simple everyday words, natural speech. The story must make sense, have a clear beginning, a rising problem, and a real payoff.
+${isScript ? 'The idea above is the person\'s OWN SCRIPT. Keep ITS story, order and wording (only fix obvious typos) and split it into as many shots as it needs, so the video is exactly as long as the script. Do not add, drop or shorten parts of it.' : 'Write ' + mn + '-' + mx + ' shots.'} Each shot is ONE spoken sentence, at most ${o.wordsPerShot || 12} words, simple everyday words, natural speech. The story must make sense, have a clear beginning, a rising problem, and a real payoff.
 CAST: 1-4 characters. Give each an id (a, b, c, d), a name, gender "m" or "f", and either "preset" (one of: ${presets}) and/or a "look" with hex colours: skin (any hex colour: natural ones like ${SKINS.join(', ')}, or fantasy ones when the story needs it, e.g. zombie '#8fbf7a', ghost '#dfe6ee', demon '#d9534f', robot '#aab4c0'), shirt, pants, hair (${HAIRS.join('|')}), hairColor, hat (${HATS.join('|')}), extra (${EXTRAS.join('|')}), glasses/beard/mask (true), and "ghost": true for a ghost, spirit or glass/see-through being (it floats, glows and is translucent; optional "ghostColor" hex). ${o.main && o.main !== 'auto' && presetById(o.main) ? 'The main character (id "a") must use preset "' + o.main + '".' : ''}
 EACH SHOT: {"text": spoken sentence, "set": one of [${SETS.join(', ')}]${place ? ' (use "' + o.place + '" for every shot)' : ''}, "cam": one of [${CAMS.join(', ')}] (vary them; "wide" to show the place, "close" for emotion or the big reveal), "move": "push"|"pull"|"pan", "speaker": character id who says the line aloud, or null if the narrator says it, "chars": ids of the characters visible in this shot (1-4, every character that is speaking must be included), "emotion": {id: one of [${EXPR.join(', ')}]}, "act": {id: one of [${ACTS.join(', ')}]}, "shake": 1 for a shocking moment else 0, "fx": [{"type": one of [${FXT.join(', ')}], "on": "the exact word in the text where it happens", "from": attacker id (blast/beam/lightning/punch/magic), "to": victim id or omit, "color": optional hex for beam/magic, "kill": false if the target is not defeated}] (visual effects: EVERY thing the story says happens must be SEEN: an explosion = blast, a laser or energy attack = beam, fire/burning = fire, storm = lightning + rain, fight = punch, magic = magic, love = hearts, money = money, party = confetti), "sfx": optional one of [${SFX_ROLES.join(', ')}], "key": [1-2 important words from the text], "shock": [0-1 scary / surprising word from the text]}.
 Keep the same place for several shots in a row and change it only when the story moves.
@@ -135,7 +136,7 @@ function sanitize(j, o) {
   if (!order.length) { const p = presetById(o.main) || PRESETS[0]; cast.a = { id: 'a', name: p.name, gender: p.gender, look: cleanLook(null, p) }; order.push('a'); }
   const forced = o.place && o.place !== 'auto' && SETS.includes(o.place) ? o.place : null;
   let prevSet = null;
-  const shots = j.shots.slice(0, 24).map(s => {
+  const shots = j.shots.slice(0, 70).map(s => {
     const text = String(s.text || '').replace(/\s+/g, ' ').trim().slice(0, 260);
     if (!text) return null;
     let set = forced || (SETS.includes(s.set) ? s.set : (prevSet || 'street')); prevSet = set;
@@ -295,6 +296,29 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     if (musFile) { inputs.push('-stream_loop', '-1', '-i', musFile); mus = ai++; }
     const s0 = ai; sfx.forEach(s => { inputs.push('-i', s.file); ai++; });
     const af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
+    if (o.engine === 'blender') {
+      // Studio quality: Blender draws every picture, then the captions / handle / end card go on top and everything is mixed with the sound
+      const BL = require('../blender/locate.cjs'), BRUN = require('../blender/run.cjs');
+      stage('Blender', 53, 'Looking for Blender');
+      let det = job.blenderPath ? BL.check(job.blenderPath) : null; if (!det || !det.ok) det = BL.detect();
+      if (!det.ok) throw new Error(det.tooOld ? `Your Blender (${det.version}) is too old. Install Blender ${det.minVersion} or newer.` : 'Blender is not installed. Open Blocky Story > Render engine and press "Download Blender".');
+      const projDir = path.join(work, 'bl'); fs.mkdirSync(projDir, { recursive: true });
+      const bplan = { fps, total, speechEnd, cast: Object.fromEntries(S.order.map(id => [id, { gender: S.cast[id].gender, look: S.cast[id].look }])), shots: plan.shots.map((s, i) => Object.assign({}, s, { text: S.shots[i].text })), words: plan.words, crowd: plan.crowd, crowdLooks: plan.crowdLooks, look: plan.look };
+      fs.writeFileSync(path.join(projDir, 'plan.json'), JSON.stringify(bplan));
+      const q = ['draft', 'good', 'best'].includes(o.blenderQuality) ? o.blenderQuality : 'good';
+      stage('Rendering', 55, 'Blender is building the scene');
+      const fr = await BRUN.renderStory({ exe: det.path, projDir, quality: q, total: speechEnd + 0.35, fps, log: m => log('Blender', m, 'info'),
+        onProgress: (f, n, tot) => { checkCancel(); stage('Rendering', 56 + 34 * f, `Blender is drawing the pictures (${n} of ${tot})`); } });
+      checkCancel();
+      stage('Rendering', 91, 'Adding captions and sound');
+      const base = require('url').pathToFileURL(fr.dir + path.sep).toString();
+      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: 4, count: fr.count } });
+      await BR.renderToFfmpeg({
+        plan: plan2, ffmpegBin: ffmpeg(), inputsExtra: inputs,
+        outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
+        onFrame: (i, n) => { stage('Rendering', 91 + 8 * i / n, `Putting it together (${Math.round(100 * i / n)}%)`); },
+      });
+    } else {
     if (o.storyboard !== false && !job.noBoard) {
       stage('Storyboard', 53, 'Drawing the storyboard');
       await BOARD.review({ plan, times: S.shots.map(s => (s.t0 + Math.min(s.t1, s.a1 + 0.1)) / 2 * 0.6 + s.t0 * 0.4), labels: S.shots.map((s, i) => `${i + 1}. ${s.text}`), outDir: work, keepDir: outDir, emit, ffmpegBin: ffmpeg(), run });
@@ -305,6 +329,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
       outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-r', String(fps), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out],
       onFrame: (i, n) => { stage('Rendering', 55 + 40 * i / n, `Drawing the animation (${Math.round(100 * i / n)}%)`); },
     });
+    }
     checkCancel();
     const thumb = path.join(outDir, 'thumbnail.jpg');
     try { await run(ffmpeg(), ['-y', '-ss', String(Math.min(total * 0.3, total - 1)), '-i', out, '-frames:v', '1', '-q:v', '2', thumb]); } catch {}

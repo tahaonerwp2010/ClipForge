@@ -681,6 +681,19 @@ ipcMain.handle('blocky-start', async (e, job) => {
   try { return { ok: true, result: await p }; }
   catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
 });
+// Voice previews: a short demo sentence in the chosen free voice (cached), and the voices of an ElevenLabs account (sample URLs cost no credits)
+ipcMain.handle('voice-preview', async (_e, { voice, text }) => {
+  try {
+    const T = require('./engine/tts.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto');
+    const sentence = String(text || 'Hi! This is how I sound. Pick me for your next video.').slice(0, 160);
+    const dir = path.join(os.tmpdir(), 'clipforge-voice-preview'); fs.mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, crypto.createHash('md5').update(voice + '|' + sentence).digest('hex') + '.mp3');
+    if (fs.existsSync(f) && fs.statSync(f).size > 500) return { ok: true, file: f };
+    const r = await T.speak(sentence, { voice, speed: 0, pitch: 0, file: f });
+    return { ok: true, file: r.file };
+  } catch (e) { return { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
+});
+ipcMain.handle('eleven-voices', async (_e, key) => { try { return { ok: true, voices: await require('./engine/tts.cjs').elevenVoices(key) }; } catch (e) { return { ok: false, error: String(e && e.message || e).slice(0, 160) }; } });
 ipcMain.handle('blocky-info', async () => { const B = require('./engine/blocky.cjs'), T = require('./engine/tts.cjs'); return { presets: B.PRESETS.map(p => ({ id: p.id, name: p.name, gender: p.gender, look: p.look })), sets: B.SETS.map(id => ({ id, name: B.SET_LABEL[id] })), voices: T.voices(), fonts: (() => { try { return require('./engine/fonts.cjs').bundled().map(f => f.family); } catch { return []; } })(), moods: ['calm', 'tense', 'upbeat', 'funny'] }; });
 ipcMain.handle('blocky-decision', async (e, go) => { try { require('./engine/blocky/board.cjs').decide(!!go); } catch {} return true; });
 ipcMain.handle('explainer-start', async (e, job) => {
@@ -691,6 +704,12 @@ ipcMain.handle('explainer-start', async (e, job) => {
   const tracked = storyRun = p.catch(() => {}).then(() => { if (storyRun === tracked) storyRun = null; });
   try { return { ok: true, result: await p }; }
   catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
+});
+ipcMain.handle('blender-detect', async () => { try { return require('./blender/locate.cjs').detect(); } catch (e) { return { found: false, ok: false, error: String(e && e.message || e).slice(0, 200), downloadUrl: 'https://www.blender.org/download/', minVersion: '4.2' }; } });
+ipcMain.handle('blender-open-download', async () => { try { await shell.openExternal('https://www.blender.org/download/'); return true; } catch { return false; } });
+ipcMain.handle('blender-pick', async () => {
+  const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], title: 'Select the Blender program', filters: process.platform === 'win32' ? [{ name: 'Blender', extensions: ['exe'] }] : [] });
+  if (r.canceled) return null; try { return require('./blender/locate.cjs').check(r.filePaths[0]); } catch { return null; }
 });
 ipcMain.handle('blocky-pick-music', async () => {
   const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Music', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus'] }] });

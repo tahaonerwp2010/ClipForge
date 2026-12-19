@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { FontPicker } from '../common/FontPicker';
 import { OutroSection } from '../OutroSection';
+import { VoiceoverSection } from '../VoiceoverSection';
 import { ColorPicker } from '../common/ColorPicker';
 
 interface BrandingTabProps {
@@ -29,7 +30,7 @@ interface BrandingTabProps {
   onBrandingChange: (branding: BrandingConfig) => void;
   clipTitle?: string;
   footageRect?: FootageBand;   // where the footage sits (the hook size limit keeps the hook above / below it)
-  only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music';   // show a single block (used by the clip editor)
+  only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music' | 'voiceover';   // show a single block (used by the clip editor)
   previewFraming?: any;        // the layout/zoom chosen in the editor, so the end-screen preview matches the real clip
   previewVideo?: string;       // the user's own video, shown behind the end message in its preview
 }
@@ -813,6 +814,8 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
       </>)}
 
       {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} previewVideo={previewVideo} framing={previewFraming} />}
+
+      {show('voiceover') && <VoiceoverSection branding={branding} onBrandingChange={onBrandingChange} />}
 
       {show('music') && <MusicSection branding={branding} onBrandingChange={onBrandingChange} />}
     </div>

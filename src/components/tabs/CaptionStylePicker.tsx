@@ -149,7 +149,7 @@ const PrevDyn = React.memo(({ t, tick }: { t: DynTemplate; tick: number }) => { 
 
 const NOTE = 'No live preview for Dynamic and Behind-the-person captions: the phone preview only shows a simple sample. The real animation, fonts and the big word behind the speaker appear after the clip is rendered (Generate clips). These captions are font locked, so the font can not be changed.';
 
-export const CaptionStylePicker: React.FC<{ captions: CaptionConfig; onCaptionsChange: (c: CaptionConfig) => void }> = ({ captions, onCaptionsChange }) => {
+export const CaptionStylePicker: React.FC<{ captions: CaptionConfig; onCaptionsChange: (c: CaptionConfig) => void; noBehind?: boolean }> = ({ captions, onCaptionsChange, noBehind }) => {
   const [open, setOpen] = useState(false);
   const [pill, setCat] = useState<Cat>('all');
   const cat = useDeferredValue(pill);   // the pill moves at once, the grid below follows a moment later
@@ -178,7 +178,7 @@ export const CaptionStylePicker: React.FC<{ captions: CaptionConfig; onCaptionsC
   const pickDyn = (t: DynTemplate) => apply(t.id, { ...captions, style: t.id as any, fontFamily: undefined });
 
   const showClassic = cat === 'all' || cat === 'classic';
-  const dyn = DYN_TEMPLATES.filter(t => cat === 'all' || (cat === 'behind' ? isBehind(t) : cat === 'dynamic' ? !isBehind(t) : false));
+  const dyn = DYN_TEMPLATES.filter(t => !(noBehind && isBehind(t))).filter(t => cat === 'all' || (cat === 'behind' ? isBehind(t) : cat === 'dynamic' ? !isBehind(t) : false));
   const total = POPULAR_CAPTION_PRESETS.length + CLASSIC_EXTRA.length + DYN_TEMPLATES.length;
   const cards = 'grid grid-cols-2 lg:grid-cols-3 gap-3';
   const card = (sel: boolean) => `relative rounded-2xl border-2 p-2.5 cursor-pointer transition-[border-color,background-color,box-shadow] duration-100 text-left ${sel ? 'border-[#bef264] bg-[#12231a] shadow-[0_0_0_3px_rgba(190,242,100,0.18)]' : 'border-[#1d3128] bg-[#0d1813] hover:border-[#3a5a49]'}`;
@@ -212,7 +212,7 @@ export const CaptionStylePicker: React.FC<{ captions: CaptionConfig; onCaptionsC
               <button type="button" onClick={() => setOpen(false)} title="Close" className="w-8 h-8 rounded-xl bg-[#13211a] text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="px-5 pt-3 flex flex-wrap gap-1.5">
-              {([['all', 'All'], ['classic', 'Classic'], ['dynamic', 'Dynamic'], ['behind', 'Behind the person']] as const).map(([id, label]) => (
+              {([['all', 'All'], ['classic', 'Classic'], ['dynamic', 'Dynamic'], ['behind', 'Behind the person']] as const).filter(([id]) => !(noBehind && id === 'behind')).map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setCat(id)} className={`px-3 py-1.5 rounded-full text-[11px] cursor-pointer ${pill === id ? 'bg-[#bef264] text-black font-extrabold' : 'bg-[#0f1c16] text-neutral-300 hover:text-white border border-[#1d3128]'}`}>{label}</button>
               ))}
             </div>

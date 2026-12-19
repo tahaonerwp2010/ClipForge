@@ -1,0 +1,23 @@
+{
+  "_note": "Character presets. Use them in scene.json as {\"like\": \"hero\"} and override any field with \"look\". hair: messy, spiky, buzz, bangs, pigtails, ponytail, long, bun, bald, none. top.pattern: plain, stripes, dots, plaid, floral (+ new ones in assets/cloth). extras: pocket, tie, lapels, suspenders, badge, apron. hat: police, tophat, partyhat.",
+  "hero":     {"skin": "#f2c48d", "hair": "messy", "hairColor": "#4a2c1a", "top": {"pattern": "plain", "color": "#eceae4"}, "bottom": {"pattern": "denim", "color": "#4a6fa5"}, "shoes": "#ffffff", "extras": ["pocket"]},
+  "sister":   {"skin": "#f7d2b0", "hair": "pigtails", "hairColor": "#f2c230", "freckles": true, "dress": true, "top": {"pattern": "dots", "color": "#ff9ec4"}, "bottom": {"skin": true}, "shoes": "#e63946", "scale": 0.78},
+  "brother":  {"skin": "#f2c48d", "hair": "spiky", "hairColor": "#ff7a1a", "top": {"pattern": "stripes", "color": "#2a9d8f"}, "bottom": {"pattern": "plain", "color": "#3a3a4a"}, "scale": 0.8},
+  "mom":      {"skin": "#f2c48d", "hair": "ponytail", "hairColor": "#ff8c1a", "freckles": true, "dress": true, "top": {"pattern": "plaid", "color": "#ffffff", "sleeves": "long"}, "bottom": {"skin": true}, "shoes": "#4a2c1a"},
+  "dad":      {"skin": "#c68642", "hair": "spiky", "hairColor": "#5a3a22", "top": {"pattern": "plaid", "color": "#ffffff", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#2f6b3a"}, "extras": ["suspenders"]},
+  "granny":   {"skin": "#f0c8a0", "hair": "bun", "hairColor": "#f2f2f2", "dress": true, "top": {"pattern": "floral", "color": "#ffffff", "sleeves": "long"}, "bottom": {"skin": true}, "shoes": "#6b3f2a"},
+  "grandpa":  {"skin": "#e8b892", "hair": "bald", "hairColor": "#cfcfcf", "top": {"pattern": "plaid", "color": "#c9a227", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#5b4636"}, "extras": ["suspenders"]},
+  "teen_girl":{"skin": "#8d5524", "hair": "ponytail", "hairColor": "#ff7a1a", "top": {"pattern": "stripes", "color": "#3a86ff"}, "bottom": {"pattern": "denim", "color": "#3a3a4a"}},
+  "teen_boy": {"skin": "#e0ac69", "hair": "messy", "hairColor": "#c9a227", "top": {"pattern": "stripes", "color": "#2a9d8f"}, "bottom": {"pattern": "plain", "color": "#3d405b"}},
+  "lady":     {"skin": "#f2c48d", "hair": "long", "hairColor": "#1b1b1b", "freckles": true, "top": {"pattern": "plain", "color": "#d62828"}, "bottom": {"pattern": "plain", "color": "#2b2d42"}, "shoes": "#111111"},
+  "kid_boy":  {"skin": "#f2c48d", "hair": "messy", "hairColor": "#6b4226", "top": {"pattern": "stripes", "color": "#ff006e"}, "bottom": {"pattern": "denim", "color": "#3a3a4a"}, "scale": 0.72},
+  "kid_girl": {"skin": "#e0ac69", "hair": "bangs", "hairColor": "#111111", "freckles": true, "top": {"pattern": "dots", "color": "#3a86ff"}, "bottom": {"pattern": "plain", "color": "#3a3a4a"}, "scale": 0.7},
+  "cop":      {"skin": "#e0a878", "hair": "buzz", "hairColor": "#2b1a10", "hat": "police", "top": {"pattern": "plain", "color": "#2541b2", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#1d2d6b"}, "shoes": "#111111", "extras": ["badge"]},
+  "cop2":     {"skin": "#8d5524", "hair": "buzz", "hairColor": "#111111", "hat": "police", "top": {"pattern": "plain", "color": "#2541b2", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#1d2d6b"}, "shoes": "#111111", "extras": ["badge"]},
+  "mayor":    {"skin": "#f2c48d", "hair": "bald", "hairColor": "#9a9a9a", "hat": "tophat", "top": {"pattern": "plain", "color": "#2b2b33", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#2b2b33"}, "shoes": "#111111", "extras": ["lapels", "tie"]},
+  "teacher":  {"skin": "#c68642", "hair": "bun", "hairColor": "#2b1a10", "top": {"pattern": "plain", "color": "#6a4c93", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#2b2d42"}, "shoes": "#111111"},
+  "doctor":   {"skin": "#f2c48d", "hair": "buzz", "hairColor": "#6b4226", "top": {"pattern": "plain", "color": "#f5f5f5", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#3d5a80"}, "extras": ["pocket", "tie"]},
+  "chef":     {"skin": "#e0ac69", "hair": "buzz", "hairColor": "#111111", "top": {"pattern": "plain", "color": "#ffffff", "sleeves": "long"}, "bottom": {"pattern": "plaid", "color": "#555555"}, "extras": ["apron"]},
+  "worker":   {"skin": "#d8b08c", "hair": "buzz", "hairColor": "#555555", "top": {"pattern": "plain", "color": "#7d7d85", "sleeves": "long"}, "bottom": {"pattern": "plain", "color": "#55555c"}, "extras": ["apron"]},
+  "comic":    {"skin": "#f2c48d", "hair": "spiky", "hairColor": "#8338ec", "top": {"pattern": "dots", "color": "#ffbe0b"}, "bottom": {"pattern": "plain", "color": "#22223b"}}
+}

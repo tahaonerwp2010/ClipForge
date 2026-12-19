@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Switch } from './common/Switch';
 import { HookEmojiControls } from './HookEmojiControls';
-import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Clapperboard, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
+import { X, Loader2, Save, Pause, Play, Check, Square, Type, Sparkles, PanelTop, Stamp, Clapperboard, Mic, Music, ListChecks, Zap, Layers, Crop, SlidersHorizontal } from 'lucide-react';
 import { PhonePreview } from './PhonePreview';
 import { CaptionsTab } from './tabs/CaptionsTab';
 import { BrandingTab } from './tabs/BrandingTab';
@@ -26,7 +26,7 @@ interface Props {
   fallback: { captions: CaptionConfig; branding: BrandingConfig; grading: VideoGradingConfig; framing: InnerFramingConfig };
 }
 
-type Cat = 'captions' | 'effects' | 'hook' | 'layout' | 'banner' | 'watermark' | 'outro' | 'music';
+type Cat = 'captions' | 'effects' | 'hook' | 'layout' | 'banner' | 'watermark' | 'outro' | 'voiceover' | 'music';
 const CATS: { id: Cat; label: string; Icon: React.ElementType }[] = [
   { id: 'captions', label: 'Captions', Icon: Type },
   { id: 'effects', label: 'Effects', Icon: Zap },
@@ -35,6 +35,7 @@ const CATS: { id: Cat; label: string; Icon: React.ElementType }[] = [
   { id: 'banner', label: 'Banner', Icon: PanelTop },
   { id: 'watermark', label: 'Watermark', Icon: Stamp },
   { id: 'outro', label: 'End screen', Icon: Clapperboard },
+  { id: 'voiceover', label: 'Voice-over', Icon: Mic },
   { id: 'music', label: 'Music', Icon: Music },
 ];
 
@@ -289,6 +290,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
                 {cat === 'banner' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="banner" />}
                 {cat === 'watermark' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="watermark" />}
                 {cat === 'outro' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="outro" previewVideo={url} previewFraming={fr} />}
+                {cat === 'voiceover' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="voiceover" />}
                 {cat === 'music' && <BrandingTab branding={branding} onBrandingChange={setBranding} clipTitle={hookText} only="music" />}
               </div>
             </div>

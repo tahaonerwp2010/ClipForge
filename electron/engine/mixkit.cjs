@@ -2,7 +2,9 @@
 // Inputs are referred to by their ffmpeg input index. Returns a filter_complex fragment that ends with the label [aout].
 const AF = 'aformat=sample_rates=44100:channel_layouts=stereo';
 function mixFilter({ total, voiceIdx, musicIdx = null, musicVol = 14, sfx = [] }) {
-  let f = `[${voiceIdx}:a]${AF},apad=whole_dur=${total}[vo0];[vo0]asplit=3[vo][vok][vok2]`;
+  const nSplit = 1 + (musicIdx != null ? 1 : 0) + (sfx.length ? 1 : 0);   // an unused split output makes ffmpeg fail
+  const outs = ['[vo]'].concat(musicIdx != null ? ['[vok]'] : [], sfx.length ? ['[vok2]'] : []);
+  let f = `[${voiceIdx}:a]${AF},apad=whole_dur=${total}[vo0];[vo0]${nSplit > 1 ? 'asplit=' + nSplit : 'anull'}${outs.join('')}`;
   const bus = [];
   if (musicIdx != null) {
     f += `;[${musicIdx}:a]${AF},atrim=0:${total},asetpts=N/SR/TB,volume=${(musicVol / 100).toFixed(3)},afade=t=in:st=0:d=1,afade=t=out:st=${Math.max(0, total - 1.5).toFixed(2)}:d=1.5[mus0];[mus0][vok]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=400[mus]`;

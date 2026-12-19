@@ -1,5 +1,13 @@
 ## What's new
 
+- **New Voice-over option for clips** (Clip editor > Voice-over, and in the video settings). Switch it on, type or paste a text, pick a voice from the searchable list, and choose: *Play over the clip* (the clip keeps running, darker and muted, until the voice-over ends) or *Pause the clip* (the first picture is held, darker, then the clip plays). The voice-over has its own captions with the same style picker (no behind-the-person styles) and its own on/off switch.
+
+- **Blocky Story: new "Studio quality (Blender)" render engine.** Real Roblox-style pictures drawn by Blender (free): soft shadows, detailed faces with mouth movement while talking, 35+ body animations (walk, run, jump, dance, fight, wave, sneak, fall, sit, swim, climb and more), hats, glasses, beards, capes, 20 new places (bedroom, kitchen, office, park, beach, castle, space, graveyard...), story props and effects (rain, fire, blasts, beams, lightning, hearts, confetti, emotes). The app checks if Blender is installed; if not, a button opens the official download page and "I installed it, check again" finds it. Slow (about 1 hour per 90 seconds on a normal laptop); the built-in fast engine is still there.
+- **Blocky length option removed.** The video length now follows your script and the voice-over (paste a full script and every line gets its own shots).
+- **ElevenLabs: add as many keys as you like** in Settings > Voices. If one runs out of credits the next key is used automatically, then a free voice. Each key can be tested and removed.
+- **Voice lists with a play button.** Settings > Voices shows your ElevenLabs voices and all free voices from best to worst, each with a name and a play button that speaks a demo sentence. Search works in both lists.
+- **Voice choice is now a searchable dropdown** (voice name + play button) in Blocky Story and Motion Explainer.
+
 - Smarter clip picking: only the moments most likely to get views are kept, each rated honestly out of 10 (no more inflated 90+ scores). Video intros, greetings, sponsor reads and the teaser/preview montage at the start are skipped; the real full moment later in the video is used instead.
 
 

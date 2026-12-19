@@ -1,0 +1,31 @@
+{
+  "_note": "Kit settings. setup fills in blender_path. Change the voice/music/captions here once and every video follows.",
+  "blender_path": "",
+  "voice": {
+    "engine": "edge",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "fallback": "en-US-AndrewNeural",
+    "speed": 1.4,
+    "pitch": 5,
+    "elevenVoice": "pNInz6obpgDQGcFmaJgB",
+    "elevenModel": "eleven_multilingual_v2"
+  },
+  "music": "Hidden Agenda",
+  "musicUnderVoice": -11,
+  "musicSpeechDuck": 0.8,
+  "captions": {
+    "size": 0.085,
+    "y": 0.66,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.14,
+    "shadow": true,
+    "uppercase": false,
+    "snapColor": "#FFD400"
+  },
+  "fps": 30,
+  "samples": 32,
+  "preview_samples": 4,
+  "still_samples": 16,
+  "watermark": ""
+}

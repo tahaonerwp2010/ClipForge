@@ -22,8 +22,9 @@ const VOICES = [
 // ElevenLabs "premade" voices (the popular reel voices). Needs the person's own FREE ElevenLabs key (about 10 minutes of speech per month). Off unless a key is set.
 const ELEVEN = [['pNInz6obpgDQGcFmaJgB', 'Adam · deep narrator (the popular reel voice)', 'm'], ['TxGEqnHWrfWFTfGW9XjX', 'Josh · young, energetic', 'm'], ['ErXwobaYiN019PkySvjV', 'Antoni · smooth', 'm'], ['VR6AewLTigWG4xSOukaG', 'Arnold · strong', 'm'], ['yoZ06aMxZJJ28mfd3POQ', 'Sam · raspy', 'm'], ['21m00Tcm4TlvDq8ikWAM', 'Rachel · calm', 'f'], ['EXAVITQu4vr4xnSDxMaL', 'Bella · soft', 'f']]
   .map(([id, label, gender]) => ({ id: 'el:' + id, label: label + ' (ElevenLabs, needs your free key)', gender, lang: 'en', needsKey: 'eleven' }));
-const keys = { eleven: '' };
-const setKeys = k => { keys.eleven = String((k && k.eleven) || '').trim(); };
+const keys = { eleven: [] };
+// several ElevenLabs keys can be given (comma / new line separated); when one runs out of credits the next one is used
+const setKeys = k => { keys.eleven = String((k && k.eleven) || '').split(/[\s,;]+/).map(x => x.trim()).filter(x => x.length > 8); };
 const voices = () => [...ELEVEN, ...VOICES];
 const voiceFor = (lang, gender, i = 0) => { const l = VOICES.filter(v => v.lang === (lang || 'en') && (!gender || v.gender === gender)); const any = l.length ? l : VOICES.filter(v => v.lang === 'en' && (!gender || v.gender === gender)); return any[i % any.length].id; };
 
@@ -76,11 +77,11 @@ function sapi(text, file, rate) {
 
 // text -> audio file. speed: -50..+50 (%) ; pitch: -50..+50 (Hz-ish %)
 // ElevenLabs text-to-speech with character timings (turned into word times).
-async function elevenOnce(text, voiceId, speed, file) {
+async function elevenOnce(text, voiceId, speed, file, apiKey) {
   const https = require('https');
   const body = JSON.stringify({ text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true, speed: Math.max(0.7, Math.min(1.2, 1 + speed / 100)) } });
   const raw = await withTimeout(new Promise((res, rej) => {
-    const rq = https.request({ hostname: 'api.elevenlabs.io', path: `/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`, method: 'POST', headers: { 'xi-api-key': keys.eleven, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, r => {
+    const rq = https.request({ hostname: 'api.elevenlabs.io', path: `/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`, method: 'POST', headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, r => {
       const c = []; r.on('data', d => c.push(d)); r.on('end', () => { const t = Buffer.concat(c).toString(); if (r.statusCode !== 200) return rej(new Error(`ElevenLabs said ${r.statusCode}: ${t.replace(/\s+/g, ' ').slice(0, 160)}`)); res(t); });
     });
     rq.on('error', rej); rq.write(body); rq.end();
@@ -98,8 +99,15 @@ async function elevenOnce(text, voiceId, speed, file) {
 
 async function speak(text, { voice, speed = 0, pitch = 0, file, log }) {
   if (/^el:/.test(voice || '')) {
-    if (!keys.eleven) { log && log('Voice', 'No ElevenLabs key is set, so a free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural'; }
-    else { try { const wb = await elevenOnce(text, voice.slice(3), speed, file); return { file, words: wb, engine: 'eleven' }; } catch (e) { log && log('Voice', 'ElevenLabs did not work (' + String(e.message).slice(0, 120) + '). A free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural'; } }
+    if (!keys.eleven.length) { log && log('Voice', 'No ElevenLabs key is set, so a free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural'; }
+    else {
+      let lastE = null;
+      for (let ki = 0; ki < keys.eleven.length; ki++) {
+        try { const wb = await elevenOnce(text, voice.slice(3), speed, file, keys.eleven[ki]); if (ki > 0) keys.eleven.unshift(keys.eleven.splice(ki, 1)[0]); return { file, words: wb, engine: 'eleven' }; }
+        catch (e) { lastE = e; if (!/\b(401|402|403|429)\b|quota|credit|limit/i.test(String(e.message))) break; log && log('Voice', 'ElevenLabs key ' + (ki + 1) + ' is out of credits or not valid' + (ki + 1 < keys.eleven.length ? ', trying the next key.' : '.'), 'warn'); }
+      }
+      log && log('Voice', 'ElevenLabs did not work (' + String(lastE && lastE.message).slice(0, 120) + '). A free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural';
+    }
   }
   const rate = (speed >= 0 ? '+' : '') + Math.round(speed) + '%', pt = (pitch >= 0 ? '+' : '') + Math.round(pitch) + 'Hz';
   let lastErr = null;
@@ -111,4 +119,15 @@ async function speak(text, { voice, speed = 0, pitch = 0, file, log }) {
   try { const w = await sapi(text, file.replace(/\.\w+$/, '.wav'), speed / 10); log && log('Voice', 'Online voices were not reachable (' + String(lastErr && lastErr.message).slice(0, 80) + '); used the Windows voice instead', 'warn'); return { file: file.replace(/\.\w+$/, '.wav'), words: w, engine: 'sapi' }; }
   catch (e2) { throw new Error('Could not make the voice-over. The free online voices need internet (' + String(lastErr && lastErr.message).slice(0, 100) + '). ' + String(e2.message).slice(0, 100)); }
 }
-module.exports = { voices, voiceFor, speak, parseBoundaries, setKeys };
+// The voices of one ElevenLabs account (premade + the person's own). preview_url is a ready sample, so listening costs no credits.
+async function elevenVoices(key) {
+  const https = require('https');
+  const raw = await withTimeout(new Promise((res, rej) => {
+    const rq = https.request({ hostname: 'api.elevenlabs.io', path: '/v1/voices', method: 'GET', headers: { 'xi-api-key': String(key || '').trim() } }, r => {
+      const c = []; r.on('data', d => c.push(d)); r.on('end', () => { const t = Buffer.concat(c).toString(); if (r.statusCode !== 200) return rej(new Error('ElevenLabs said ' + r.statusCode)); res(t); });
+    });
+    rq.on('error', rej); rq.end();
+  }), 30000, 'ElevenLabs');
+  return (JSON.parse(raw).voices || []).map(v => ({ id: 'el:' + v.voice_id, name: v.name, labels: v.labels || {}, preview: v.preview_url || '', category: v.category || '' }));
+}
+module.exports = { voices, voiceFor, speak, parseBoundaries, setKeys, elevenVoices };

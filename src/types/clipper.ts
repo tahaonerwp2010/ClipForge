@@ -142,6 +142,12 @@ export interface BrandingConfig {
   watermarkImageSize?: number;   // % of video width, 5 - 60
   watermarkOpacity?: number;     // 10 - 100
 
+  // Voice-over: a spoken text added at the start of every clip
+  voiceover?: {
+    enabled: boolean; text?: string; voice?: string; mode?: 'over' | 'pause'; dim?: number;
+    captionsOn?: boolean; captions?: CaptionConfig; elevenKey?: string;
+  };
+
   // End screen: a transition at the end of every clip into a screen with a message / logo
   outro?: {
     enabled: boolean; text?: string; subtext?: string; duration?: number; transition?: string; transitionSec?: number;

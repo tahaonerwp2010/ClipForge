@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
+  #bg { position: absolute; inset: 0; width: 100vw; height: 100vh; object-fit: cover; display: block; }
+  #dof { position: absolute; inset: 0; width: 100vw; height: 100vh; display: none; pointer-events: none; filter: saturate(1.22) contrast(1.05); -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 12%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, #000 100%); mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 12%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, #000 100%); }
+  #warm { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(255,190,110,.18), rgba(255,120,40,.08) 70%); mix-blend-mode: soft-light; }
+  #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 55%, rgba(25,10,0,.42) 100%); }
+  #flash { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; mix-blend-mode: screen; }
+  #ui { position: absolute; inset: 0; pointer-events: none; --u: calc(100vw / 1080); font-family: 'RBFont', 'Arial Black', Impact, sans-serif; }
+  #cap { position: absolute; left: 0; right: 0; text-align: center; padding: 0 calc(var(--u) * 60); line-height: 1.12; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--u) * 26); }
+  #cap span { display: inline-block; transform-origin: 50% 70%; }
+  #handle { position: absolute; top: calc(var(--u) * 70); left: calc(var(--u) * 54); color: #fff; font-size: calc(var(--u) * 40); text-shadow: 0 0 calc(var(--u) * 8) #000, 0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(0,0,0,.7); opacity: .92; }
+  #end { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; opacity: 0; }
+  #end .t { font-size: calc(var(--u) * 120); letter-spacing: calc(var(--u) * 4); padding: 0 calc(var(--u) * 60); }
+  #end .s { margin-top: calc(var(--u) * 34); font-size: calc(var(--u) * 48); color: #ffd54a; padding: 0 calc(var(--u) * 60); }
+</style></head>
+<body>
+<img id="bg" alt="">
+<div id="vig"></div>
+<div id="ui"><div id="handle"></div><div id="cap"></div><div id="end"><div class="t"></div><div class="s"></div></div></div>
+<script src="./blenderfinish.js"></script>
+</body></html>
