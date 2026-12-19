@@ -492,6 +492,11 @@ ipcMain.handle('pick-audio', async () => {
   if (r.canceled) return null;
   return { path: r.filePaths[0], name: path.basename(r.filePaths[0]), url: require('url').pathToFileURL(r.filePaths[0]).toString() };
 });
+ipcMain.handle('look-reference', async () => {
+  const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], title: 'Choose a video or picture whose colours you like', filters: [{ name: 'Video or picture', extensions: ['mp4', 'mov', 'mkv', 'webm', 'm4v', 'avi', 'png', 'jpg', 'jpeg', 'webp'] }] });
+  if (r.canceled) return null;
+  try { const q = await require('./engine/lookmatch.cjs').measure(r.filePaths[0]); return { ok: true, name: path.basename(r.filePaths[0]), q }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 160) }; }
+});
 ipcMain.handle('pick-image', async () => {
   const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'jfif', 'webp'] }] });
   if (r.canceled) return null;
@@ -705,6 +710,7 @@ ipcMain.handle('explainer-start', async (e, job) => {
   try { return { ok: true, result: await p }; }
   catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
 });
+ipcMain.handle('creative-cleanup', async (e, id) => { try { const P = require('./engine/paths.cjs'), RES = require('./engine/resume.cjs'); RES.rm(RES.dirFor('creative_', id)); require('./blender/run.cjs').cleanup(id); } catch {} return true; });
 ipcMain.handle('blender-detect', async () => { try { return require('./blender/locate.cjs').detect(); } catch (e) { return { found: false, ok: false, error: String(e && e.message || e).slice(0, 200), downloadUrl: 'https://www.blender.org/download/', minVersion: '4.2' }; } });
 ipcMain.handle('blender-open-download', async () => { try { await shell.openExternal('https://www.blender.org/download/'); return true; } catch { return false; } });
 ipcMain.handle('blender-pick', async () => {

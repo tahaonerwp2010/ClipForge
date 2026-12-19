@@ -19,7 +19,7 @@ import {
   Music,
   Play,
   Pause
-} from 'lucide-react';
+, BarChart3 } from 'lucide-react';
 import { FontPicker } from '../common/FontPicker';
 import { OutroSection } from '../OutroSection';
 import { VoiceoverSection } from '../VoiceoverSection';
@@ -633,10 +633,10 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
       </>)}
 
       {show('watermark') && (<>
-      <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-2">
+      <section className={`p-4 rounded-xl border transition-all space-y-2 ${branding.barOverlay?.enabled ? 'bg-[#0e1a15] border-[#3f9a5a] shadow-md shadow-[#3f9a5a]/10' : 'bg-[#0b1410] border-[#1a2c24]'}`}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-neutral-300">Progress bar</div>
+            <div className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2"><span className={`w-6 h-6 rounded-lg flex items-center justify-center ${branding.barOverlay?.enabled ? 'bg-[#3f9a5a]/20 text-[#8fd0a4]' : 'bg-neutral-800 text-neutral-400'}`}><BarChart3 className="w-3.5 h-3.5" /></span>Progress bar</div>
             <p className="text-[10px] text-neutral-400 mt-0.5">A thin bar that fills along the clip. It keeps people watching to the end.</p>
           </div>
           <Switch on={Boolean(branding.barOverlay?.enabled)} onToggle={() => onBrandingChange({ ...branding, barOverlay: { color: '#bef264', position: 'bottom', height: 8, ...(branding.barOverlay || {}), enabled: !branding.barOverlay?.enabled } })} />
@@ -653,10 +653,10 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
           </div>
         )}
       </section>
-      <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-2">
+      <section className={`p-4 rounded-xl border transition-all space-y-2 ${branding.keywordCards ? 'bg-[#0e1a15] border-[#3f9a5a] shadow-md shadow-[#3f9a5a]/10' : 'bg-[#0b1410] border-[#1a2c24]'}`}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-neutral-300">Keyword cards</div>
+            <div className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2"><span className={`w-6 h-6 rounded-lg flex items-center justify-center ${branding.keywordCards ? 'bg-[#3f9a5a]/20 text-[#8fd0a4]' : 'bg-neutral-800 text-neutral-400'}`}><Type className="w-3.5 h-3.5" /></span>Keyword cards</div>
             <p className="text-[10px] text-neutral-400 mt-0.5">A big word pops in the middle of the screen on numbers and key words (a few times per clip).</p>
           </div>
           <Switch on={Boolean(branding.keywordCards)} onToggle={() => onBrandingChange({ ...branding, keywordCards: !branding.keywordCards })} label="Keyword cards" />

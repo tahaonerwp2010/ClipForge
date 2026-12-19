@@ -29,6 +29,8 @@ import { StoryRun } from './components/StoryRun';
 import { BlockyStudio } from './components/BlockyStudio';
 import { ExplainerStudio } from './components/ExplainerStudio';
 import { StoryStore } from './services/storyStore';
+import { CreativeStore, CreativeMeta } from './services/creativeStore';
+import { CreativeRun } from './components/CreativeRun';
 import { fileUrl } from './utils/fileUrl';
 import { StudioHeader } from './components/StudioHeader';
 import { PhonePreview } from './components/PhonePreview';
@@ -379,6 +381,34 @@ export default function App() {
       return next;
     })));
   }, []);
+  useEffect(() => {
+    CreativeStore.setProjectHook((id, patch) => setProjects(prev => prev.map(p => {
+      if (p.id !== id) return p;
+      const { result, ...rest } = patch;
+      const next: ProjectItem = { ...p, ...rest, lastEdited: 'Just now' };
+      if (result) {
+        next.clipCount = 1; next.sourceDuration = result.duration || p.sourceDuration;
+        next.creative = { ...(p.creative as any), video: result.video, outDir: result.outDir, result: { video: result.video, outDir: result.outDir, title: result.title, caption: result.caption, duration: result.duration, shots: result.shots } };
+      }
+      return next;
+    })));
+  }, []);
+  // a Blocky / Explainer video becomes a normal project; one project runs at a time, the others wait their turn
+  const launchCreative = (p: ProjectItem) => { if (p.creative) CreativeStore.start(p.id, p.creative as CreativeMeta, p.status === 'Paused' || p.status === 'Failed' ? p.progressPercent : 0); };
+  const startCreative = (kind: 'blocky' | 'explainer', name: string, options: any, musicPath: string | null) => {
+    const id = kind + '_' + Date.now();
+    const busy = isBusy();
+    const proj: ProjectItem = { id, name, sourceVideoName: name, sourceVideoUrl: '', thumbnail: '', diskSize: '', sourceDuration: 0, clipCount: 0, status: busy ? 'Queued' : 'Processing', currentStep: 1, progressPercent: busy ? 0 : 1, createdAt: 'today', lastEdited: 'Just now', framingMode: 'fill-crop', creative: { kind, options, musicPath } } as any;
+    setProjects(prev => [proj, ...prev]);
+    setActiveProjectId(id); setActiveView('creative_run');
+    if (busy) setQueue(q => [...q, id]); else launchCreative(proj);
+  };
+  const resumeCreative = (p: ProjectItem) => {
+    CreativeStore.forget(p.id);
+    if (isBusy(p.id)) { setProjects(prev => prev.map(x => x.id === p.id ? { ...x, status: 'Queued' } : x)); setQueue(q => q.includes(p.id) ? q : [...q, p.id]); showToast('Waiting for the running project'); return; }
+    setProjects(prev => prev.map(x => x.id === p.id ? { ...x, status: 'Processing' } : x));
+    launchCreative(p);
+  };
   const launchStory = (id: string, s: StoryStart) => StoryStore.start(id, { voicePath: s.voicePath, musicPath: s.musicPath, recordings: s.recordings, name: s.name, options: s.options });
   const startStory = (s: StoryStart) => {
     const id = 'story_' + Date.now();
@@ -423,6 +453,7 @@ export default function App() {
       PipelineRunner.cancel();
       await new Promise(r => setTimeout(r, 800));   // let ffmpeg release its files
     }
+    if (p.creative) { if (CreativeStore.isRunning(p.id)) { await CreativeStore.cancel(); } CreativeStore.forget(p.id); await CreativeStore.cleanup(p.id); }
     try { await window.electronAPI?.discardCheckpoint?.({ id: p.id, name: p.name }); } catch { /* ignore */ }
     try {
       await window.electronAPI?.deleteProjectFiles?.({
@@ -460,7 +491,7 @@ export default function App() {
     setProjects(prev => prev.map(p => p.id === id ? { ...p, status: 'Processing', currentStep: 1, progressPercent: 0 } : p));
     setRunKeys(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
   };
-  const isBusy = (exceptId?: string) => projects.some(p => p.id !== exceptId && p.status === 'Processing' && runKeys[p.id] !== undefined);
+  const isBusy = (exceptId?: string) => projects.some(p => p.id !== exceptId && p.status === 'Processing' && (runKeys[p.id] !== undefined || !!p.creative || !!p.story));
 
   // When the running project ends (finished / failed / paused), start the next queued one automatically
   useEffect(() => {
@@ -468,7 +499,8 @@ export default function App() {
     const nextId = queue.find(id => projects.some(p => p.id === id && p.status === 'Queued'));
     if (!nextId) return;
     setQueue(q => q.filter(id => id !== nextId));
-    startRun(nextId);
+    const np = projects.find(p => p.id === nextId);
+    if (np?.creative) { setProjects(prev => prev.map(x => x.id === nextId ? { ...x, status: 'Processing' } : x)); launchCreative(np); } else startRun(nextId);
     showToast('Next queued project started');
   }, [projects, queue, runKeys]);
 
@@ -568,7 +600,7 @@ export default function App() {
                 />
                 <RecentProjects
                   projects={projects}
-                  onOpen={(p) => { setActiveProjectId(p.id); setActiveView(p.story ? 'story_run' : p.status === 'Finished' ? 'clips' : 'progress'); }}
+                  onOpen={(p) => { setActiveProjectId(p.id); setActiveView(p.creative ? 'creative_run' : p.story ? 'story_run' : p.status === 'Finished' ? 'clips' : 'progress'); }}
                   onViewAll={() => setActiveView('my_projects')}
                 />
                 <TipCard />
@@ -578,10 +610,11 @@ export default function App() {
           </main>
         )}
 
-        <BlockyStudio visible={activeView === 'blocky'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
+        <BlockyStudio onCreate={(n, o, m) => startCreative('blocky', n, o, m)} visible={activeView === 'blocky'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
 
-        <ExplainerStudio visible={activeView === 'explainer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
+        <ExplainerStudio onCreate={(n, o) => startCreative('explainer', n, o, null)} visible={activeView === 'explainer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
         {activeView === 'story' && <StoryStudio onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} onStart={startStory} />}
+        {activeView === 'creative_run' && activeProject?.creative && <CreativeRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onResume={() => resumeCreative(activeProject)} />}
         {activeView === 'story_run' && activeProject?.story && <StoryRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onRestart={() => restartStory(activeProject)} />}
 
         {/* VIEW 2: MY PROJECTS */}
@@ -591,11 +624,11 @@ export default function App() {
               projects={projects}
               onOpenClips={(proj) => {
                 setActiveProjectId(proj.id);
-                setActiveView(proj.story ? 'story_run' : 'clips');
+                setActiveView(proj.creative ? 'creative_run' : proj.story ? 'story_run' : 'clips');
               }}
               onOpenProgress={(proj) => {
                 setActiveProjectId(proj.id);
-                setActiveView(proj.story ? 'story_run' : 'progress');
+                setActiveView(proj.creative ? 'creative_run' : proj.story ? 'story_run' : 'progress');
               }}
               onDeleteProject={requestDelete}
               onNewProject={() => setActiveView('home')}

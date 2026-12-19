@@ -6,6 +6,7 @@ const P = require('./paths.cjs');
 const AI = require('./ai.cjs');
 const TTS = require('./tts.cjs');
 const R = require('./render.cjs');
+const RES = require('./resume.cjs');
 const BR = require('./blocky/render.cjs');
 const MIX = require('./mixkit.cjs');
 const MG = require('./musicgen.cjs');
@@ -213,16 +214,19 @@ async function runBlocky(job, emit) {
   const cp = Object.assign({ show: true, size: 100, normal: '#ffffff', key: '#ffd23f', shock: '#ff3b3b', outline: 9, upper: true, pop: true, bottomPct: 24, font: 'Lilita One', perChunk: 2 }, o.caps || {});
   if (!AI.ready(job.gemini) && !job.testPlan) throw new Error('Blocky Story needs the free AI key to write the story. Add a free Gemini key in Settings, then try again.');
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
-  const outDir = path.join(job.clipsBase || path.join(P.userDataDir(), 'out'), 'BlockyStory', `${slug(o.idea.split(/\s+/).slice(0, 5).join(' ') || 'story')}_${stamp}`);
-  fs.mkdirSync(outDir, { recursive: true }); logFile = path.join(outDir, 'log.txt'); try { fs.writeFileSync(logFile, logBuf.join('')); } catch {}
-  const work = path.join(P.workRoot(), 'blocky_' + stamp + '_' + Math.random().toString(36).slice(2, 6)); fs.mkdirSync(work, { recursive: true });
+  let outDir = path.join(job.clipsBase || path.join(P.userDataDir(), 'out'), 'BlockyStory', `${slug(o.idea.split(/\s+/).slice(0, 5).join(' ') || 'story')}_${stamp}`);
+  if (job.resumeId) { const od = path.join(RES.dirFor('creative_', job.resumeId), 'outdir.txt'); try { const prev = fs.readFileSync(od, 'utf8').trim(); if (prev && fs.existsSync(prev)) outDir = prev; } catch {} }
+  fs.mkdirSync(outDir, { recursive: true }); if (job.resumeId) { try { fs.mkdirSync(RES.dirFor('creative_', job.resumeId), { recursive: true }); fs.writeFileSync(path.join(RES.dirFor('creative_', job.resumeId), 'outdir.txt'), outDir); } catch {} } logFile = path.join(outDir, 'log.txt'); try { fs.writeFileSync(logFile, logBuf.join('')); } catch {}
+  let blenderTmp = null, finished = false;
+  const keep = !!job.resumeId;                                    // a project run: keep what is done so the app can continue later
+  const work = keep ? RES.dirFor('creative_', job.resumeId) : path.join(P.workRoot(), 'blocky_' + stamp + '_' + Math.random().toString(36).slice(2, 6)); fs.mkdirSync(work, { recursive: true });
   const t00 = Date.now();
   try {
     // 1) story
     stage('Writing', 4, 'Writing the story');
     const LN = { en: 'English', hi: 'Hindi (Roman letters, Hinglish)', ur: 'Urdu (Roman letters)', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ar: 'Arabic', tr: 'Turkish', id: 'Indonesian' };
     const vlang = (String(o.voice || '').split('-')[0] || o.lang || 'en'); o.langName = LN[vlang] || LN[o.lang] || 'English';
-    let S; { const raw = job.testPlan || await planStory(job.gemini, o, log); S = sanitize(raw, o); }
+    let S; { const raw = job.testPlan || await (keep ? RES.plan(work, () => planStory(job.gemini, o, log)) : planStory(job.gemini, o, log)); S = sanitize(raw, o); }
     log('Blocky Story', `"${S.title}": ${S.shots.length} shots, ${S.order.length} character(s)`, 'success'); checkCancel();
 
     // 2) voices
@@ -234,7 +238,8 @@ async function runBlocky(job, emit) {
       stage('Voice', 10 + 40 * i / S.shots.length, `Recording voice ${i + 1} of ${S.shots.length}`);
       const sh = S.shots[i]; const vo = (sh.speaker && o.charVoices && vmap[sh.speaker]) ? vmap[sh.speaker] : narr;
       const f = path.join(work, `v${i}.mp3`); const lineSp = sh.speaker && o.charVoices && vo !== narr ? +o.speed + 0 : +o.speed;
-      const r = await TTS.speak(sh.text, { voice: vo, speed: lineSp, pitch: sh.speaker && S.cast[sh.speaker] && S.cast[sh.speaker].gender === 'f' ? 0 : 0, file: f, log });
+      const sOpt = { voice: vo, speed: lineSp, pitch: 0, file: f, log };
+      const r = keep ? await RES.speak(TTS, work, i, sh.text, sOpt) : await TTS.speak(sh.text, sOpt);
       engine = r.engine; const info = await R.probe(r.file); const d = info.duration; if (!(d > 0.2)) throw new Error('A voice line came out empty.');
       audio.push({ file: r.file, dur: d, bounds: r.words }); checkCancel();
     }
@@ -302,17 +307,22 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
       stage('Blender', 53, 'Looking for Blender');
       let det = job.blenderPath ? BL.check(job.blenderPath) : null; if (!det || !det.ok) det = BL.detect();
       if (!det.ok) throw new Error(det.tooOld ? `Your Blender (${det.version}) is too old. Install Blender ${det.minVersion} or newer.` : 'Blender is not installed. Open Blocky Story > Render engine and press "Download Blender".');
-      const projDir = path.join(work, 'bl'); fs.mkdirSync(projDir, { recursive: true });
+      const q = ['draft', 'good', 'best'].includes(o.blenderQuality) ? o.blenderQuality : 'good';
+      BRUN.sweep([P.workRoot(), path.join(P.workRoot(), '..')]);
+      const need = Math.ceil((speechEnd + 0.35) * fps) * 0.35e6 + 400e6;
+      const tmp = BRUN.pickTemp(P.workRoot(), need); BRUN.sweep([tmp.dir]);
+      if (!tmp.ok) throw new Error(`Not enough free disk space for the Blender pictures. About ${Math.ceil(need / 1e9 * 10) / 10} GB is needed, the best drive has ${(Math.max(0, tmp.free) / 1e9).toFixed(1)} GB. Free some space and try again.`);
+      const projDir = path.join(keep ? BRUN.existingRoot(job.resumeId, tmp.dir) : tmp.dir, keep ? 'creative_bl_' + String(job.resumeId).replace(/[^\w-]/g, '_') : 'blocky_bl_' + stamp + '_' + Math.random().toString(36).slice(2, 5), 'bl'); fs.mkdirSync(projDir, { recursive: true });
+      blenderTmp = path.dirname(projDir);
       const bplan = { fps, total, speechEnd, cast: Object.fromEntries(S.order.map(id => [id, { gender: S.cast[id].gender, look: S.cast[id].look }])), shots: plan.shots.map((s, i) => Object.assign({}, s, { text: S.shots[i].text })), words: plan.words, crowd: plan.crowd, crowdLooks: plan.crowdLooks, look: plan.look };
       fs.writeFileSync(path.join(projDir, 'plan.json'), JSON.stringify(bplan));
-      const q = ['draft', 'good', 'best'].includes(o.blenderQuality) ? o.blenderQuality : 'good';
       stage('Rendering', 55, 'Blender is building the scene');
       const fr = await BRUN.renderStory({ exe: det.path, projDir, quality: q, total: speechEnd + 0.35, fps, log: m => log('Blender', m, 'info'),
         onProgress: (f, n, tot) => { checkCancel(); stage('Rendering', 56 + 34 * f, `Blender is drawing the pictures (${n} of ${tot})`); } });
       checkCancel();
       stage('Rendering', 91, 'Adding captions and sound');
       const base = require('url').pathToFileURL(fr.dir + path.sep).toString();
-      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: 4, count: fr.count } });
+      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: 4, count: fr.count, ext: fr.ext } });
       await BR.renderToFfmpeg({
         plan: plan2, ffmpegBin: ffmpeg(), inputsExtra: inputs,
         outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
@@ -336,8 +346,8 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     fs.writeFileSync(path.join(outDir, 'caption.txt'), `${S.title}\n\n${S.caption}\n`);
     log('Blocky Story', `Video ready (${((Date.now() - t00) / 1000).toFixed(0)} s)`, 'success');
     const result = { outDir, video: out, thumb: fs.existsSync(thumb) ? thumb : null, duration: total, title: S.title, caption: S.caption, shots: S.shots.length };
-    stage('Done', 100, 'Finished'); emit({ type: 'done', result });
+    finished = true; stage('Done', 100, 'Finished'); emit({ type: 'done', result });
     return result;
-  } finally { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} }
+  } finally { if (!keep || finished) { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} try { if (blenderTmp) fs.rmSync(blenderTmp, { recursive: true, force: true }); } catch {} } }
 }
 module.exports = { runBlocky, PRESETS, SETS, SET_LABEL, sanitize, shotWords };

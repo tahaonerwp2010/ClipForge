@@ -391,21 +391,24 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
         <h2 className="text-[19px] font-semibold text-white tracking-tight leading-tight">Choose a feature to get started</h2>
       </div>
 
-      <div className="grid grid-cols-2 min-[900px]:max-[1249px]:grid-cols-3 min-[1250px]:grid-cols-5 gap-2.5 w-full mt-3">
+      <div className="grid grid-cols-2 min-[900px]:max-[1249px]:grid-cols-3 min-[1250px]:grid-cols-4 min-[1600px]:grid-cols-7 gap-2.5 w-full mt-3">
         {([
           { id: 'long' as const, Icon: Clapperboard, img: 'video', title: 'Clips from a Long Video', text: 'Find the best moments and cut them into short clips.', points: ['Auto moment finding', 'Smart captions', 'Face-tracking reframe'], badge: 'Popular' },
           { id: 'gaming' as const, Icon: Gamepad2, img: 'gaming', title: 'Gaming Clips', text: 'For gameplay with little or no talking.', points: ['Works with any game', 'Title, hook and description', 'Needs a Gemini key'], badge: 'New' },
           { id: 'short' as const, Icon: Scissors, img: 'scissors', title: 'Edit Already Cut Clips', text: 'Add captions and styling to clips you have already made.', points: ['Your edit stays untouched', 'Captions and style only', 'Up to 50 clips'] },
           { id: 'split' as const, Icon: Rows2, img: 'split', title: 'Split Screen', text: 'Facecam on top, game or footage below.', points: ['Finds the facecam', 'Two videos synced', 'Adjustable layout'] },
+          ...(onOpenBlocky ? [{ id: 'blocky' as any, Icon: Blocks, img: '', title: 'Blocky Story', text: 'Type an idea and get a Roblox-style animated short with voice, captions and sound.', points: ['Opens its own studio', 'AI writes the story', 'Studio quality with Blender'], badge: 'New' }] : []),
+          ...(onOpenExplainer ? [{ id: 'explainer' as any, Icon: Clapperboard, img: '', title: 'Motion Explainer', text: 'Turn an idea or script into a designed motion-graphics video.', points: ['Opens its own studio', 'Big type, stats, charts', 'Free voice-over'], badge: 'New' }] : []),
           { id: 'youtube' as const, Icon: LinkIcon, img: 'link', title: 'Paste a Video Link', text: 'YouTube videos and Twitch past broadcasts. For videos you own or have permission to use.', points: ['YouTube & Twitch (finished videos)', 'Imported up to 1080p', 'Works like a long video'] },
         ]).map(c => {
-          const on = activeCard === c.id;
+          const direct = c.id === 'blocky' || c.id === 'explainer';
+          const on = !direct && activeCard === c.id;
           return (
-            <button key={c.id} type="button" onClick={() => setActiveCard(c.id)}
+            <button key={c.id} type="button" onClick={() => (c.id === 'blocky' ? onOpenBlocky?.() : c.id === 'explainer' ? onOpenExplainer?.() : setActiveCard(c.id as any))}
               className={`group relative text-left px-3.5 pt-3.5 pb-12 h-[240px] rounded-xl border transition-colors cursor-pointer flex flex-col overflow-hidden ${on ? 'bg-gradient-to-b from-[#0e2515] to-[#08140d] border-[#6fd44a] shadow-[0_0_0_1px_rgba(111,212,74,0.75),0_0_28px_-2px_rgba(111,212,74,0.55),inset_0_0_22px_-8px_rgba(111,212,74,0.4)]' : 'bg-[#09130d]/90 border-[#1d3326] hover:border-[#3f7a4a]'}`}>
               {c.badge && <span className="absolute top-0 right-3.5 text-[12px] font-semibold px-3 py-[3px] rounded-b-lg bg-[#7ddc4a] text-[#06210a] leading-tight">{c.badge}</span>}
               {c.id === 'split' && <span className="absolute top-2 right-3"><ProTag /></span>}
-              <img src={`./feature-${c.img}.png`} alt="" className="w-[46px] h-[46px] shrink-0 object-contain mt-0.5 mb-3" draggable={false} />
+              {c.img ? <img src={`./feature-${c.img}.png`} alt="" className="w-[46px] h-[46px] shrink-0 object-contain mt-0.5 mb-3" draggable={false} /> : <c.Icon className={`w-[44px] h-[44px] shrink-0 mt-0.5 mb-3 ${c.id === 'blocky' ? 'text-[#7ddc4a]' : 'text-[#fb923c]'}`} strokeWidth={1.6} />}
               <h3 className="text-[15px] font-medium text-white leading-snug tracking-tight">{c.title}</h3>
               <p className="text-[12px] text-neutral-300 mt-1.5 leading-[1.4]">{c.text}</p>
               <ul className="mt-2.5 space-y-[3px]">
@@ -418,24 +421,6 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
           );
         })}
       </div>
-      {onOpenBlocky && (
-        <button type="button" onClick={onOpenBlocky} className="w-full mt-2.5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#1d3228] bg-[#0b1611] hover:border-[#6fd44a] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70">
-          <Blocks className="w-6 h-6 text-[#7ddc4a] shrink-0" strokeWidth={1.8} />
-          <span className="min-w-0"><span className="block text-[14px] font-medium text-white">Blocky Story <span className="ml-1.5 text-[11px] font-semibold px-2 py-[2px] rounded-md bg-[#7ddc4a] text-[#06210a]">New</span></span>
-            <span className="block text-[12px] text-neutral-300">Type an idea and get a Roblox-style animated short with voice, captions and sound.</span></span>
-          <ArrowRight className="w-4 h-4 text-neutral-300 ml-auto shrink-0" />
-        </button>
-      )}
-
-      {onOpenExplainer && (
-        <button type="button" onClick={onOpenExplainer} className="w-full mt-2.5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#1d3228] bg-[#0b1611] hover:border-[#fb923c] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70">
-          <Clapperboard className="w-6 h-6 text-[#fb923c] shrink-0" strokeWidth={1.8} />
-          <span className="min-w-0"><span className="block text-[14px] font-medium text-white">Motion Explainer <span className="ml-1.5 text-[11px] font-semibold px-2 py-[2px] rounded-md bg-[#fb923c] text-[#2a1203]">New</span></span>
-            <span className="block text-[12px] text-neutral-300">Turn an idea or script into a designed motion-graphics video with big type, stats, charts and voice-over.</span></span>
-          <ArrowRight className="w-4 h-4 text-neutral-300 ml-auto shrink-0" />
-        </button>
-      )}
-
       {/* DROP ZONE (long video and gaming only; the other cards have their own picker) */}
       {isLong && <div role="button" tabIndex={0}
         onClick={() => { if (!isLong) setActiveCard('long'); fileInputRef.current?.click(); }}

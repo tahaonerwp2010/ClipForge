@@ -1,5 +1,13 @@
 ## What's new
 
+- **Blocky Story and Motion Explainer are real projects now.** Making a video creates a project in your Projects list with a progress page: steps, percent, time passed and time left. One project runs at a time; the others wait ("Queued") and start by themselves.
+- **Continue after a shutdown.** If the app or computer is closed in the middle, the project shows "Paused". Press "Continue where it stopped": the script, the voice lines and the already drawn Blender pictures are reused instead of starting again. Deleting a project also removes its saved work.
+- **Home page:** Blocky Story and Motion Explainer are cards like the other options, and they open their studio directly.
+- **Same look everywhere:** both studios use the forest background and numbered step cards like the normal studio. Option cards have an icon and glow green when on (Branding, End screen, Voice-over, Blocky, Explainer).
+- **Blender mode no longer fills your disk.** Pictures are saved as small JPEGs (about 10 times smaller), stored on the drive with the most free space (for example D: instead of a full C:), checked before the render starts, and deleted when it finishes. Leftovers of old crashed runs are cleaned up. A clear message appears if the disk is really full.
+
+- **Match a reference look** (Video grade tab). Choose any video or picture whose colours you like; the app measures its colours (not a guess) and every clip is coloured towards it, with a strength slider. Free, runs on your computer.
+
 - **New Voice-over option for clips** (Clip editor > Voice-over, and in the video settings). Switch it on, type or paste a text, pick a voice from the searchable list, and choose: *Play over the clip* (the clip keeps running, darker and muted, until the voice-over ends) or *Pause the clip* (the first picture is held, darker, then the clip plays). The voice-over has its own captions with the same style picker (no behind-the-person styles) and its own on/off switch.
 
 - **Blocky Story: new "Studio quality (Blender)" render engine.** Real Roblox-style pictures drawn by Blender (free): soft shadows, detailed faces with mouth movement while talking, 35+ body animations (walk, run, jump, dance, fight, wave, sneak, fall, sit, swim, climb and more), hats, glasses, beards, capes, 20 new places (bedroom, kitchen, office, park, beach, castle, space, graveyard...), story props and effects (rain, fire, blasts, beams, lightning, hearts, confetti, emotes). The app checks if Blender is installed; if not, a button opens the official download page and "I installed it, check again" finds it. Slow (about 1 hour per 90 seconds on a normal laptop); the built-in fast engine is still there.

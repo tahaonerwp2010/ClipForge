@@ -29,6 +29,8 @@ export const VideoGradeTab: React.FC<VideoGradeTabProps> = ({
   framing,
   onFramingChange
 }) => {
+  const [refBusy, setRefBusy] = React.useState(false);
+  const [refErr, setRefErr] = React.useState('');
   const isFillCropActive = framing?.mode === 'fill-crop';
   const isAutoReframingOn = Boolean(framing?.autoReframing);
 
@@ -278,6 +280,23 @@ export const VideoGradeTab: React.FC<VideoGradeTabProps> = ({
                   className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bef264]/70 ${((grading as any).look || 'none') === v ? 'bg-[#bef264] text-black border-[#bef264]' : 'bg-[#0f1c16] text-neutral-200 border-[#1d3228] hover:border-[#3f9a5a]'}`}>{t}</button>
               ))}
             </div>
+          </div>
+
+          {/* Match a reference look */}
+          <div className="p-3 rounded-xl bg-[#0b1410] border border-[#1a2c24]">
+            <div className="text-xs font-bold text-white">Match a reference look</div>
+            <p className="text-[10px] text-neutral-400 mt-0.5 mb-2">Pick a video or picture whose colours you love. Every clip is coloured to look like it (measured, not guessed). Free, runs locally.</p>
+            {(grading as any).refLook ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-[11px]"><span className="text-[#8fd0a4] font-bold truncate">{(grading as any).refLook.name}</span>
+                  <button type="button" className="ml-auto text-rose-400 hover:underline cursor-pointer font-bold" onClick={() => onGradingChange({ ...grading, refLook: undefined } as any)}>Remove</button></div>
+                <label className="flex items-center gap-2 text-[11px] text-neutral-400">Strength <input type="range" min={10} max={100} step={5} value={(grading as any).refLook.strength ?? 60} onChange={e => onGradingChange({ ...grading, refLook: { ...(grading as any).refLook, strength: +e.target.value } } as any)} className="flex-1 accent-[#bef264]" /><span className="font-mono text-neutral-300 w-9 text-right">{(grading as any).refLook.strength ?? 60}%</span></label>
+              </div>
+            ) : (
+              <button type="button" disabled={refBusy} onClick={async () => { setRefBusy(true); setRefErr(''); try { const r = await (window as any).electronAPI?.lookReference?.(); if (r?.ok) onGradingChange({ ...grading, refLook: { name: r.name, q: r.q, strength: 60 } } as any); else if (r && !r.ok) setRefErr(r.error || 'Could not read it.'); } finally { setRefBusy(false); } }}
+                className="px-3 min-h-[32px] rounded-lg text-[11px] font-bold border border-[#3f9a5a] bg-[#12201a] text-[#8fd0a4] cursor-pointer">{refBusy ? 'Measuring…' : 'Choose reference video or picture'}</button>
+            )}
+            {refErr && <p className="text-[10px] text-rose-400 mt-1">{refErr}</p>}
           </div>
 
           {/* Voice clean-up */}

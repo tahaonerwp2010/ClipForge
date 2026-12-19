@@ -42,10 +42,10 @@ export const OutroSection: React.FC<{ branding: BrandingConfig; onBrandingChange
   const half = Math.min(42, px, 100 - px), unit = 7.22 * (o.size ?? 100) / 100;      // 1080-wide video: font = 78 px = 7.22% of the width (same maths as the renderer)
   const outPx = overlay ? Math.max(0, (o.outline ?? 6)) / 1080 * 100 : 0;
   return (
-    <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-3">
+    <section className={`p-4 rounded-xl border transition-all space-y-3 ${on ? 'bg-[#0e1a15] border-[#3f9a5a] shadow-md shadow-[#3f9a5a]/10' : 'bg-[#0b1410] border-[#1a2c24]'}`}>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"><Clapperboard className="w-3.5 h-3.5" /> End screen</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2"><span className={`w-6 h-6 rounded-lg flex items-center justify-center ${on ? 'bg-[#3f9a5a]/20 text-[#8fd0a4]' : 'bg-neutral-800 text-neutral-400'}`}><Clapperboard className="w-3.5 h-3.5" /></span> End screen</div>
           <p className="text-[10px] text-neutral-400 mt-0.5">At the end of every clip a transition leads to a screen with your message (call to action, channel name, logo…).</p>
         </div>
         <Switch on={Boolean(on)} onToggle={() => set({ enabled: !on })} />

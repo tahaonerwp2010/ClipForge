@@ -6,6 +6,7 @@ const P = require('./paths.cjs');
 const AI = require('./ai.cjs');
 const TTS = require('./tts.cjs');
 const R = require('./render.cjs');
+const RES = require('./resume.cjs');
 const FONTS = require('./fonts.cjs');
 const BR = require('./blocky/render.cjs');
 const BOARD = require('./blocky/board.cjs');
@@ -189,19 +190,21 @@ async function runExplainer(job, emit) {
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
   const outDir = path.join(job.clipsBase || path.join(P.userDataDir(), 'out'), 'MotionExplainer', `${slug((o.idea || o.script).split(/\s+/).slice(0, 5).join(' '))}_${stamp}`);
   fs.mkdirSync(outDir, { recursive: true }); logFile = path.join(outDir, 'log.txt'); try { fs.writeFileSync(logFile, logBuf.join('')); } catch {}
-  const work = path.join(P.workRoot(), 'expl_' + stamp + '_' + Math.random().toString(36).slice(2, 6)); fs.mkdirSync(work, { recursive: true });
+  const keep = !!job.resumeId;
+  const work = keep ? RES.dirFor('creative_', job.resumeId) : path.join(P.workRoot(), 'expl_' + stamp + '_' + Math.random().toString(36).slice(2, 6)); fs.mkdirSync(work, { recursive: true });
+  let finished = false;
   const t00 = Date.now();
   try {
     stage('Writing', 4, 'Writing the scenes');
     const LN = { en: 'English', hi: 'Hindi (Roman letters)', ur: 'Urdu (Roman letters)', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ar: 'Arabic', tr: 'Turkish', id: 'Indonesian' };
     const narr = o.voice || TTS.voiceFor(o.lang || 'en', 'm', 0); o.langName = LN[narr.split('-')[0]] || LN[o.lang] || 'English';
-    const S = clean(job.testPlan || await plan(job.gemini, o), o);
+    const S = clean(job.testPlan || await (keep ? RES.plan(work, () => plan(job.gemini, o)) : plan(job.gemini, o)), o);
     log('Motion Explainer', `"${S.title}": ${S.scenes.length} scenes`, 'success'); checkCancel();
 
     const audio = []; let engine = 'edge';
     for (let i = 0; i < S.scenes.length; i++) {
       stage('Voice', 10 + 40 * i / S.scenes.length, `Recording voice ${i + 1} of ${S.scenes.length}`);
-      const f = path.join(work, `v${i}.mp3`); const r = await TTS.speak(S.scenes[i].text, { voice: narr, speed: +o.speed, pitch: 0, file: f, log }); engine = r.engine;
+      const f = path.join(work, `v${i}.mp3`); const sOpt = { voice: narr, speed: +o.speed, pitch: 0, file: f, log }; const r = keep ? await RES.speak(TTS, work, i, S.scenes[i].text, sOpt) : await TTS.speak(S.scenes[i].text, sOpt); engine = r.engine;
       const info = await R.probe(r.file); if (!(info.duration > 0.2)) throw new Error('A voice line came out empty.'); audio.push({ file: r.file, dur: info.duration, bounds: r.words }); checkCancel();
     }
     if (engine === 'sapi') log('Voice', 'Using the offline Windows voice. Word timing is estimated.', 'warn');
@@ -253,7 +256,7 @@ async function runExplainer(job, emit) {
     fs.writeFileSync(path.join(outDir, 'caption.txt'), `${S.title}\n\n${S.caption}\n`);
     log('Motion Explainer', `Video ready (${((Date.now() - t00) / 1000).toFixed(0)} s)`, 'success');
     const result = { outDir, video: out, thumb: fs.existsSync(thumb) ? thumb : null, duration: total, title: S.title, caption: S.caption, shots: S.scenes.length };
-    stage('Done', 100, 'Finished'); emit({ type: 'done', result }); return result;
-  } finally { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} }
+    finished = true; stage('Done', 100, 'Finished'); emit({ type: 'done', result }); return result;
+  } finally { if (!keep || finished) { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} } }
 }
 module.exports = { runExplainer, clean, PALETTES };

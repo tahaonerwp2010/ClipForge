@@ -48,6 +48,7 @@ export interface VideoGradingConfig {
   vignette: boolean;
   speedBoost: number; // 1.0 or 1.05
   cleanAudio?: boolean; // voice clean-up: noise reduction + even loudness
+  refLook?: { name: string; q: { r: number[]; g: number[]; b: number[] }; strength?: number }; // colours measured from a reference video / picture
   look?: 'none' | 'cinematic' | 'glow' | 'film' | 'vhs' | 'neon'; // one-click finishing look (colour, glow, grain, edges)
   fx?: AutoFxConfig;
   broll?: BRollConfig;
@@ -293,6 +294,7 @@ export interface ProjectItem {
   elapsedSeconds?: number;
   settings?: any;          // the settings this project was started with (kept on disk, so a restart or power cut continues with them)
   story?: StoryMeta;       // set for "Script to Short" projects
+  creative?: { kind: 'blocky' | 'explainer'; options: Record<string, any>; musicPath?: string | null; video?: string; outDir?: string; result?: any };  // Blocky Story / Motion Explainer projects
 }
 
 export interface SpeechModelItem {

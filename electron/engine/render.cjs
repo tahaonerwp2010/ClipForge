@@ -261,6 +261,7 @@ function filterGraph({ W, H, framing, grading, hasAss, track, emojiGroups = [], 
     graph += `;[${watermark.idx}:v]format=rgba,scale=${w}:-2,colorchannelmixer=aa=${op}[wm];[${last}][wm]overlay=x='max(0,min(W-w,${px}-w/2))':y='max(0,min(H-h,${py}-h/2))'[ow]`;
     last = 'ow';
   }
+  if (grading && grading._curves) { graph += `;[${last}]${grading._curves},format=yuv420p[lkm]`; last = 'lkm'; }          // match a reference look
   { const lk = grading && grading.look;                                   // one-click finishing look (static, applies to the whole clip)
     const blm = (sig, op) => { graph += `;[${last}]split[lk1][lk2];[lk2]gblur=sigma=${sig},eq=brightness=-0.1:saturation=1.25[lk3];[lk1][lk3]blend=all_mode=screen:all_opacity=${op},format=yuv420p[lkg]`; last = 'lkg'; };
     const lf = (f) => { graph += `;[${last}]${f}[lkf]`; last = 'lkf'; };
@@ -291,6 +292,7 @@ function filterGraph({ W, H, framing, grading, hasAss, track, emojiGroups = [], 
 async function renderClip({ quality = 1080, input, start, end, out, assText, ratio, framing, grading, workDir, hasAudio = true, track, emojis = [], emojiBox, onProgress, srcAspect, fontFamilies = [], watermark, music, split, fx, fps = 30, behind = null, assBehind = '', broll = [], hw = 'cpu', capSfx = [], outro = null }) {
   const [W, H] = dimsFor(ratio, quality);
   fs.mkdirSync(workDir, { recursive: true });
+  if (grading && grading.refLook && grading.refLook.q) { try { const cv = await require('./lookmatch.cjs').curvesFor({ input, start, end, ref: grading.refLook }); if (cv) grading = { ...grading, _curves: cv }; } catch {} }
   if (assText) fs.writeFileSync(path.join(workDir, 'captions.ass'), assText, 'utf8');
   if (assBehind) fs.writeFileSync(path.join(workDir, 'captions_behind.ass'), assBehind, 'utf8');
   if (split) behind = null;

@@ -29,10 +29,10 @@ export const VoiceoverSection: React.FC<{ branding: BrandingConfig; onBrandingCh
   const capsOn = o.captionsOn !== false;
   const caps: CaptionConfig = { ...CAP0, ...(o.captions || {}) };
   return (
-    <section className="p-4 rounded-xl bg-[#0b1410] border border-[#172820] space-y-3">
+    <section className={`p-4 rounded-xl border transition-all space-y-3 ${on ? 'bg-[#0e1a15] border-[#3f9a5a] shadow-md shadow-[#3f9a5a]/10' : 'bg-[#0b1410] border-[#1a2c24]'}`}>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Voice-over</div>
+          <div className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2"><span className={`w-6 h-6 rounded-lg flex items-center justify-center ${on ? 'bg-[#3f9a5a]/20 text-[#8fd0a4]' : 'bg-neutral-800 text-neutral-400'}`}><Mic className="w-3.5 h-3.5" /></span> Voice-over</div>
           <p className="text-[10px] text-neutral-400 mt-0.5">Type or paste a text and an AI voice reads it at the start of every clip, with its own captions.</p>
         </div>
         <Switch on={on} onToggle={() => set({ enabled: !on })} />

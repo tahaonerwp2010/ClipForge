@@ -3,7 +3,7 @@
 (function () {
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = x => 1 - Math.pow(1 - x, 3);
   let plan, bg, capEl, endEl, handleEl, chunks = [], curChunk = -1, curFrame = -1;
-  const url = (n) => plan.frames.base + String(n).padStart(plan.frames.pad || 4, '0') + '.png';
+  const url = (n) => plan.frames.base + String(n).padStart(plan.frames.pad || 4, '0') + '.' + (plan.frames.ext || 'png');
   window.init = async function (p) {
     plan = p; bg = document.getElementById('bg');
     if (p.caps && p.caps.fontUrl) { try { const f = new FontFace('RBFont', `url(${p.caps.fontUrl})`); await f.load(); document.fonts.add(f); } catch (e) { /* fallback font */ } }

@@ -91,6 +91,7 @@ else:
         w, h, smp = {"draft": (540, 960, 4), "good": (720, 1280, 14), "best": (1080, 1920, 32)}.get(QUAL, (720, 1280, 14))
         r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
         set_samples(smp); out = PROJ / "frames_final"; out.mkdir(exist_ok=True)
+        r.image_settings.file_format = "JPEG"; r.image_settings.quality = 93; r.image_settings.color_mode = "RGB"
     if start is None and end is None:
         for f in out.glob("*.png"):
             f.unlink()

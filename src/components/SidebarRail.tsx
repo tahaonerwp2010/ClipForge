@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Crown, ArrowRight, Home, Folder, Settings, RotateCw, ArrowUpCircle, Gem, Database } from 'lucide-react';
 import { UpdateChecker, APP_VERSION } from './UpdateChecker';
 
-export type ActiveNavView = 'home' | 'my_projects' | 'settings' | 'studio' | 'progress' | 'clips' | 'story' | 'story_run' | 'blocky' | 'explainer';
+export type ActiveNavView = 'home' | 'my_projects' | 'settings' | 'studio' | 'progress' | 'clips' | 'story' | 'story_run' | 'creative_run' | 'blocky' | 'explainer';
 
 interface SidebarProps {
   activeView: ActiveNavView;
@@ -23,7 +23,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onSelectView, proj
   useEffect(() => { setLogoOk(true); }, []);
   const items: { id: 'home' | 'my_projects' | 'settings'; label: string; Icon: React.ElementType; active: boolean; count?: number }[] = [
     { id: 'home', label: 'Home', Icon: Home, active: activeView === 'home' || activeView === 'story' || activeView === 'blocky' || activeView === 'explainer' || activeView === 'studio' },
-    { id: 'my_projects', label: 'Projects', Icon: Folder, active: activeView === 'my_projects' || activeView === 'progress' || activeView === 'clips' || activeView === 'story_run', count: projectsCount },
+    { id: 'my_projects', label: 'Projects', Icon: Folder, active: activeView === 'my_projects' || activeView === 'progress' || activeView === 'clips' || activeView === 'story_run' || activeView === 'creative_run', count: projectsCount },
     { id: 'settings', label: 'Settings', Icon: Settings, active: activeView === 'settings' },
   ];
   return (
