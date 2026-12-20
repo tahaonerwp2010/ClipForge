@@ -1,5 +1,8 @@
 ## What's new
 
+- **Blur background fixed.** The blurred backdrop of Fit and Custom is now made small, blurred and enlarged smoothly, so it looks the same for every kind of video (screen recordings, phone clips, 10-bit) and no odd colours or missing blur can appear. It is also faster.
+- **Fonts shown in their own style** in the Blocky Story caption font list.
+- **New icons** for Blocky Story and Motion Explainer on the Home page and in their studios.
 - **Blocky Story and Motion Explainer are real projects now.** Making a video creates a project in your Projects list with a progress page: steps, percent, time passed and time left. One project runs at a time; the others wait ("Queued") and start by themselves.
 - **Continue after a shutdown.** If the app or computer is closed in the middle, the project shows "Paused". Press "Continue where it stopped": the script, the voice lines and the already drawn Blender pictures are reused instead of starting again. Deleting a project also removes its saved work.
 - **Home page:** Blocky Story and Motion Explainer are cards like the other options, and they open their studio directly.

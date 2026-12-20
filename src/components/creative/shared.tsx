@@ -1,7 +1,8 @@
 // Pieces shared by the Blocky Story and Motion Explainer studios, styled like the normal studio (forest background, step tabs, option cards with icon + glow).
 import React from 'react';
 import { Switch } from '../common/Switch';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { FontService } from '../../services/fontService';
 
 export const FOREST_BG: React.CSSProperties = { backgroundColor: '#030806', backgroundImage: 'linear-gradient(rgba(3,8,6,0.50), rgba(3,8,6,0.64)), url(./main-bg.jpg)', backgroundSize: 'cover', backgroundPosition: 'center bottom', backgroundAttachment: 'local' };
 export const card = 'rounded-2xl border border-[#1d3228] bg-[#0b1611] p-4';
@@ -45,3 +46,33 @@ export function StepTabs<T extends string>({ tabs, value, onChange }: { tabs: [T
     </div>
   );
 }
+
+// Font list where every name is written in its own font (like the font picker of the normal studio)
+export const FontSelect: React.FC<{ id?: string; value: string; fonts: string[]; onChange: (f: string) => void }> = ({ id, value, fonts, onChange }) => {
+  const [open, setOpen] = React.useState(false);
+  const [, force] = React.useState(0);
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { FontService.init(); return FontService.subscribe(() => force(n => n + 1)); }, []);
+  React.useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+  const list = fonts.length ? fonts : ['Lilita One'];
+  return (
+    <div ref={box} className="relative">
+      <button id={id} type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)} className={`${field} flex items-center justify-between cursor-pointer text-left`} style={{ fontFamily: `"${value}", sans-serif`, fontSize: 15 }}>
+        <span className="truncate">{value}</span><ChevronDown className="w-4 h-4 text-neutral-400 shrink-0" />
+      </button>
+      {open && (
+        <ul role="listbox" className="absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-xl border border-[#263c32] bg-[#0b1611] shadow-xl py-1">
+          {list.map(f => (
+            <li key={f} role="option" aria-selected={f === value}>
+              <button type="button" onClick={() => { onChange(f); setOpen(false); }} className={`w-full text-left px-3 py-2 text-[17px] cursor-pointer hover:bg-[#14231c] ${f === value ? 'text-[#bef264] bg-[#102019]' : 'text-neutral-100'}`} style={{ fontFamily: `"${f}", sans-serif` }}>{f}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};

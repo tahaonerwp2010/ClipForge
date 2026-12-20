@@ -44,7 +44,7 @@ export const ExplainerStudio: React.FC<{ visible: boolean; onBack: () => void; o
       <div className="max-w-[920px] mx-auto px-4 md:px-6 pt-14 pb-10">
         <div className="flex items-center gap-3 mb-4">
           <button type="button" onClick={onBack} aria-label="Back" className={`p-2 rounded-lg hover:bg-[#13241b] text-neutral-300 cursor-pointer ${ring}`}><ArrowLeft className="w-5 h-5" /></button>
-          <div><h1 className="text-lg font-extrabold text-white flex items-center gap-2"><Clapperboard className="w-5 h-5 text-[#bef264]" />Motion Explainer</h1>
+          <div><h1 className="text-lg font-extrabold text-white flex items-center gap-2"><img src="./feature-explainer.png" alt="" className="w-7 h-7 object-contain" draggable={false} />Motion Explainer</h1>
             <p className="text-[11px] text-neutral-400">Turn an idea or script into a designed motion-graphics video: big type, stats, charts, doodles, free voice-over.</p></div>
         </div>
 

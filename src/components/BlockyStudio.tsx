@@ -1,7 +1,7 @@
 // "Blocky Story": type an idea -> a Roblox-style animated short (blocky 3D characters, free voices, captions, sound).
 // The screen stays mounted while hidden so a running job keeps showing its progress when you come back.
 import React, { useEffect, useRef, useState } from 'react';
-import { card, ring, btn, lab, field, Seg, Toggle, Slider, Color, StepTabs, FOREST_BG } from './creative/shared';
+import { card, ring, btn, lab, field, Seg, Toggle, Slider, Color, StepTabs, FOREST_BG, FontSelect } from './creative/shared';
 import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film, UserPlus, Ban, Users, Captions, CaseUpper, ScanFace, ListChecks, Flag } from 'lucide-react';
 import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
@@ -94,7 +94,7 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
       <div className="max-w-[920px] mx-auto px-4 md:px-6 pt-14 pb-10">
         <div className="flex items-center gap-3 mb-4">
           <button type="button" onClick={onBack} aria-label="Back" className={`p-2 rounded-lg hover:bg-[#13241b] text-neutral-300 cursor-pointer ${ring}`}><ArrowLeft className="w-5 h-5" /></button>
-          <div><h1 className="text-lg font-extrabold text-white flex items-center gap-2"><Blocks className="w-5 h-5 text-[#bef264]" />Blocky Story</h1>
+          <div><h1 className="text-lg font-extrabold text-white flex items-center gap-2"><img src="./feature-blocky.png" alt="" className="w-7 h-7 object-contain" draggable={false} />Blocky Story</h1>
             <p className="text-[11px] text-neutral-400">Type an idea. Get a Roblox-style animated short with voice, captions and sound.</p></div>
         </div>
 
@@ -143,7 +143,7 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
           {tab === 'captions' && <>
             <Toggle Icon={Captions} on={o.caps.show} onChange={v => setCap('show', v)} text="Show captions" />
             <div><label className={lab} htmlFor="bk-font">Font</label>
-              <select id="bk-font" className={field} value={o.caps.font} onChange={e => setCap('font', e.target.value)}>{(info?.fonts?.length ? info.fonts : ['Lilita One']).map((f: string) => <option key={f} value={f}>{f}</option>)}</select></div>
+              <FontSelect id="bk-font" value={o.caps.font} fonts={info?.fonts || []} onChange={f => setCap('font', f)} /></div>
             <Slider text="Size" value={o.caps.size} min={60} max={150} step={5} onChange={v => setCap('size', v)} fmt={v => v + '%'} />
             <Slider text="Outline thickness" value={o.caps.outline} min={0} max={16} onChange={v => setCap('outline', v)} />
             <Slider text="Words per caption" value={o.caps.perChunk} min={1} max={4} onChange={v => setCap('perChunk', v)} />

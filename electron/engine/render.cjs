@@ -186,8 +186,13 @@ function filterGraph({ W, H, framing, grading, hasAss, track, emojiGroups = [], 
     const ev4 = n => Math.max(2, Math.round(n / 2) * 2), w4 = ev4(W / 4), h4 = ev4(H / 4), r4 = blurRadius(f.blurIntensity, w4);
     const bgFx4 = black ? 'drawbox=t=fill:c=black' : `${r4 ? `boxblur=${r4}:2,` : ''}eq=brightness=${-(f.backdropDarken ?? 0.3) * 0.5}`;
     const bgSc = gpuF ? `scale_cuda=${w4}:${h4}:force_original_aspect_ratio=increase:format=nv12,hwdownload,format=nv12` : `scale=${w4}:${h4}:force_original_aspect_ratio=increase`;
-    const bgChain = cheap ? `[a]${bgSc},crop=${w4}:${h4},${bgFx4},scale=${W}:${H}:flags=bilinear[bg]` : `[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${bgFx}[bg]`;
-    const fgChain = `[b]${fgSc}${useMask ? `,format=yuva420p[fg0];[${maskIdx}:v]format=gray[m];[fg0][m]alphamerge[fg]` : '[fg]'}`;
+    // The backdrop is made small (a sixth of the size), blurred there and enlarged smoothly: the same result for every video type
+    // (screen recordings, 4:4:4, 10-bit, phone clips), no huge blur radius, and it is also much faster than blurring the full picture.
+    const w6 = ev4(W / 6), h6 = ev4(H / 6), r6 = blurRadius(f.blurIntensity, w6);
+    const bgFx6 = black ? 'drawbox=t=fill:c=black' : `${r6 ? `boxblur=${r6}:2,` : ''}eq=brightness=${-(f.backdropDarken ?? 0.3) * 0.5}`;
+    const bgChain = gpuF ? `[a]${bgSc},crop=${w4}:${h4},${bgFx4},scale=${W}:${H}:flags=bilinear[bg]`
+      : `[a]scale=${w6}:${h6}:force_original_aspect_ratio=increase:flags=area,crop=${w6}:${h6},format=yuv420p,setsar=1,${bgFx6},scale=${W}:${H}:flags=bicubic,format=yuv420p[bg]`;
+    const fgChain = `[b]${fgSc},setsar=1${useMask ? `,format=yuva420p[fg0];[${maskIdx}:v]format=gray[m];[fg0][m]alphamerge[fg]` : '[fg]'}`;
     base = `[0:v]split[a][b];${bgChain};` +
            `${fgChain};[bg][fg]overlay=x='${xo}':y='(H-h)/2+${offY}'${tracked ? ':eval=frame' : ''}[v0]`;
   }
