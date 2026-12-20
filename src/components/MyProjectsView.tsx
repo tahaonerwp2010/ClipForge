@@ -101,7 +101,7 @@ export const MyProjectsView: React.FC<MyProjectsViewProps> = ({
                     title={isFinished ? '' : 'Clips open when processing is finished'}
                     className={`px-4 py-1.5 rounded-full font-semibold text-xs transition-all ${isFinished ? 'bg-gradient-to-b from-[#a6f04a] to-[#78d62f] hover:brightness-110 text-black active:scale-95 cursor-pointer' : 'bg-[#1a2a22] text-neutral-500 cursor-not-allowed opacity-60'}`}
                   >
-                    {project.story ? 'Result' : 'Clips'}
+                    {project.story || project.creative ? 'Result' : 'Clips'}
                   </button>
 
                   {/* 2. PROGRESS (Dark Button) */}

@@ -1,5 +1,7 @@
 ## What's new
 
+- **Blocky Story / Motion Explainer progress page** now looks like the normal pipeline page: big percent and estimated time on top, every step with its own bar, percent and time, Pause / Continue buttons.
+- **Pause and Delete work at once** for these projects (the engine stops in the background; a project that starts right after waits until it is really stopped).
 - **Blur background fixed.** The blurred backdrop of Fit and Custom is now made small, blurred and enlarged smoothly, so it looks the same for every kind of video (screen recordings, phone clips, 10-bit) and no odd colours or missing blur can appear. It is also faster.
 - **Fonts shown in their own style** in the Blocky Story caption font list.
 - **New icons** for Blocky Story and Motion Explainer on the Home page and in their studios.

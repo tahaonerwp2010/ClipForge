@@ -8,10 +8,19 @@ export type CreativeKind = 'blocky' | 'explainer';
 export interface CreativeMeta { kind: CreativeKind; options: Record<string, any>; musicPath?: string | null; video?: string; outDir?: string; result?: any; }
 export interface CreativeRunState {
   projectId: string; kind: CreativeKind; phase: 'running' | 'done' | 'error' | 'paused'; stage: string; msg: string; pct: number; pct0: number; step: number;
-  board: any | null; result: any | null; error: string; startedAt: number; estSec: number; logs: string[];
+  options: any; board: any | null; stepAt: Record<number, number>; stepDur: Record<number, number>; result: any | null; error: string; startedAt: number; estSec: number; logs: string[];
 }
-export const CREATIVE_STEPS = ['Writing the script', 'Recording the voices', 'Planning the scenes', 'Preparing the pictures', 'Making the video', 'Finishing'];
-const STAGE_STEP: Record<string, number> = { Writing: 0, Voice: 1, Planning: 2, Blender: 3, Storyboard: 3, Rendering: 4, Done: 5 };
+export interface CStep { name: string; lo: number; hi: number }
+// The steps of a video and which part of the 0-100% each one covers (the engine's percent is mapped onto them)
+export function creativeSteps(kind: CreativeKind, o: any): CStep[] {
+  if (kind === 'blocky' && o?.engine === 'blender') return [
+    { name: 'Writing the script', lo: 0, hi: 10 }, { name: 'Recording the voices', lo: 10, hi: 50 }, { name: 'Planning the scenes', lo: 50, hi: 53 },
+    { name: 'Drawing the pictures (Blender)', lo: 53, hi: 91 }, { name: 'Making the video', lo: 91, hi: 99 }, { name: 'Finishing', lo: 99, hi: 100 }];
+  return [
+    { name: 'Writing the script', lo: 0, hi: 10 }, { name: 'Recording the voices', lo: 10, hi: 50 }, { name: 'Planning the scenes', lo: 50, hi: 55 },
+    { name: 'Making the video', lo: 55, hi: 99 }, { name: 'Finishing', lo: 99, hi: 100 }];
+}
+export const stepIndex = (steps: CStep[], pct: number) => { let k = 0; steps.forEach((s, i) => { if (pct >= s.lo) k = i; }); return k; };
 
 // First guess (seconds) before real progress gives a better one
 export function firstEstimate(kind: CreativeKind, o: any): number {
@@ -33,7 +42,7 @@ const upd = (id: string, patch: Partial<CreativeRunState>) => { const r = runs.g
 // seconds still to go: first guess at the start, then measured from the speed of this session
 export function etaSeconds(r: CreativeRunState): number | null {
   if (r.phase !== 'running') return null;
-  const gained = r.pct - r.pct0, el = (Date.now() - r.startedAt) / 1000;
+  const gained = r.pct - r.pct0, el = (Date.now() - Math.floor(r.startedAt)) / 1000;
   if (gained >= 4 && el > 20) return Math.max(5, Math.round(el / gained * (100 - r.pct)));
   return Math.max(5, Math.round(r.estSec * (100 - r.pct) / 100));
 }
@@ -51,9 +60,12 @@ export const CreativeStore = {
       if (ev.type === 'storyboard') { upd(activeId, { board: ev }); return; }
       if (ev.type === 'log') { upd(activeId, { logs: [...r.logs.slice(-80), String(ev.msg || '')] }); return; }
       if (ev.type !== 'progress') return;
-      const step = Math.max(r.step, STAGE_STEP[ev.stage] ?? r.step), pct = Math.max(r.pct, Math.round(ev.pct));
-      upd(activeId, { stage: ev.stage, msg: ev.msg, pct, pct0: r.pct0 < 0 ? pct : r.pct0, step });
-      hook(activeId, { status: 'Processing', progressPercent: pct, stepsDone: step, stepsTotal: CREATIVE_STEPS.length });
+      const pct = Math.max(r.pct, Math.round(ev.pct)), steps = creativeSteps(r.kind, r.options), step = Math.max(r.step, stepIndex(steps, pct));
+      const now = Date.now(), stepAt = { ...r.stepAt }, stepDur = { ...r.stepDur };
+      if (stepAt[step] == null) stepAt[step] = now;
+      for (let k = r.step; k < step; k++) if (stepDur[k] == null) stepDur[k] = Math.round((now - (stepAt[k] ?? r.startedAt)) / 1000);
+      upd(activeId, { stage: ev.stage, msg: ev.msg, pct, pct0: r.pct0 < 0 ? pct : r.pct0, step, stepAt, stepDur });
+      hook(activeId, { status: 'Processing', progressPercent: pct, stepsDone: step, stepsTotal: steps.length });
     };
     api().onBlockyEvent?.(on); api().onExplainerEvent?.(on);
   },
@@ -61,21 +73,33 @@ export const CreativeStore = {
   async start(projectId: string, c: CreativeMeta, fromPct = 0) {
     this.listen();
     activeId = projectId;
-    runs.set(projectId, { projectId, kind: c.kind, phase: 'running', stage: 'Writing', msg: fromPct ? 'Continuing where it stopped' : 'Starting', pct: Math.max(1, fromPct), pct0: -1, step: 0, board: null, result: null, error: '', startedAt: Date.now(), estSec: firstEstimate(c.kind, c.options), logs: [] });
+    const mine = Date.now() + Math.random();
+    runs.set(projectId, { projectId, kind: c.kind, phase: 'running', stage: 'Writing', msg: fromPct ? 'Continuing where it stopped' : 'Starting', pct: Math.max(1, fromPct), pct0: -1, step: 0, options: c.options, board: null, stepAt: { 0: Date.now() }, stepDur: {}, result: null, error: '', startedAt: mine, estSec: firstEstimate(c.kind, c.options), logs: [] });
     emit();
-    hook(projectId, { status: 'Processing', progressPercent: Math.max(1, fromPct), stepsDone: 0, stepsTotal: CREATIVE_STEPS.length });
+    const nSteps = creativeSteps(c.kind, c.options).length;
+    hook(projectId, { status: 'Processing', progressPercent: Math.max(1, fromPct), stepsDone: 0, stepsTotal: nSteps });
     const job: any = { options: c.options, gemini: AiService.forJob(), elevenKey: getElevenKey(), resumeId: projectId };
     if (c.kind === 'blocky') job.musicPath = c.musicPath || null;
     let r: any;
-    try { r = await (c.kind === 'blocky' ? api().blockyStart(job) : api().explainerStart(job)); } catch (e: any) { r = { ok: false, error: String(e?.message || e) }; }
+    for (let tries = 0; tries < 90; tries++) {   // the engine of a paused / deleted project may still be shutting down
+      try { r = await (c.kind === 'blocky' ? api().blockyStart(job) : api().explainerStart(job)); } catch (e: any) { r = { ok: false, error: String(e?.message || e) }; }
+      if (r?.ok || r?.cancelled || !/still running/i.test(String(r?.error || ''))) break;
+      if (runs.get(projectId)?.startedAt !== mine || runs.get(projectId)?.phase !== 'running') return;
+      await new Promise(res => setTimeout(res, 2000));
+    }
+    if (runs.get(projectId)?.startedAt !== mine || runs.get(projectId)?.phase !== 'running') return;   // paused / deleted meanwhile
     if (r?.ok) {
-      upd(projectId, { phase: 'done', pct: 100, step: CREATIVE_STEPS.length, result: r.result, board: null, msg: 'Finished' });
-      hook(projectId, { status: 'Finished', progressPercent: 100, stepsDone: CREATIVE_STEPS.length, stepsTotal: CREATIVE_STEPS.length, result: r.result });
+      upd(projectId, { phase: 'done', pct: 100, step: nSteps, result: r.result, board: null, msg: 'Finished' });
+      hook(projectId, { status: 'Finished', progressPercent: 100, stepsDone: nSteps, stepsTotal: nSteps, result: r.result });
     } else if (r?.cancelled) { upd(projectId, { phase: 'paused', board: null, error: '' }); hook(projectId, { status: 'Paused' }); }
     else { upd(projectId, { phase: 'error', board: null, error: r?.error || 'Something went wrong.' }); hook(projectId, { status: 'Failed' }); }
   },
 
   async cancel() { await api()?.storyCancel?.(); },
+  // Pause: the screen and the project change at once, the engine stops in the background
+  pause(id: string) { const r = runs.get(id); if (!r || r.phase !== 'running') return; upd(id, { phase: 'paused', board: null, error: '' }); hook(id, { status: 'Paused' }); void this.cancel(); },
+  // Delete: never waits for the engine; its files are removed as soon as it has stopped
+  discard(id: string) { const r = runs.get(id); runs.delete(id); emit(); if (r && r.phase === 'running') { void this.cancel().finally(() => this.cleanup(id)); } else void this.cleanup(id); },
   decide(go: boolean, id: string) { upd(id, { board: null }); if (go) api()?.blockyDecision?.(true); else this.cancel(); },
   forget(id: string) { runs.delete(id); emit(); },
   async cleanup(id: string) { try { await api()?.creativeCleanup?.(id); } catch { /* ignore */ } }

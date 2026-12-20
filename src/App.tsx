@@ -453,7 +453,7 @@ export default function App() {
       PipelineRunner.cancel();
       await new Promise(r => setTimeout(r, 800));   // let ffmpeg release its files
     }
-    if (p.creative) { if (CreativeStore.isRunning(p.id)) { await CreativeStore.cancel(); } CreativeStore.forget(p.id); await CreativeStore.cleanup(p.id); }
+    if (p.creative) CreativeStore.discard(p.id);
     try { await window.electronAPI?.discardCheckpoint?.({ id: p.id, name: p.name }); } catch { /* ignore */ }
     try {
       await window.electronAPI?.deleteProjectFiles?.({
