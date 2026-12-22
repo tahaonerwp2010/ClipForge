@@ -1,0 +1,14 @@
+{
+ "use": "castle hall, throne room, kingdom, king, knights, palace",
+ "look": "hall",
+ "surface": "tile",
+ "ambience": null,
+ "stage": [
+  -16,
+  -6,
+  16,
+  12
+ ],
+ "lanes": [],
+ "spots": []
+}

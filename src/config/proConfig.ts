@@ -47,11 +47,11 @@ export const CONTACTS = {
   discord: { label: 'Discord', handle: 'evil_technoblade', url: '' },     // a Discord username has no direct link: it is copied instead
 };
 
-// ---- Pro switches. PRO_ENFORCED is ON (the Pro system is live). The 7-day trial is ON for every device (it starts on that device's first launch of this version). ----
+// ---- Pro switches. PRO_ENFORCED is OFF: the whole app is free for everyone. ----
 // PRO_ENFORCED = true  -> the Pro system starts: Pro tags, Buy Pro button, locking after the trial.
 // TRIAL_ENABLED = true -> (needs PRO_ENFORCED) every device gets a 7-day trial that starts on its first launch of that build.
-export const PRO_ENFORCED = true;
-export const TRIAL_ENABLED = true;
+export const PRO_ENFORCED = false;   // OFF: ClipForge is completely free. No Pro tags, no Buy Pro button, no trial, nothing is locked. (The Pro / licence code stays in the app and on the backend; set to true to bring it back.)
+export const TRIAL_ENABLED = false;
 export const TRIAL_DAYS = 7;
 
 // The features that need Pro (during the trial and with Pro they all work; after the trial they can be previewed but not rendered).

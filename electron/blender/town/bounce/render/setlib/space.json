@@ -1,0 +1,14 @@
+{
+ "use": "outer space, alien planet, spaceship platform, galaxy, moon",
+ "look": "night",
+ "surface": "tile",
+ "ambience": null,
+ "stage": [
+  -16,
+  -16,
+  16,
+  16
+ ],
+ "lanes": [],
+ "spots": []
+}

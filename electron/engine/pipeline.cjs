@@ -5,6 +5,7 @@ const path = require('path');
 const P = require('./paths.cjs');
 const R = require('./render.cjs');
 const VOICE = require('./voiceover.cjs');
+const TEASER = require('./teaser.cjs');
 const W = require('./whisper.cjs');
 const A = require('./analyze.cjs');
 const GM = require('./gaming.cjs');
@@ -408,6 +409,7 @@ async function runInner(job, emit, deps = {}) {
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: capWords, clipStart: c.start, clipEnd: c.end, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: job.filePath, start: c.start, end: c.end, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: info.width / info.height, fontFamilies, watermark, music, outro: require('./outro.cjs').config(br), split, fps: Math.round(info.fps || 30) || 30, onProgress: p => setPct(8, (doneN + p * 0.97) / clips.length) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
+    if (TEASER.ok(job.branding)) { try { const sp = TEASER.plan({ words: capWords, start: c.start, end: c.end, hookText: c.hookText, title: c.title, keywords: c.keywords, seconds: job.branding.startHook.seconds }); c.teaser = sp || undefined; if (sp) await TEASER.apply({ out, span: sp, branding: job.branding, workDir: path.join(work, `th${n}`), log }); else log('Starting hook', 'No strong sentence found for this clip, so it starts normally', 'warn'); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Starting hook', 'Could not add the starting hook: ' + String(e.message).slice(0, 160), 'warn'); } }
     if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, outputPath: out, thumbnailUrl: thumb, words: capWords.filter(w => w.start >= c.start && w.start < c.end) };
@@ -420,7 +422,7 @@ async function runInner(job, emit, deps = {}) {
   pushProgress(true);
   log('System', `Done in ${((Date.now() - t0) / 1000 / 60).toFixed(1)} min. Saved to ${outDir}`, 'success');
   try { require('./edit.cjs').saveState(outDir, { kind: 'long', input: job.filePath, ratio, quality, info: { width: info.width, height: info.height, fps: info.fps, hasAudio: info.hasAudio !== false },
-    clips: clips.map(c => ({ start: c.start, end: c.end, title: c.title, hookText: c.hookText })), capWords, words, tracks, framing: job.framing, grading: job.grading, branding: job.branding, captions: job.captions, split }); } catch {}
+    clips: clips.map(c => ({ start: c.start, end: c.end, title: c.title, hookText: c.hookText, teaser: c.teaser })), capWords, words, tracks, framing: job.framing, grading: job.grading, branding: job.branding, captions: job.captions, split }); } catch {}
   try { fs.rmSync(work, { recursive: true, force: true }); } catch {}
   return { clips: result, outDir, durationSec: info.duration };
 }
@@ -655,6 +657,7 @@ async function runShortsInner(job, emit, deps = {}) {
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: cw, clipStart: 0, clipEnd: dur, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: files[i].path, start: 0, end: dur, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: infos[i].width / infos[i].height, hasAudio: infos[i].hasAudio, fontFamilies, watermark, music, outro: require('./outro.cjs').config(br), onProgress: p => setPct(8, (doneN + p * 0.97) / N) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
+    if (TEASER.ok(job.branding)) { try { const sp = TEASER.plan({ words: cw, start: 0, end: dur, hookText: c.hookText, title: c.title, keywords: c.keywords, seconds: job.branding.startHook.seconds }); c.teaser = sp || undefined; if (sp) await TEASER.apply({ out, span: sp, branding: job.branding, workDir: path.join(work, `th${n}`), log }); else log('Starting hook', 'No strong sentence found for this clip, so it starts normally', 'warn'); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Starting hook', 'Could not add the starting hook: ' + String(e.message).slice(0, 160), 'warn'); } }
     if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, start: 0, end: dur, outputPath: out, thumbnailUrl: thumb, words: cw };
@@ -667,7 +670,7 @@ async function runShortsInner(job, emit, deps = {}) {
   pushProgress(true);
   log('System', `Done in ${((Date.now() - t0) / 1000 / 60).toFixed(1)} min. Saved to ${outDir}`, 'success');
   try { require('./edit.cjs').saveState(outDir, { kind: 'shorts', files: files.map(x => x.path), ratio, quality, infos: infos.map(x => ({ width: x.width, height: x.height, fps: x.fps, hasAudio: x.hasAudio, duration: x.duration })),
-    clips: clips.map(c => ({ start: 0, end: c.end, title: c.title, hookText: c.hookText })), capWords, words, tracks, framing: job.framing, grading: job.grading, branding: job.branding, captions: job.captions }); } catch {}
+    clips: clips.map(c => ({ start: 0, end: c.end, title: c.title, hookText: c.hookText, teaser: c.teaser })), capWords, words, tracks, framing: job.framing, grading: job.grading, branding: job.branding, captions: job.captions }); } catch {}
   try { fs.rmSync(work, { recursive: true, force: true }); } catch {}
   return { clips: result, outDir, durationSec: infos.reduce((a, b) => a + b.duration, 0) };
 }

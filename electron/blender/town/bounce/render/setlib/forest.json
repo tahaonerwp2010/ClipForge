@@ -1,0 +1,21 @@
+{
+ "use": "forest, woods, trees, camping, hiking, jungle",
+ "look": "day",
+ "surface": "grass",
+ "ambience": null,
+ "stage": [
+  -20,
+  -3,
+  20,
+  8
+ ],
+ "lanes": [
+  [
+   -60,
+   0.5,
+   60,
+   0.5
+  ]
+ ],
+ "spots": []
+}

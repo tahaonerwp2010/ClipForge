@@ -17,11 +17,13 @@ const ffmpeg = () => P.binOrPath('ffmpeg');
 const slug = s => String(s || 'story').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'story';
 
 const SETS = ['street', 'bedroom', 'livingroom', 'kitchen', 'classroom', 'park', 'beach', 'forest', 'castle', 'rooftop', 'spooky', 'store', 'office', 'gym', 'restaurant', 'library', 'lab', 'bank', 'jail', 'hospital', 'stadium', 'farm', 'mountain', 'desert', 'snow', 'space', 'underwater', 'volcano', 'graveyard', 'carnival', 'ship', 'cave'];
+SETS.push(...['bathroom', 'garage', 'basement', 'attic', 'nursery', 'barbershop', 'bakery', 'pizzeria', 'cafe', 'cinema', 'stage', 'mall', 'supermarket', 'pharmacy', 'police', 'firestation', 'courtroom', 'tvstudio', 'recording', 'artstudio', 'musicroom', 'dojo', 'boxing', 'airplane', 'train', 'elevator', 'hotel', 'museum', 'workshop', 'toyroom', 'hauntedhouse', 'dungeon', 'wizardtower', 'tavern', 'igloo', 'treehouse', 'lockerroom', 'laundromat', 'airport', 'trainstation', 'subway', 'bridge', 'harbor', 'lighthouse', 'ski', 'jungle', 'swamp', 'savanna', 'zoo', 'pyramids', 'westtown', 'village', 'pirateisland', 'rainstreet', 'highway', 'parking', 'schoolyard', 'playground', 'soccer', 'basketball', 'skatepark', 'pool', 'campsite', 'factory', 'construction', 'junkyard', 'cliff', 'waterfall', 'moon', 'mars', 'aliencity', 'candyland', 'cloudland', 'citynight'].filter(n => !SETS.includes(n)));
 const SET_LABEL = { street: 'Street', bedroom: 'Bedroom', livingroom: 'Living room', kitchen: 'Kitchen', classroom: 'Classroom', park: 'Park', beach: 'Beach', forest: 'Forest', castle: 'Castle', rooftop: 'Rooftop', spooky: 'Spooky house', store: 'Store' };
 const CAMS = ['wide', 'medium', 'close', 'low', 'high', 'over', 'insert'];
 const PROPS = ['phone', 'clock', 'cake', 'tombstone', 'number', 'gift', 'heart', 'money', 'key', 'letter', 'door', 'pizza', 'trophy', 'bomb', 'sword', 'shield', 'book', 'laptop', 'crown', 'rocket', 'potion', 'treasure', 'flag', 'camera', 'coin', 'lightbulb', 'diamond', 'car', 'tv'];
+PROPS.push(...['skull', 'ghost', 'pumpkin', 'chest', 'boat', 'plane', 'ufo', 'robot', 'dragon', 'cat', 'dog', 'bone', 'fish', 'apple', 'burger', 'icecream', 'coffee', 'guitar', 'mic', 'drum', 'piano', 'football', 'soccerball', 'basketball', 'dumbbell', 'medal', 'umbrella', 'ladder', 'axe', 'hammer', 'bow', 'gun', 'wand', 'crystal', 'candle', 'lamp', 'flower', 'tree', 'mushroom', 'rock', 'campfire', 'tent', 'mountainprop', 'moon', 'sun', 'cloud', 'star', 'lightning', 'fire', 'tank', 'truck', 'bus', 'bike', 'skateboard', 'balloon', 'mailbox', 'television', 'envelope', 'hourglass', 'magnifier', 'globe', 'anchor', 'rainbow', 'toilet', 'bed', 'chair', 'mirror', 'syringe', 'bag', 'cash', 'safe', 'radio', 'flagpirate'].filter(n => !PROPS.includes(n)));
 const EXPR = ['neutral', 'happy', 'laugh', 'sad', 'shock', 'scared', 'angry', 'sleepy', 'smirk', 'shy'];
-const ACTS = ['idle', 'talk', 'walk', 'run', 'wave', 'jump', 'cheer', 'scared', 'sad', 'laugh', 'point', 'dance', 'angry', 'shrug', 'fall', 'think', 'punch', 'kick', 'shoot', 'cast', 'throw', 'hug', 'dodge', 'hit', 'die', 'sleep', 'fly', 'sit', 'eat', 'drink', 'read', 'write', 'cry', 'kneel', 'propose', 'clap', 'salute', 'bow', 'flex', 'karate', 'swim', 'climb', 'dig', 'phone', 'selfie', 'facepalm', 'sneak', 'peek', 'faint', 'spin', 'shiver', 'shush', 'backflip', 'crawl', 'march', 'meditate', 'drive', 'guitar', 'sing', 'carry', 'panic', 'sword', 'tired', 'pray', 'celebrate'];
+const ACTS = ['dash', 'slash', 'idle', 'talk', 'walk', 'run', 'wave', 'jump', 'cheer', 'scared', 'sad', 'laugh', 'point', 'dance', 'angry', 'shrug', 'fall', 'think', 'punch', 'kick', 'shoot', 'cast', 'throw', 'hug', 'dodge', 'hit', 'die', 'sleep', 'fly', 'sit', 'eat', 'drink', 'read', 'write', 'cry', 'kneel', 'propose', 'clap', 'salute', 'bow', 'flex', 'karate', 'swim', 'climb', 'dig', 'phone', 'selfie', 'facepalm', 'sneak', 'peek', 'faint', 'spin', 'shiver', 'shush', 'backflip', 'crawl', 'march', 'meditate', 'drive', 'guitar', 'sing', 'carry', 'panic', 'sword', 'tired', 'pray', 'celebrate'];
 const FXT = ['blast', 'beam', 'fire', 'smoke', 'sparkle', 'magic', 'lightning', 'rain', 'snow', 'hearts', 'money', 'confetti', 'punch', 'stars', 'fireworks', 'tornado', 'earthquake', 'flood', 'bubbles', 'ufo', 'meteor', 'portal', 'leaves', 'spotlight', 'disco', 'sparks', 'shield', 'freeze', 'heal', 'speed', 'balloons', 'bats', 'fish', 'emote'];
 const FX_AUTO = [['blast', /\b(explo\w*|blast\w*|bomb\w*|boom|detonat\w*|grenade|rocket)\b/i], ['beam', /\b(beam|laser|zap\w*|ray|fireball|energy)\b/i], ['lightning', /\b(lightning|thunder\w*|bolt)\b/i], ['fire', /\b(fire|flames?|burn\w*|lava|torch)\b/i], ['tornado', /\b(tornado|hurricane|twister)\b/i], ['earthquake', /\b(earthquake|quake|shaking|collapse\w*)\b/i], ['flood', /\b(flood\w*|tsunami|drown\w*)\b/i], ['ufo', /\b(ufo|aliens?|spaceship|abduct\w*)\b/i], ['meteor', /\b(meteor\w*|asteroid|comet|crash\w*)\b/i], ['portal', /\b(portal|teleport\w*|dimension|warp)\b/i], ['fireworks', /\b(fireworks?|new year)\b/i], ['freeze', /\b(freez\w*|frozen|ice)\b/i], ['shield', /\b(shield\w*|protect\w*|defen[cs]e)\b/i], ['heal', /\b(heal\w*|cure\w*|medicine|recover\w*|doctor)\b/i], ['sparks', /\b(electri\w*|short.?circuit|sparks?)\b/i], ['spotlight', /\b(spotlight|stage|famous|fame)\b/i], ['disco', /\b(disco|nightclub|club)\b/i], ['bats', /\b(bats?|vampire|dracula|haunted)\b/i], ['balloons', /\b(balloons?|birthday)\b/i], ['leaves', /\b(wind\w*|autumn|leaves|breeze)\b/i], ['speed', /\b(fast|speed\w*|race|racing|rush\w*|hurry|zoom\w*)\b/i], ['emote', /\b(why|how|what|confus\w*|wonder\w*)\b|\?/i, { emote: '?' }], ['emote', /\b(idea|aha|eureka|genius|brilliant)\b/i, { emote: 'idea' }], ['emote', /\b(angry|furious|mad|rage|annoy\w*)\b/i, { emote: 'anger' }], ['emote', /\b(nervous|sweat\w*|worried|anxious|awkward)\b/i, { emote: 'sweat' }], ['emote', /\b(sleepy|snor\w*|zzz|dream\w*|asleep)\b/i, { emote: 'zzz' }], ['emote', /\b(cry\w*|tears|sob\w*)\b/i, { emote: 'tears' }], ['emote', /\b(wow|shock\w*|surpris\w*|suddenly)\b|!/i, { emote: '!' }], ['emote', /\b(sing\w*|song|music)\b/i, { emote: 'music' }], ['rain', /\b(rain\w*|storm\w*)\b/i], ['snow', /\b(snow\w*|blizzard|frozen)\b/i], ['hearts', /\b(love\w*|kiss\w*|hearts?|crush|romantic)\b/i], ['money', /\b(money|cash|rich|millionaire|dollars?|gold|treasure|jackpot)\b/i], ['confetti', /\b(party|celebrat\w*|congrat\w*|birthday|winner|won)\b/i], ['magic', /\b(magic\w*|spell|enchant\w*|potion|curse\w*|wizard|witch)\b/i], ['smoke', /\b(smoke|fog|mist)\b/i], ['sparkle', /\b(sparkl\w*|shin(e|ing|y)|glow\w*|diamond|stars?)\b/i], ['punch', /\b(punch\w*|slap\w*|fight\w*|attack\w*|smash\w*|knock\w*|kick\w*|hit)\b/i], ['stars', /\b(dizzy|stunned|faint\w*)\b/i]];
 const ACT_AUTO = [['eat', /\b(eat\w*|ate|food|pizza|burger|dinner|lunch|hungry)\b/i], ['drink', /\b(drink\w*|coffee|juice|thirsty)\b/i], ['read', /\b(read\w*|book|study\w*)\b/i], ['write', /\b(wrote|writ\w*|homework|notes?)\b/i], ['cry', /\b(cry\w*|cried|tears|sob\w*)\b/i], ['propose', /\b(propos\w*|marry|marriage)\b/i], ['clap', /\b(clap\w*|applause)\b/i], ['salute', /\bsalut\w*\b/i], ['bow', /\b(bow\w*|respect)\b/i], ['flex', /\b(strong|muscles?|lift\w*|gym|stronger)\b/i], ['karate', /\b(karate|martial|ninja|kung)\b/i], ['swim', /\b(swim\w*|dive|diving)\b/i], ['climb', /\b(climb\w*)\b/i], ['dig', /\b(dig\w*|dug|bury|buried)\b/i], ['selfie', /\bselfie\w*\b/i], ['phone', /\b(phone|call\w*|texted|text)\b/i], ['facepalm', /\b(facepalm|mistake|oops|regret\w*|stupid)\b/i], ['sneak', /\b(sneak\w*|secretly|quietly|tiptoe\w*|thief|stole|steal\w*)\b/i], ['peek', /\b(peek\w*|spy\w*|watching|hiding|hide)\b/i], ['faint', /\b(faint\w*|passed out)\b/i], ['spin', /\b(spin\w*|dizzy|twirl\w*)\b/i], ['shiver', /\b(cold|freezing|shiver\w*|scary|terrif\w*)\b/i], ['shush', /\b(shh+|secret|silence|quiet)\b/i], ['backflip', /\b(flip\w*|stunt\w*|parkour)\b/i], ['crawl', /\b(crawl\w*)\b/i], ['march', /\b(march\w*|soldier\w*|army)\b/i], ['meditate', /\b(meditat\w*|calm|peace\w*|relax\w*|yoga)\b/i], ['drive', /\b(driv\w*|drove|car ride)\b/i], ['guitar', /\b(guitar|band|concert|rock)\b/i], ['sing', /\b(sing\w*|sang|song)\b/i], ['carry', /\b(carry|carried|carrying|deliver\w*)\b/i], ['panic', /\b(panic\w*|chaos|emergency|help)\b/i], ['sword', /\b(sword|battle|duel|knight)\b/i], ['tired', /\b(tired|exhaust\w*|bored|boring|late night)\b/i], ['pray', /\b(pray\w*|hope|wish\w*)\b/i], ['celebrate', /\b(celebrat\w*|won|victory|winner|success\w*)\b/i], ['sleep', /\b(sleep\w*|slept|bed|nap)\b/i], ['sit', /\b(sit|sat|sitting|seat\w*)\b/i], ['fly', /\b(fly|flew|flying|superman|soar\w*)\b/i], ['run', /\b(run|ran|running|chase\w*|escap\w*|fled)\b/i], ['dance', /\b(danc\w*)\b/i], ['laugh', /\b(laugh\w*|funny|joke\w*|lol)\b/i], ['jump', /\b(jump\w*|leap\w*)\b/i], ['fall', /\b(fell|fall\w*|trip\w*|slip\w*)\b/i], ['throw', /\b(throw\w*|threw|toss\w*)\b/i], ['hug', /\b(hug\w*|embrace\w*)\b/i], ['walk', /\b(walk\w*|walked)\b/i]];
@@ -106,6 +108,9 @@ ACTION AND EFFECTS (the video is silent-film clear: what the words say must be v
 - BACKGROUND STORY PROPS: add "deco" (up to 2) to a normal shot to put story objects behind the cast: {"type":"number","text":"13"} big gold floating digits (an age, a year count, a score, a countdown), "bunting" (party flags), "table" (round table with a birthday cake and a red phone), "tombstone" (text = name), "clock" (a wall clock). Use them when the story has a birthday, an age, a phone call, a grave or time passing. Keep the same number on screen across the shots of one scene.
 - Use strong acts for action: punch, kick, shoot (arms out for a beam), cast (magic), throw, hug, dodge, hit (got hit), die (knocked down), fly, sleep, sit, run. Do not leave action shots as "idle".
 - Keep action shots on "wide" or "medium" so the effect is seen; use "low" for a hero moment.
+- FIGHTS AND ACTION SCENES: put EVERY character the sentence names (each enemy, each opponent) in "chars" of that shot, and give each its own act: the attacker punch/kick/shoot/throw, the one who is hit hit/fall/die, the one who avoids it dodge, a scared bystander scared. Always give an attack an fx with "from" and "to". "I dash behind him" = the narrator runs (act run) and the other stands still; "launched off the map" = the other flies/falls (act fall). Never let all the characters just stand and talk while the line describes movement.
+- Close-ups ("close", "insert", "low", "over") are only for one reaction or one object, at most 2 in a row never; during a fight stay on "wide" or "medium" so both fighters are visible.
+- When the narrator tells the story in first person, the narrator is the "speaker" only on shots where they are visible; the other characters in the scene must still be in "chars" so the scene looks alive and the story is understood.
 CAST MATCHES THE STORY: every character must look like who they are in the story (a king has a crown and cape, a zombie has green skin and torn clothes colours, a ghost is pale with a hood, a villain wears dark colours + mask or hood, a robot is grey, a hero has a cape/mask). Keep each character's id and look the same in every shot; never swap who is who.
 Also give: "title" (catchy, under 60 chars), "caption" (a post caption with 4 hashtags), "time": "day"|"sunset"|"night" (night for scary stories).
 Return ONLY JSON: {"title":"","caption":"","time":"day","cast":[{"id":"a","name":"","gender":"m","preset":"","look":{}}],"shots":[{...}]}`;
@@ -185,6 +190,9 @@ function sanitize(j, o) {
   // hook + variety (from the town-story-engine rules): no still wide opener, and the camera angle changes on every cut
   if (shots[0].cam === 'wide' && !shots[0].prop && !shots[0].fx.length) shots[0].cam = 'medium';
   for (let i = 1; i < shots.length; i++) { const a = shots[i - 1], b = shots[i]; if (b.cam !== a.cam || b.prop || b.fx.length) continue; b.cam = b.cam === 'wide' ? 'medium' : b.cam === 'close' ? 'medium' : (b.chars.length > 1 ? 'over' : 'low'); }
+  // never two close-type shots in a row, and action shots stay wide enough to see the fighters
+  { const CLOSE = new Set(['close', 'insert', 'low', 'over']); const ATT = new Set(['punch', 'kick', 'shoot', 'cast', 'throw', 'hit', 'die', 'fall', 'dodge', 'karate', 'sword']);
+    shots.forEach((b, i) => { const action = b.chars.some(id => ATT.has(b.act[id])) || b.fx.some(f => FX_PAIR.has(f.type)); if (action && CLOSE.has(b.cam) && !b.prop) b.cam = i % 2 ? 'wide' : 'medium'; else if (i && CLOSE.has(b.cam) && CLOSE.has(shots[i - 1].cam) && !b.prop) b.cam = 'medium'; }); }
   direct(shots);
   return { title: String(j.title || o.idea || 'Blocky story').slice(0, 80), caption: String(j.caption || '').slice(0, 400), time: pick(j.time, ['day', 'sunset', 'night'], 'day'), cast, order, shots };
 }
@@ -255,7 +263,7 @@ async function runBlocky(job, emit) {
       (sh.fx || []).forEach((f, k) => { const m = sw.find(w => f.on && nrm(w.w) && (nrm(f.on).includes(nrm(w.w)) || nrm(w.w).includes(nrm(f.on).split(' ')[0] || '~~'))); f.at = Math.max(0.15, (m ? m.t0 : sh.a0 + (sh.a1 - sh.a0) * (0.35 + 0.15 * k)) - sh.t0 - (f.type === 'beam' ? 0.45 : 0.05)); if (f.type === 'beam' || f.type === 'blast') f.dur = Math.min(f.type === 'beam' ? 1.9 : 2.0, Math.max(1.2, sh.t1 - sh.t0 - f.at)); });
     });
     const speechEnd = t; const endOn = !!o.end; const endDur = endOn ? 2.0 : 0; const total = +(speechEnd + endDur).toFixed(2);
-    const W = o.size === 1080 ? 1080 : 720, H = W === 1080 ? 1920 : 1280, fps = o.fps === 24 ? 24 : 30;
+    const W = o.size === 1080 ? 1080 : 720, H = W === 1080 ? 1920 : 1280, fps = (o.fps === 24 || o.engine === 'blender') ? 24 : 30;
 
     // 4) voice track
     const ins = [], parts = []; audio.forEach(a => ins.push('-i', a.file));
@@ -300,7 +308,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     const musFile = job.musicPath && fs.existsSync(job.musicPath) ? job.musicPath : (o.musicMood && o.musicMood !== 'none' ? MG.ensure(o.musicMood, path.join(P.userDataDir(), 'music')) : null);
     if (musFile) { inputs.push('-stream_loop', '-1', '-i', musFile); mus = ai++; }
     const s0 = ai; sfx.forEach(s => { inputs.push('-i', s.file); ai++; });
-    const af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
+    let af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
     if (o.engine === 'blender') {
       // Studio quality: Blender draws every picture, then the captions / handle / end card go on top and everything is mixed with the sound
       const BL = require('../blender/locate.cjs'), BRUN = require('../blender/run.cjs');
@@ -314,18 +322,45 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
       if (!tmp.ok) throw new Error(`Not enough free disk space for the Blender pictures. About ${Math.ceil(need / 1e9 * 10) / 10} GB is needed, the best drive has ${(Math.max(0, tmp.free) / 1e9).toFixed(1)} GB. Free some space and try again.`);
       const projDir = path.join(keep ? BRUN.existingRoot(job.resumeId, tmp.dir) : tmp.dir, keep ? 'creative_bl_' + String(job.resumeId).replace(/[^\w-]/g, '_') : 'blocky_bl_' + stamp + '_' + Math.random().toString(36).slice(2, 5), 'bl'); fs.mkdirSync(projDir, { recursive: true });
       blenderTmp = path.dirname(projDir);
+      let fr = null;
+      try { // Town Story engine: Roblox-style avatars, sets and animation
+        const TW = require('../blender/town.cjs'), TP = require('./townplan.cjs');
+        if (!TW.assetsOk()) stage('Rendering', 54, 'Downloading the animation characters (one time)');
+        await TW.ensureAssets({ log: m => log('Animation', m, 'info'), onProgress: (f, g, t) => stage('Rendering', 54 + 1.5 * f, `Downloading the animation characters ${Math.round(f * 100)}%` + (t ? ` (${Math.round(g / 1e6)} of ${Math.round(t / 1e6)} MB)` : '')) });
+        checkCancel();
+        const clip = path.join(projDir, 'town'); fs.mkdirSync(clip, { recursive: true });
+        const pp = path.join(clip, 'plan.json');
+        if (!fs.existsSync(pp)) {
+          stage('Rendering', 55, 'The director is staging every scene');
+          const tp = await TP.planTown({ gemini: job.gemini, S, o, avatars: TW.cast(), log: m => log('Animation', m, 'warn') });
+          fs.writeFileSync(pp, JSON.stringify(tp)); fs.writeFileSync(path.join(clip, 'timings.json'), JSON.stringify(TP.timings(S, words, +(speechEnd + 0.35).toFixed(3))));
+        }
+        stage('Rendering', 56, 'Building the animation');
+        fr = await TW.renderTown({ exe: det.path, clip, quality: q, total: speechEnd + 0.35, fps, log: m => log('Animation', m, 'info'),
+          onProgress: (f, n, tot) => { checkCancel(); stage('Rendering', 56 + 34 * f, `Drawing the animation (${n} of ${tot} pictures)`); } });
+      } catch (e) {
+        if (String(e && e.message) === 'CANCELLED' || /cancel/i.test(String(e && e.message))) throw e;
+        log('Animation', `The animation engine could not run (${String(e.message || e).slice(0, 300)}). Using the basic Blender scenes instead.`, 'warn');
+        fr = null;
+      }
+      if (!fr) {
       const bplan = { fps, total, speechEnd, cast: Object.fromEntries(S.order.map(id => [id, { gender: S.cast[id].gender, look: S.cast[id].look }])), shots: plan.shots.map((s, i) => Object.assign({}, s, { text: S.shots[i].text })), words: plan.words, crowd: plan.crowd, crowdLooks: plan.crowdLooks, look: plan.look };
       fs.writeFileSync(path.join(projDir, 'plan.json'), JSON.stringify(bplan));
       stage('Rendering', 55, 'Blender is building the scene');
-      const fr = await BRUN.renderStory({ exe: det.path, projDir, quality: q, total: speechEnd + 0.35, fps, log: m => log('Blender', m, 'info'),
+      fr = await BRUN.renderStory({ exe: det.path, projDir, quality: q, total: speechEnd + 0.35, fps, log: m => log('Blender', m, 'info'),
         onProgress: (f, n, tot) => { checkCancel(); stage('Rendering', 56 + 34 * f, `Blender is drawing the pictures (${n} of ${tot})`); } });
+      }
       checkCancel();
+      if (fr.foley) { // footsteps, falls and cloth from the animation engine: one extra track, ducked under the voice
+        const fi = ai++; inputs.push('-i', fr.foley);
+        af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })).concat([{ idx: fi, t: 0, gain: 3 }]) });
+      }
       stage('Rendering', 91, 'Adding captions and sound');
       const base = require('url').pathToFileURL(fr.dir + path.sep).toString();
       const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: 4, count: fr.count, ext: fr.ext } });
       await BR.renderToFfmpeg({
         plan: plan2, ffmpegBin: ffmpeg(), inputsExtra: inputs,
-        outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos,format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
+        outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos${fr.foley !== undefined && fr.fps ? ',eq=contrast=1.06:saturation=1.12:gamma=0.96,unsharp=5:5:0.5:5:5:0' : ''},format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
         onFrame: (i, n) => { stage('Rendering', 91 + 8 * i / n, `Putting it together (${Math.round(100 * i / n)}%)`); },
       });
     } else {

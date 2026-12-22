@@ -1,0 +1,14 @@
+{
+ "use": "graveyard, cemetery, haunted, ghosts, zombie night",
+ "look": "night",
+ "surface": "grass",
+ "ambience": null,
+ "stage": [
+  -20,
+  -3,
+  20,
+  8
+ ],
+ "lanes": [],
+ "spots": []
+}

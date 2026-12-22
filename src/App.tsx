@@ -600,7 +600,7 @@ export default function App() {
                 />
                 <RecentProjects
                   projects={projects}
-                  onOpen={(p) => { setActiveProjectId(p.id); setActiveView(p.creative ? 'creative_run' : p.story ? 'story_run' : p.status === 'Finished' ? 'clips' : 'progress'); }}
+                  onOpen={(p) => { setActiveProjectId(p.id); setActiveView(p.creative ? (p.status === 'Finished' ? 'creative_result' : 'creative_run') : p.story ? 'story_run' : p.status === 'Finished' ? 'clips' : 'progress'); }}
                   onViewAll={() => setActiveView('my_projects')}
                 />
                 <TipCard />
@@ -614,7 +614,7 @@ export default function App() {
 
         <ExplainerStudio onCreate={(n, o) => startCreative('explainer', n, o, null)} visible={activeView === 'explainer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
         {activeView === 'story' && <StoryStudio onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} onStart={startStory} />}
-        {activeView === 'creative_run' && activeProject?.creative && <CreativeRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onResume={() => resumeCreative(activeProject)} />}
+        {(activeView === 'creative_run' || activeView === 'creative_result') && activeProject?.creative && <CreativeRun key={activeProject.id + activeView} project={activeProject} mode={activeView === 'creative_result' ? 'result' : 'progress'} onBack={() => setActiveView('my_projects')} onResume={() => resumeCreative(activeProject)} onShowResult={() => setActiveView('creative_result')} onShowProgress={() => setActiveView('creative_run')} />}
         {activeView === 'story_run' && activeProject?.story && <StoryRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onRestart={() => restartStory(activeProject)} />}
 
         {/* VIEW 2: MY PROJECTS */}
@@ -624,7 +624,7 @@ export default function App() {
               projects={projects}
               onOpenClips={(proj) => {
                 setActiveProjectId(proj.id);
-                setActiveView(proj.creative ? 'creative_run' : proj.story ? 'story_run' : 'clips');
+                setActiveView(proj.creative ? 'creative_result' : proj.story ? 'story_run' : 'clips');
               }}
               onOpenProgress={(proj) => {
                 setActiveProjectId(proj.id);

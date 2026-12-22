@@ -71,10 +71,29 @@ def build(spec):
         prim("cone", "carrot", (ox + 5, oy + 3.4, 2.25), "#ff8c1a", rot=(90, 0, 0), radius1=0.06, radius2=0.0, depth=0.3)
         for k in range(9): prim("ico", "snowmound", (ox + R.uniform(-12, 12), oy + R.uniform(3, 14), 0.1), "#ffffff", subdivisions=2, radius=R.uniform(0.7, 1.5), scale=(1.4, 1, 0.45))
     elif t == "rooftop":
-        box("roof", (16, 12, 0.5), (ox, oy + 3, 0.25), ground_mat("#6c7380", 1, 0.1), 0); box("parapet", (16, 0.4, 1.0), (ox, oy - 3, 0.9), "#8a909c", 0.02)
-        for s in (-1, 1): box("parapetside", (0.4, 12, 1.0), (ox + s * 8, oy + 3, 0.9), "#8a909c", 0.02)
-        for k in range(14): box("tower", (R.uniform(3, 6), R.uniform(3, 6), R.uniform(8, 26)), (ox - 40 + k * 6.5, oy + R.uniform(30, 50), 5), tex_mat("bricks", R.choice(["#9aa7b8", "#b8a89a", "#8d99ae"]), 2, 0.1), 0.0)
+        box("roof", (44, 28, 0.5), (ox, oy + 4, 0.25), ground_mat("#7a8190", 1, 0.1), 0)
+        box("parapetback", (44, 0.4, 1.0), (ox, oy + 17.5, 0.9), "#8a909c", 0.02)
+        for s in (-1, 1): box("parapetside", (0.4, 28, 1.0), (ox + s * 22, oy + 4, 0.9), "#8a909c", 0.02)
+        TW = []
+        for k in range(14):
+            w_, d_, h_ = R.uniform(3, 6), R.uniform(3, 6), R.uniform(8, 26); x_, y_ = ox - 40 + k * 6.5, oy + R.uniform(30, 50); TW.append((x_, y_, w_, d_, h_))
+            box("tower", (w_, d_, h_), (x_, y_, h_ / 2 - 3), tex_mat("bricks", R.choice(["#9aa7b8", "#b8a89a", "#8d99ae"]), 2, 0.1), 0.0)
         prim("cyl", "watertank", (ox + 5, oy + 6, 1.8), "#8b5a2b", radius=1.1, depth=2.5); box("vent", (1.4, 1.4, 1.0), (ox - 5, oy + 6, 1.0), "#c4c9d0", 0.05); box("door", (1.4, 0.2, 2.2), (ox, oy + 8.2, 1.6), "#3a4a5e", 0.03)
+        # a lived-in roof: edge trim, tiles, AC units, pipes, a stairwell hut with a door and a light, crates, antenna, lit windows in the skyline
+        for k in range(22): box("roofline", (0.1, 26, 0.02), (ox - 21 + k * 2.0, oy + 4, 0.52), "#656c7a", 0.0)
+        for k in range(13): box("roofline2", (42, 0.1, 0.02), (ox, oy - 8 + k * 2.0, 0.52), "#656c7a", 0.0)
+        for k in range(3):
+            x = ox - 6.2 + k * 1.9; box("acunit", (1.5, 1.1, 0.9), (x, oy + 7.2, 0.95), "#cfd5dc", 0.06); prim("cyl", "acfan", (x, oy + 7.2, 1.42), "#4a505a", radius=0.42, depth=0.06)
+        box("pipe", (0.18, 5.0, 0.18), (ox - 6.7, oy + 4.6, 0.75), "#8a6a4a", 0.04); box("pipe2", (6.0, 0.18, 0.18), (ox - 3.7, oy + 7.2 + 0.7, 0.75), "#8a6a4a", 0.04)
+        box("hut", (3.2, 2.6, 2.6), (ox + 2.2, oy + 8.8, 1.8), "#a8aeb8", 0.04); box("hutroof", (3.5, 2.9, 0.2), (ox + 2.2, oy + 8.8, 3.2), "#5a606c", 0.03)
+        box("hutdoor", (1.1, 0.08, 2.0), (ox + 2.2, oy + 7.46, 1.5), "#3a4a5e", 0.02); box("hutlamp", (0.3, 0.2, 0.2), (ox + 2.2, oy + 7.4, 2.7), "#ffe9a0", 0.03)
+        for k in range(3): box("crate", (0.9, 0.9, 0.9), (ox + 6.0 - (k % 2) * 0.4, oy + 3.6 + k * 1.0, 0.95), "#9a6b3c", 0.03)
+        box("antenna", (0.12, 0.12, 5.5), (ox + 7.0, oy + 9.2, 3.2), "#6a707a", 0); box("antennabar", (1.6, 0.1, 0.1), (ox + 7.0, oy + 9.2, 5.4), "#6a707a", 0); box("antennabar2", (1.1, 0.1, 0.1), (ox + 7.0, oy + 9.2, 4.7), "#6a707a", 0)
+        for (x_, y_, w_, d_, h_) in TW:                       # glowing windows on the skyline
+            for r_ in range(int(h_ // 2.4)):
+                for c_ in range(max(1, int(w_ // 1.5))):
+                    if R.random() < 0.55:
+                        box("win", (0.7, 0.12, 0.9), (x_ - w_ / 2 + 0.9 + c_ * 1.5, y_ - d_ / 2 - 0.08, 0.2 + r_ * 2.4), "#ffe6a0", 0.0)
     elif t == "ship":
         box("deck", (16, 18, 0.4), (ox, oy + 6, 0.2), tex_mat("stripes", "#9a6b3c", 14, 0.0), 0); box("sea", (80, 60, 0.1), (ox, oy + 8, -0.4), mat("#1c7fb5", 0.1, 0.15), 0)
         for s in (-1, 1): box("rail", (0.15, 18, 0.9), (ox + s * 8, oy + 6, 0.9), "#f5f5f5", 0.03)

@@ -310,9 +310,9 @@ export function placeHook(o: { lines: string[]; userSize?: number; px: number; p
   const W = 1080, H = 1920, fam = o.family || 'Montserrat Black', n = Math.max(1, o.lines.length), outline = 5;
   const maxLen = Math.max(4, ...o.lines.map(l => l.length));
   let em = 0; try { em = _hkEm(o.lines, fam); } catch { /* estimate below */ }
-  const cell = fontCell(fam) || 1.22, sideM = W * 0.02;
+  const cell = fontCell(fam) || 1.22, auto = !(o.userSize && o.userSize > 0), sideM = W * (auto ? 0.032 : 0.02);   // auto: leaves room for YouTube's upload zoom (2% a side) + ~12px
   const fsW = em > 0.1 ? Math.floor((W - 2 * sideM - 2 * outline - (o.reserve || 0)) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
-  let size = o.userSize && o.userSize > 0 ? o.userSize : Math.min(124, W * 0.88 / (maxLen * 0.64));
+  let size = o.userSize && o.userSize > 0 ? o.userSize : 124;   // auto: as big as fits, max 124
   size = Math.min(size, fsW);
   let lo = Math.round(H * 0.04), hi = Math.round(H * 0.94); const gap = Math.round(H * 0.012);
   const f = o.footage; const fy = f ? f.y * H : 0, fh = f ? f.h * H : H;

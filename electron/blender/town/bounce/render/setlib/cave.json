@@ -1,0 +1,14 @@
+{
+ "use": "cave, dungeon, mine, volcano, underground, treasure",
+ "look": "night",
+ "surface": "grass",
+ "ambience": null,
+ "stage": [
+  -16,
+  -4,
+  16,
+  8
+ ],
+ "lanes": [],
+ "spots": []
+}

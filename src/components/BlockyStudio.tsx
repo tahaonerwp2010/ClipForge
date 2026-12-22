@@ -15,7 +15,7 @@ const DEFAULTS = {
   voice: 'en-US-AndrewMultilingualNeural', charVoices: true, speed: 0, musicVol: 14, sfx: 'some', musicMood: 'none', storyboard: true,
   time: 'auto', place: 'auto', mood: 'clean', crowd: 2, main: 'auto',
   wordsPerShot: 7, closeUps: true, shake: 0.5, zoom: 0.5,
-  engine: 'fast', blenderQuality: 'good',
+  engine: 'fast', blenderQuality: 'good', aiBuild: true,
   fps: 30, size: 720, handle: '', end: true, endText: 'THE END', endSub: '',
   caps: { show: true, size: 100, normal: '#ffffff', key: '#ffd23f', shock: '#ff3b3b', outline: 9, upper: true, pop: true, bottomPct: 30, font: 'Lilita One', perChunk: 2 },
 };
@@ -40,7 +40,7 @@ const BlenderCard: React.FC<{ o: any; set: (k: string, v: any) => void; api: any
       <span className={lab}>Render engine</span>
       <div className="grid sm:grid-cols-2 gap-3">
         {eng('fast', 'Fast (built-in 3D)', 'Ready in a few minutes. No extra program needed.', Zap)}
-        {eng('blender', 'Studio quality (Blender)', 'Real Roblox-style look: soft shadows, detailed faces, body animation. Slow: about 1 hour for a 90 second video.', Film)}
+        {eng('blender', 'Studio quality (Blender)', 'Real Roblox-style animation: detailed characters, sets, springy movement and automatic camera cuts. First use downloads the characters (about 140 MB, one time). Slow: about 1 hour for a 90 second video.', Film)}
       </div>
       {o.engine === 'blender' && (
         <div className="rounded-2xl border border-[#263c32] bg-[#0e1813] p-3.5 space-y-3">
@@ -59,6 +59,7 @@ const BlenderCard: React.FC<{ o: any; set: (k: string, v: any) => void; api: any
           )}
           {st?.ok && <div className="flex gap-2 flex-wrap"><button type="button" className={btn} onClick={detect} disabled={busy}><RefreshCw className="w-4 h-4" />Check again</button></div>}
           <div><span className={lab}>Picture quality</span><Seg value={o.blenderQuality} onChange={v => set('blenderQuality', v)} items={[['draft', 'Draft (fastest)'], ['good', 'Good (recommended)'], ['best', 'Best (slowest)']]} /></div>
+          <Toggle Icon={Sparkles} on={o.aiBuild !== false} onChange={v => set('aiBuild', v)} text="Let the AI build anything missing (monsters, vehicles, fights) while it makes the video. Uses extra AI calls. If it fails, ready-made things are used." />
           <p className="text-[11px] text-neutral-500 leading-snug">The video length follows your script and voice. You can keep working in other tabs while it renders. Close other heavy programs for a faster render.</p>
         </div>
       )}

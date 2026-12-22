@@ -1,0 +1,71 @@
+'use strict';
+// "Starting hook": the strongest sentence of the clip is played first as a teaser, then a riser / suspense sound and a transition lead into the
+// clip from its very beginning. The teaser is cut from the finished clip (so it already has the framing, captions and sound), then the clip follows in full.
+const fs = require('fs');
+const path = require('path');
+const P = require('./paths.cjs');
+const R = require('./render.cjs');
+const SFX = require('./sfxlib.cjs');
+const { run } = require('./proc.cjs');
+
+const ffmpeg = () => P.binOrPath('ffmpeg');
+const ok = br => !!(br && br.startHook && br.startHook.enabled);
+const TRANS = { flash: 'fadewhite', dip: 'fadeblack', fade: 'fade', zoom: 'zoomin', glitch: 'pixelize', blur: 'hblur', circle: 'circleopen', wipe: 'wipeleft', slide: 'slideleft' };
+const STOP = new Set('the and that this with have from they your what when then there their about would could should just like really very because been were will into more than them also only some how for are but not you was can its our out all one get got has had his her she him who why did does doing dont thats youre'.split(' '));
+const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff\s]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w));
+
+// Which part of the clip (seconds from the clip start) is the powerful sentence? Sentences are scored by how much they say what the hook / title / keywords say,
+// by emphasis (?, !, numbers, strong words) and by length. words: [{word|text, start, end}] in source time.
+function plan({ words, start, end, hookText, title, keywords, seconds = 4 }) {
+  const max = Math.max(2.5, Math.min(9, +seconds || 4)), min = Math.min(2.2, max);
+  const ws = (words || []).filter(w => w.start >= start - 0.01 && w.end <= end + 0.3);
+  if (ws.length < 6) return null;
+  const txt = w => String(w.word != null ? w.word : w.text != null ? w.text : '');
+  const sents = []; let cur = [];
+  ws.forEach((w, i) => { cur.push(w); const t = txt(w).trim(), nx = ws[i + 1]; if (/[.?!…]$/.test(t) || !nx || nx.start - w.end > 0.7) { sents.push(cur); cur = []; } });
+  const want = new Set([...stems(hookText), ...stems(title), ...(Array.isArray(keywords) ? keywords.flatMap(stems) : [])]);
+  const POWER = /\b(never|always|secret|truth|mistake|biggest|worst|best|million|billion|free|stop|wrong|lie|nobody|everyone|only|real reason|changed|powerful)\b/i;
+  let best = null;
+  for (const s of sents) {
+    const a = s[0].start, b = s[s.length - 1].end, len = b - a, text = s.map(txt).join(' ');
+    if (a - start < 1.5 || end - b < 1.0 || len < min * 0.7) continue;           // not the very first words (it would repeat at once) and not the very last
+    const sc = stems(text).filter(x => want.has(x)).length * 3 + (text.match(/[?!]/g) || []).length * 2 + (/\d/.test(text) ? 2 : 0) + (POWER.test(text) ? 3 : 0) - Math.abs(len - Math.min(max, 4.5)) * 0.4 - (a - start) / Math.max(10, end - start) * 1.5;
+    if (!best || sc > best.sc) best = { sc, s, a, b };
+  }
+  if (!best) return null;
+  let { s, a, b } = best;
+  if (b - a > max) { const keep = []; for (const w of s) { if (w.end - a > max) break; keep.push(w); } if (keep.length >= 3) { s = keep; b = keep[keep.length - 1].end; } else b = a + max; }
+  const rs = Math.max(0, a - start - 0.06), re = Math.min(end - start, b - start + 0.18);
+  return re - rs >= 1.6 ? { s: +rs.toFixed(2), e: +re.toFixed(2), text: s.map(txt).join(' ').trim() } : null;
+}
+
+const pick = (role, maxDur) => { const l = SFX.byRole(role).filter(x => (x.dur || 1) <= maxDur).sort((x, y) => (y.dur || 0) - (x.dur || 0)); return l[0] || null; };
+const AF = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo';
+
+async function apply({ out, span, branding, workDir, log }) {
+  const o = (branding && branding.startHook) || {};
+  if (!span || !(span.e - span.s > 1)) return false;
+  const info = await R.probe(out), hasA = info.hasAudio !== false, fps = Math.round(info.fps || 30) || 30;
+  const full = info.duration || 0, s = Math.max(0, span.s), e = Math.min(full - 0.2, span.e), T = e - s;
+  if (!(T > 1) || full < T + 1.5) return false;
+  const tr = Math.min(0.9, Math.max(0.15, +o.transitionSec || 0.35)), trn = TRANS[o.transition] || 'fadewhite';
+  const sfxOn = o.sfx !== false && hasA;
+  const ris = sfxOn ? pick('riser', Math.max(0.9, T - 0.1)) : null, hit = sfxOn ? (SFX.list().find(x => x.name === 'impact') || pick('hit', 1.8)) : null;
+  fs.mkdirSync(workDir, { recursive: true });
+  const tmp = out.replace(/\.mp4$/i, '') + '.sh.mp4', total = T + full - tr, cut = T - tr / 2;
+  const vn = `fps=${fps},format=yuv420p,settb=AVTB`;
+  let g = `[0:v]split=2[va][vb];[va]trim=${s.toFixed(3)}:${e.toFixed(3)},setpts=PTS-STARTPTS,eq=contrast=1.05:saturation=1.1,${vn}[tv];[vb]setpts=PTS-STARTPTS,${vn}[mv];[tv][mv]xfade=transition=${trn}:duration=${tr.toFixed(3)}:offset=${(T - tr).toFixed(3)}[v]`;
+  const inputs = ['-i', path.resolve(out)]; let n = 1; const lab = [];
+  if (hasA) {
+    g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS[ta];[ab]asetpts=PTS-STARTPTS[ma];[ta][ma]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
+    lab.push('[am]');
+    const add = (x, endAt) => { if (!x) return; const i = n++; inputs.push('-i', x.path); const ms = Math.max(0, Math.round((endAt - (x.dur || 1)) * 1000)); g += `;[${i}:a]${AF},volume=${(Math.pow(10, ((x.gainDb || 0) + 4) / 20)).toFixed(3)},adelay=${ms}|${ms},apad=whole_dur=${total.toFixed(3)}[s${i}]`; lab.push(`[s${i}]`); };
+    add(ris, cut); add(hit, cut + (hit ? Math.min(0.9, hit.dur || 1) : 0));
+    g += `;${lab.join('')}amix=inputs=${lab.length}:duration=first:dropout_transition=0,volume=${lab.length}[ao]`;
+  }
+  await run(ffmpeg(), ['-y', ...inputs, '-filter_complex', g, '-map', '[v]', ...(hasA ? ['-map', '[ao]'] : []), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', ...(hasA ? ['-c:a', 'aac', '-b:a', '192k'] : []), '-movflags', '+faststart', tmp]);
+  fs.renameSync(tmp, out);
+  if (log) log('Starting hook', `Teaser ${T.toFixed(1)}s added at the start${span.text ? ': "' + span.text.slice(0, 60) + '"' : ''}`, 'info');
+  return true;
+}
+module.exports = { plan, apply, ok, TRANS };

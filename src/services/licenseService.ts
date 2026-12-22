@@ -14,6 +14,7 @@ export interface ProUsage { dynamicCaptions?: boolean; split?: boolean; customFo
 export const LicenseService = {
   get: () => state,
   async refresh() {
+    if (!PRO_ENFORCED) { set({ loaded: true }); return; }   // the app is free: no licence check, nothing is sent to the licence server
     try { const s = await window.electronAPI?.licenseStatus?.({ trial: PRO_ENFORCED && TRIAL_ENABLED }); if (s) set({ ...s, loaded: true }); else set({ loaded: true }); } catch { set({ loaded: true }); }
   },
   setOwner: (pw: string | null) => set({ ownerPw: pw }),

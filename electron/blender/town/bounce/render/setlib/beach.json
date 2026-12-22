@@ -1,0 +1,14 @@
+{
+ "use": "beach, sea, ocean shore, island, summer, underwater-ish water scenes",
+ "look": "day",
+ "surface": "grass",
+ "ambience": null,
+ "stage": [
+  -20,
+  -6,
+  20,
+  8
+ ],
+ "lanes": [],
+ "spots": []
+}

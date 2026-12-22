@@ -44,7 +44,10 @@ ACT = {"idle": "idle", "talk": "talk", "walk": "walk", "run": "run", "sneak": "s
        "sad": "sad", "cry": "sad", "laugh": "laugh", "point": "point", "angry": "angry", "shrug": "shrug", "fall": "fall", "hit": "hit", "die": "fall", "faint": "fall", "sleep": "sleep",
        "punch": "punch", "kick": "kick", "shoot": "shoot", "cast": "shoot", "throw": "throw", "hug": "hug", "dodge": "dodge", "fly": "fly", "sit": "sit", "eat": "handface", "drink": "handface",
        "read": "read", "write": "read", "kneel": "kneel", "propose": "kneel", "clap": "clap", "salute": "salute", "bow": "bow", "flex": "flex", "karate": "punch", "swim": "swim", "climb": "climb",
-       "dig": "dig", "phone": "handface", "selfie": "handface", "facepalm": "handface", "think": "think", "peek": "sneak"}
+       "dig": "dig", "phone": "handface", "selfie": "handface", "facepalm": "handface", "think": "think", "peek": "sneak",
+       "sword": "punch", "slash": "punch", "dash": "run", "spin": "dance", "backflip": "jump", "panic": "scared", "shiver": "scared", "celebrate": "cheer", "tired": "sad", "meditate": "sit",
+       "sing": "talk", "guitar": "dance", "carry": "walk", "march": "walk", "crawl": "sneak", "pray": "kneel", "shush": "point", "drive": "sit"}
+ATTACK = {"punch", "kick", "shoot", "throw", "hit", "fall", "dodge"}   # acts that need an opponent in front of the character
 
 
 def clean_look(lk, gender):
@@ -104,6 +107,27 @@ for i, sh in enumerate(PLAN["shots"]):
     cx, cy, cz = ox + stand[0], oy + stand[1], stand[2]
     ids = list(sh["chars"])
     xs = slots(len(ids), 0)
+    # a fight: attackers on the left, the ones they hit on the right, facing each other, so the action is seen from the side
+    pair_fx = [f for f in (sh.get("fx") or []) if f.get("from") and f.get("to")]
+    acts_ = {cid: ACT.get((sh.get("act") or {}).get(cid, "idle"), "idle") for cid in ids}
+    fight = len(ids) > 1 and (bool(pair_fx) or sum(1 for a_ in acts_.values() if a_ in ATTACK) >= 1)
+    place = {}
+    tw_ = 0.0
+    if fight:
+        att = [c for c in ids if any(f["from"] == c for f in pair_fx) or (acts_[c] in ("punch", "kick", "shoot", "throw") and not any(f["to"] == c for f in pair_fx))]
+        if not att:
+            att = [sh["speaker"]] if sh.get("speaker") in ids else [ids[0]]
+        tgt = [c for c in ids if c not in att]
+        if not tgt:
+            tgt = [att.pop()] if len(att) > 1 else []
+        if tgt:
+            tw_ = min(0.45, 0.8 / dur)
+            for k, c in enumerate(att):
+                place[c] = (-1.35 - 0.2 * (k % 2), (k - (len(att) - 1) / 2) * 1.0, 90)
+            for k, c in enumerate(tgt):
+                place[c] = (1.35 + 0.2 * (k % 2), (k - (len(tgt) - 1) / 2) * 1.0, -90)
+        else:
+            fight = False
     dur = max(0.3, sh["t1"] - sh["t0"])
     span_ = {"from": {"line": ln, "t": 0.0}, "to": {"line": ln, "t": 1.0}}
     members = []
@@ -112,12 +136,21 @@ for i, sh in enumerate(PLAN["shots"]):
         emo = FACE.get((sh.get("emotion") or {}).get(cid, "neutral"), "flat")
         act = ACT.get((sh.get("act") or {}).get(cid, "idle"), "idle")
         rot = max(-28, min(28, -xs[k] * 9)) if len(ids) > 1 else 0
-        spec = {"id": f"{cid}_s{i}", "look": lk, "at": [round(cx + xs[k], 3), round(cy, 3)], "rot": rot, "z": cz, "face": emo, "show": [span_],
+        px_, py_ = xs[k], 0.0
+        if fight and cid in place:
+            px_, py_, rot = place[cid]
+        spec = {"id": f"{cid}_s{i}", "look": lk, "at": [round(cx + px_, 3), round(cy + py_, 3)], "rot": rot, "z": cz, "face": emo, "show": [span_],
                 "act": act, "actFrom": {"line": ln, "t": 0.0}, "actTo": {"line": ln, "t": 1.0}, "emo": emo,
                 "speak": [{"line": ln, "t": 0.0}, {"line": ln, "t": 1.0}] if sh.get("speaker") == cid else None}
         if sh.get("speaker") == cid:
             a0 = (sh.get("a0", sh["t0"]) - sh["t0"]) / dur; a1 = (sh.get("a1", sh["t1"]) - sh["t0"]) / dur
             spec["speak"] = [{"line": ln, "t": round(max(0, a0), 3)}, {"line": ln, "t": round(min(1, a1), 3)}]
+        if fight and cid in place and tw_ > 0:
+            if place[cid][2] == 90 and act in ("punch", "kick"):      # the attacker runs in, then strikes
+                spec["walk"] = [{"from": {"line": ln, "t": 0.0}, "to": {"line": ln, "t": round(tw_, 3)}, "start": [round(cx + px_ - 2.6, 3), round(cy + py_, 3)], "end": [round(cx + px_, 3), round(cy + py_, 3)], "step": 5, "amp": 44}]
+                spec["actFrom"] = {"line": ln, "t": round(tw_, 3)}
+            elif place[cid][2] == -90 and act in ("fall", "hit"):     # the one who is hit reacts at the moment of impact and is thrown back
+                spec["actFrom"] = {"line": ln, "t": round(min(0.8, tw_ + 0.1), 3)}; spec["knock"] = True
         if lk.get("cape"):
             spec["cape"] = lk["cape"]
         C.append(spec); members.append(spec)
@@ -144,21 +177,24 @@ for i, sh in enumerate(PLAN["shots"]):
     push = {"push": 0.22, "pull": -0.2, "dolly": 0.08, "crane": 0.1, "orbit": 0.1, "pan": 0.06, "tilt": 0.08}.get(mv, 0.1)
 
     def mk(kind):
+        if fight and len(members) > 1 and kind in ("medium", "over", "low", "high", "wide"):
+            L_ = next(x for x in members if x["at"][0] < cx); Rr = next((x for x in reversed(members) if x["at"][0] > cx), members[-1])
+            return sk.two_shot(L_, Rr, ln, 0.0, dist=6.8 + 0.3 * len(members), lens=28, push=min(push, 0.06), time=tm)
         if kind == "wide" or not members:
-            return sk.wide((cx, cy, 1.3), ln, 0.0, back=9.5, height=2.6, lens=24, push=push, time=tm, angle=ang)
+            return sk.wide((cx, cy, 1.2), ln, 0.0, back=(6.6 if fight else 7.0), height=1.7, lens=26, push=push, time=tm, angle=ang)
         if kind == "high":
-            return sk.wide((cx, cy, 0.8), ln, 0.0, back=7.5, height=6.2, lens=26, push=push, time=tm, angle=ang)
+            return sk.wide((cx, cy, 0.8), ln, 0.0, back=6.0, height=5.0, lens=26, push=push, time=tm, angle=ang)
         if kind == "close":
-            return sk.closeup(spk, ln, 0.0, dist=1.5, lens=42, side=ang * 0.6, push=max(push, 0.1), time=tm)
+            return sk.closeup(spk, ln, 0.0, dist=2.2, lens=38, side=ang * 0.6, push=max(push, 0.1), time=tm)
         if kind == "low":
-            s = sk.medium(spk, ln, 0.0, dist=2.6, lens=28, side=ang * 0.7, push=push, time=tm); s["cam"][2] = round(s["cam"][2] - 1.15, 3); return s
+            s = sk.medium(spk, ln, 0.0, dist=3.6, lens=28, side=ang * 0.7, push=push, time=tm); s["cam"][2] = round(s["cam"][2] - 0.9, 3); return s
         if kind == "over" and other is not None:
             return sk.over_shoulder(other, spk, ln, 0.0, lens=40, push=push, time=tm)
         if kind == "insert":
-            return sk.insert((cx, cy - 0.4, cz + 1.2), ln, 0.0, dist=1.5, lens=40, push=max(push, 0.1), time=tm)
+            return sk.insert((cx, cy - 0.4, cz + 1.2), ln, 0.0, dist=2.3, lens=36, push=max(push, 0.1), time=tm)
         if len(members) > 1:
             return sk.two_shot(members[0], members[-1], ln, 0.0, dist=3.7 + 0.5 * len(members), lens=30, push=push, time=tm)
-        return sk.medium(spk, ln, 0.0, dist=3.0, lens=32, side=ang * 0.5, push=push, time=tm)
+        return sk.medium(spk, ln, 0.0, dist=3.6, lens=32, side=ang * 0.5, push=push, time=tm)
     s1 = mk(cam)
     px, py = s1["cam"][0] - s1["look"][0], s1["cam"][1] - s1["look"][1]
     nrm = math.hypot(px, py) or 1.0
@@ -189,6 +225,8 @@ for i, sh in enumerate(PLAN["shots"]):
         props_out.append({"type": "story_props", "kind": "deco_" + d["type"], "text": d.get("text", ""), "at": [round(cx, 3), round(cy + 3.6, 3), round(cz, 3)], "show": [span_]})
     for f in sh.get("fx", []) or []:
         at_t = max(0.0, min(dur, float(f.get("at", 0.3))))
+        if fight and tw_ > 0 and f["type"] == "punch":
+            at_t = min(dur, tw_ * dur + 0.05)
         fr = next((x for x in members if x["id"].startswith(str(f.get("from")) + "_")), members[0] if members else None)
         to = next((x for x in members if x["id"].startswith(str(f.get("to")) + "_")), other or fr)
         a = fr["at"] if fr else [cx, cy]; b = to["at"] if to else [cx, cy]

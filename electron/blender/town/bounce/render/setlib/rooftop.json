@@ -1,0 +1,14 @@
+{
+ "use": "rooftop, city roof, skyline, chase, fight above the city",
+ "look": "day",
+ "surface": "concrete",
+ "ambience": null,
+ "stage": [
+  -20,
+  -8,
+  20,
+  8
+ ],
+ "lanes": [],
+ "spots": []
+}

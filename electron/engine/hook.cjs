@@ -56,9 +56,11 @@ function placeHook({ lines, W, H, userSize, px, py, measure, rect, emoji, reserv
   // measure: the function from fonts.measurerFor (text -> width in em, with .cell), or an object { em: thatFunction, cell }
   const mf = typeof measure === 'function' ? measure : (measure && typeof measure.em === 'function' ? measure.em : null);
   const em = mf ? Math.max(1, ...up.map(l => mf(l))) : 0, cell = (measure && (measure.cell || (mf && mf.cell))) || 1.22;
-  const sideM = W * 0.02;
+  // Auto size (no size chosen): fill the screen width but keep a safe gap to both sides. YouTube zooms a short in slightly on upload (about 2% is cut off
+  // each side), so the gap is 2% for that zoom plus ~12px; a chosen size keeps the old small gap.
+  const auto = !(userSize > 0), sideM = W * (auto ? 0.032 : 0.02);
   const fsW = em ? Math.floor((W - 2 * sideM - 2 * outline - reserve) * cell / em) : Math.floor(W * 0.9 / (maxLen * 0.62));
-  let size = userSize > 0 ? userSize * k : Math.min(124 * k, W * 0.88 / (maxLen * 0.64));
+  let size = userSize > 0 ? userSize * k : 124 * k;   // auto: as big as fits (max 124), never past the safe gap
   size = Math.min(size, fsW);
   const safeTop = Math.round(H * 0.04), safeBot = Math.round(H * 0.94), gap = Math.round(H * 0.012);
   let lo = safeTop, hi = safeBot;

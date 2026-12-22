@@ -1,6 +1,6 @@
 // Project page of one "Blocky Story" / "Motion Explainer" video: steps, percent, time left, storyboard approval, and the result.
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, FolderOpen, Copy, Play, Pause } from 'lucide-react';
+import { ArrowLeft, Check, FolderOpen, Copy, Play, Pause, Download } from 'lucide-react';
 import type { ProjectItem } from '../types/clipper';
 import { CreativeStore, creativeSteps, useCreativeRun, etaSeconds } from '../services/creativeStore';
 import { StoryboardPanel } from './StoryboardPanel';
@@ -12,7 +12,7 @@ const btn = `px-3.5 min-h-[40px] rounded-xl bg-[#14231c] hover:bg-[#21332a] bord
 const fmtS = (t: number) => { t = Math.max(0, t); return t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m` : t >= 60 ? `${Math.floor(t / 60)}m ${String(t % 60).padStart(2, '0')}s` : `${t}s`; };
 export const fmtEta = (s: number) => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 90 ? `${Math.round(s / 60)} min` : `${s} s`;
 
-export const CreativeRun: React.FC<{ project: ProjectItem; onBack: () => void; onResume: () => void }> = ({ project, onBack, onResume }) => {
+export const CreativeRun: React.FC<{ project: ProjectItem; mode?: 'progress' | 'result'; onBack: () => void; onResume: () => void; onShowResult?: () => void; onShowProgress?: () => void }> = ({ project, mode = 'progress', onBack, onResume, onShowResult, onShowProgress }) => {
   const api = (window as any).electronAPI;
   const run = useCreativeRun(project.id);
   const c = project.creative!;
@@ -27,7 +27,7 @@ export const CreativeRun: React.FC<{ project: ProjectItem; onBack: () => void; o
     </div>
   );
   const result = run?.phase === 'done' ? run.result : (!run && project.status === 'Finished' && c.video ? c.result || { video: c.video, outDir: c.outDir, title: project.name, caption: '', duration: project.sourceDuration, shots: 0 } : null);
-  if (result) return (
+  if (result && mode === 'result') return (
     <main className="flex-1 overflow-y-auto"><div className="max-w-[900px] mx-auto p-4 md:p-6">{Head}
       <div className={`${card} grid sm:grid-cols-[260px_1fr] gap-4`}>
         <video src={fileUrl(result.video)} controls className="w-full rounded-xl bg-black aspect-[9/16]" />
@@ -36,7 +36,9 @@ export const CreativeRun: React.FC<{ project: ProjectItem; onBack: () => void; o
           {result.duration ? <p className="text-[11px] text-neutral-400 mt-0.5">{Math.round(result.duration)} s{result.shots ? ` - ${result.shots} ${c.kind === 'blocky' ? 'shots' : 'scenes'}` : ''}</p> : null}
           <p className="text-xs text-neutral-200 mt-3 whitespace-pre-wrap">{result.caption}</p>
           <div className="flex gap-2 flex-wrap mt-4">
+            <a className={btn} href={fileUrl(result.video)} download={`${(result.title || project.name || 'video').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.mp4`}><Download className="w-4 h-4" />Download</a>
             <button className={btn} onClick={() => api?.openFolder?.(result.outDir)}><FolderOpen className="w-4 h-4" />Open folder</button>
+            {onShowProgress && <button className={btn} onClick={onShowProgress}>Progress</button>}
             {result.caption && <button className={btn} onClick={() => { try { navigator.clipboard.writeText(`${result.title}\n\n${result.caption}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}>{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}Copy title and text</button>}
           </div>
           <p className="text-[10px] text-neutral-500 mt-3 break-all">{result.outDir}</p>
@@ -48,10 +50,10 @@ export const CreativeRun: React.FC<{ project: ProjectItem; onBack: () => void; o
   const queued = project.status === 'Queued';
   const steps = creativeSteps(c.kind, c.options);
   const live = !!run && run.phase === 'running' && !queued;
-  const paused = !queued && !live;                       // paused, stopped, or not started after a restart
+  const paused = !queued && !live && !result;                       // paused, stopped, or not started after a restart
   const err = run?.phase === 'error' ? run.error : '';
-  const pct = live ? run!.pct : (project.progressPercent || 0);
-  const stepNow = live ? run!.step : Math.max(0, steps.findIndex((_, i) => (i === steps.length - 1 || pct < steps[i + 1].lo)) );
+  const pct = result ? 100 : live ? run!.pct : (project.progressPercent || 0);
+  const stepNow = result ? steps.length : live ? run!.step : Math.max(0, steps.findIndex((_, i) => (i === steps.length - 1 || pct < steps[i + 1].lo)) );
   const eta = live ? etaSeconds(run!) : null;
   const el = live ? Math.round((Date.now() - Math.floor(run!.startedAt)) / 1000) : 0;
   const stepPct = (i: number) => i < stepNow ? 100 : i > stepNow ? 0 : Math.max(0, Math.min(100, Math.round((pct - steps[i].lo) / Math.max(1, steps[i].hi - steps[i].lo) * 100)));
@@ -65,16 +67,17 @@ export const CreativeRun: React.FC<{ project: ProjectItem; onBack: () => void; o
       <div className="flex-1 overflow-y-auto px-4 py-8"><div className="max-w-3xl mx-auto space-y-4">
         <div className="bg-[#09110e] border border-[#15251e] rounded-2xl p-7 space-y-4 shadow-xl">
           <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight break-all leading-snug">{project.name.endsWith('.mp4') ? project.name : `${project.name}.mp4`}</h1>
-          <div className="text-xs text-neutral-400 font-medium">{queued ? 'Waiting for its turn' : paused ? (err ? 'Stopped' : 'Processing paused') : steps[stepNow]?.name}</div>
+          <div className="text-xs text-neutral-400 font-medium">{result ? `All ${steps.length} steps completed · Ready to view & download` : queued ? 'Waiting for its turn' : paused ? (err ? 'Stopped' : 'Processing paused') : steps[stepNow]?.name}</div>
           <div className="w-full h-1.5 bg-[#13211a] rounded-full overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-[#bef264] rounded-full transition-all duration-300" style={{ width: `${pct}%` }} /></div>
           <div className="flex items-baseline gap-3 pt-1">
             <span className="text-4xl md:text-5xl font-black text-white tracking-tight font-mono-num">{pct}%</span>
-            <span className="text-sm text-neutral-400 font-medium">{queued ? 'Queued' : paused ? (err ? 'Stopped' : 'Paused') : `${stepNow} of ${steps.length} steps done`}</span>
+            <span className="text-sm text-neutral-400 font-medium">{result ? 'Finished' : queued ? 'Queued' : paused ? (err ? 'Stopped' : 'Paused') : `${stepNow} of ${steps.length} steps done`}</span>
           </div>
           <div className="text-[11px] text-neutral-400 font-mono-num pt-1 flex items-center justify-between gap-3">
-            <span>{queued ? 'Starts by itself when the running project is finished.' : paused ? 'Paused. Continue carries on from where it stopped.' : eta ? `Estimated time left: ${fmtEta(eta)}  (passed: ${fmtEta(el)})` : 'Estimating remaining time…'}</span>
+            <span>{result ? 'Done.' : queued ? 'Starts by itself when the running project is finished.' : paused ? 'Paused. Continue carries on from where it stopped.' : eta ? `Estimated time left: ${fmtEta(eta)}  (passed: ${fmtEta(el)})` : 'Estimating remaining time…'}</span>
             <span className="text-neutral-500 shrink-0">{c.kind === 'blocky' && c.options?.engine === 'blender' ? 'Blender + FFmpeg' : 'Free voices + FFmpeg'}</span>
           </div>
+          {result && onShowResult && <button className={btn} onClick={onShowResult}><Play className="w-4 h-4" />View result</button>}
           {err && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 whitespace-pre-wrap" role="alert">{err}</div>}
         </div>
 

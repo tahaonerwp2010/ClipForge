@@ -343,7 +343,7 @@ def show_keys(ob, spans):
 LAMPS = []
 TIMES = {
     "day":   {"sun": 3.2, "sunc": "#fff3dc", "rot": (48, 12, -35), "hor": "#d6ecff", "zen": "#5aa8f0", "bg": 1.0, "lamp": 0},
-    "night": {"sun": 1.15, "sunc": "#9aa8ff", "rot": (55, -20, 60), "hor": "#2c3878", "zen": "#0c1230", "bg": 0.9, "lamp": 160},
+    "night": {"sun": 2.6, "sunc": "#b4c0ff", "rot": (55, -20, 60), "hor": "#46569c", "zen": "#1a2250", "bg": 1.5, "lamp": 220},
     "dim":   {"sun": 1.3, "sunc": "#ffcf99", "rot": (50, 15, -30), "hor": "#4a3a2c", "zen": "#20170f", "bg": 0.7, "lamp": 0},
     "dawn":  {"sun": 2.4, "sunc": "#ffb27a", "rot": (78, 8, -70), "hor": "#ffc49a", "zen": "#7fa8e0", "bg": 0.9, "lamp": 20},
     "indoor": {"sun": 2.0, "sunc": "#ffe9c8", "rot": (40, 10, -30), "hor": "#e9dccb", "zen": "#c9b9a5", "bg": 0.8, "lamp": 0},
@@ -1128,6 +1128,9 @@ class Char:
             self.kloc(f0, None, None, z0); self.kloc(drop if act != "hit" else f0 + 5, None, None, z0 + (0.2 if act != "hit" else 0))
             if act == "hit":
                 self.kx(self.root, f0 + 12, -4); self.kx(nk, f0 + 5, -20)
+            if sp.get("knock"):                              # thrown back, away from the one who hit
+                dd = 2.6 if act != "hit" else 0.8; fe = (drop if act != "hit" else f0 + 5) + 6
+                self.kloc(f0, x0, y0, None); self.kloc(fe, x0 - fwd[0] * dd, y0 - fwd[1] * dd, None)
         elif act == "dodge":
             self.kloc(f0, x0, None, None); self.kloc(f0 + 6, x0 + 1.1, None, None); self.kloc(min(f1, f0 + 24), x0 + 1.1, None, None)
             self.kx(self.root, f0 + 6, None, 14 if False else None, None); self.kx(self.root, f0 + 6, 0, 0, math.degrees(rot) - 20)

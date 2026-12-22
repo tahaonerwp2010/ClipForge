@@ -23,6 +23,7 @@ import {
 import { FontPicker } from '../common/FontPicker';
 import { OutroSection } from '../OutroSection';
 import { VoiceoverSection } from '../VoiceoverSection';
+import { StartHookSection } from '../StartHookSection';
 import { ColorPicker } from '../common/ColorPicker';
 
 interface BrandingTabProps {
@@ -30,7 +31,7 @@ interface BrandingTabProps {
   onBrandingChange: (branding: BrandingConfig) => void;
   clipTitle?: string;
   footageRect?: FootageBand;   // where the footage sits (the hook size limit keeps the hook above / below it)
-  only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music' | 'voiceover';   // show a single block (used by the clip editor)
+  only?: 'hook' | 'banner' | 'watermark' | 'outro' | 'music' | 'voiceover' | 'starthook';   // show a single block (used by the clip editor)
   previewFraming?: any;        // the layout/zoom chosen in the editor, so the end-screen preview matches the real clip
   previewVideo?: string;       // the user's own video, shown behind the end message in its preview
 }
@@ -393,7 +394,7 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
                     </>);
                   })() : null}
                 </div>
-                <p className="text-[10px] text-neutral-500 leading-relaxed">The AI writes every hook for the number of lines you choose, in the size you choose. It only makes the text smaller when it would not fit on the screen at all.</p>
+                <p className="text-[10px] text-neutral-500 leading-relaxed">The AI writes every hook for the number of lines you choose, in the size you choose. It only makes the text smaller when it would not fit on the screen at all. With Auto, each hook is made as big as fits and always keeps a safe gap to the screen sides, so YouTube's upload zoom never cuts it off.</p>
               </div>
 
               {/* Position X */}
@@ -814,6 +815,8 @@ export const BrandingTab: React.FC<BrandingTabProps> = ({
       </>)}
 
       {show('outro') && <OutroSection branding={branding} onBrandingChange={onBrandingChange} previewVideo={previewVideo} framing={previewFraming} />}
+
+      {show('starthook') && <StartHookSection branding={branding} onBrandingChange={onBrandingChange} />}
 
       {show('voiceover') && <VoiceoverSection branding={branding} onBrandingChange={onBrandingChange} />}
 

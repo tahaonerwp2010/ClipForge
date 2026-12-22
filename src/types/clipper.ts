@@ -149,6 +149,9 @@ export interface BrandingConfig {
     captionsOn?: boolean; captions?: CaptionConfig; elevenKey?: string;
   };
 
+  // Starting hook: the strongest sentence of the clip plays first as a teaser, then a riser sound + transition lead into the clip from its start
+  startHook?: { enabled: boolean; seconds?: number; transition?: string; transitionSec?: number; sfx?: boolean };
+
   // End screen: a transition at the end of every clip into a screen with a message / logo
   outro?: {
     enabled: boolean; text?: string; subtext?: string; duration?: number; transition?: string; transitionSec?: number;

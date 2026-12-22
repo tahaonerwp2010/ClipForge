@@ -1,0 +1,14 @@
+{
+ "use": "desert, sand dunes, canyon, wild west, pyramid",
+ "look": "day",
+ "surface": "grass",
+ "ambience": null,
+ "stage": [
+  -20,
+  -6,
+  20,
+  8
+ ],
+ "lanes": [],
+ "spots": []
+}

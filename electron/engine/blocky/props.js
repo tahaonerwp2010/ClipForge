@@ -89,5 +89,5 @@
     if (g.userData.flag) g.userData.flag.rotation.y = Math.sin(t * 5) * 0.25;
     g.traverse(o => { if (o.userData.flame) o.scale.y = 1.4 + Math.sin(t * 17 + o.position.x * 9) * 0.35; });
   }
-  window.BLK = Object.assign(window.BLK || {}, { makeProp, poseProp, PROP_TYPES: TYPES, PROP_Y: { number: 3.4 }, PROP_DIST: { number: 12.5, phone: 12, clock: 12, cake: 11, tombstone: 12, gift: 11, heart: 11, money: 10.5, key: 11, letter: 11, door: 15, pizza: 17, trophy: 12, bomb: 11, sword: 13, shield: 12, book: 11, laptop: 12, crown: 11, rocket: 14, potion: 11, treasure: 12, flag: 14, camera: 12, coin: 11, lightbulb: 13, diamond: 11, car: 19, tv: 12 } });
+  window.BLK = Object.assign(window.BLK || {}, { PROP_MAKERS: makers, makeProp, poseProp, PROP_TYPES: TYPES, PROP_Y: { number: 3.4 }, PROP_DIST: { number: 12.5, phone: 12, clock: 12, cake: 11, tombstone: 12, gift: 11, heart: 11, money: 10.5, key: 11, letter: 11, door: 15, pizza: 17, trophy: 12, bomb: 11, sword: 13, shield: 12, book: 11, laptop: 12, crown: 11, rocket: 14, potion: 11, treasure: 12, flag: 14, camera: 12, coin: 11, lightbulb: 13, diamond: 11, car: 19, tv: 12 } });
 })();

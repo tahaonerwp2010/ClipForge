@@ -1,0 +1,14 @@
+{
+ "use": "store, shop, supermarket, grocery, bank, office, counter",
+ "look": "hall",
+ "surface": "tile",
+ "ambience": null,
+ "stage": [
+  -16,
+  -4,
+  16,
+  10
+ ],
+ "lanes": [],
+ "spots": []
+}

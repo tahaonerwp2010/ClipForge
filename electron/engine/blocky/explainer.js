@@ -511,6 +511,33 @@
       ls.forEach((l, i) => { g.shadowBlur = 50 * u; T(l, W / 2, H * 0.44 + (i - (ls.length - 1) / 2) * size * 1.2, size, 'd', '#ffffff', { stroke: c, lw: 5 * u }); }); g.restore(); },
     billboard(s, lt) { kicker(s, lt); const e = NX.pop(lt, 0, 0.6), bw = W * 0.86, bh = H * 0.3, y = H * 0.4; g.save(); g.translate(0, (1 - e) * -500 * u); g.fillStyle = '#3a3a40'; g.fillRect(W / 2 - 140 * u, y + bh / 2, 36 * u, H * 0.3); g.fillRect(W / 2 + 104 * u, y + bh / 2, 36 * u, H * 0.3);
       card(W / 2 - bw / 2, y - bh / 2, bw, bh, { fill: PAL.acc, r: 18 * u, stroke: '#222', lw: 8 }); NX.para(NX.up(s), W / 2, y, bw - 90 * u, NX.sz(NX.txt(s)) * 0.85, 'd', txtc()); for (let i = 0; i < 6; i++) { const x = W / 2 - bw / 2 + 60 * u + i * (bw - 120 * u) / 5; NX.glow(x, y - bh / 2 - 26 * u, 60 * u, '#fff3a0', 0.5 + 0.4 * Math.sin(lt * 5 + i)); g.fillStyle = '#fff3a0'; g.beginPath(); g.arc(x, y - bh / 2 - 26 * u, 12 * u, 0, 7); g.fill(); } g.restore(); },
+    custom(s, lt) { // AI-drawn scene: a list of simple shapes, each with its own entrance, appearing in order
+      const D = s.data || {}, items = D.items || []; kicker(s, lt);
+      const col = c => c === 'acc' ? PAL.acc : c === 'acc2' ? PAL.acc2 : c === 'dim' ? PAL.dim : /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : PAL.ink;
+      if (D.title) { const tt = String(D.title).toUpperCase(); T(tt, W / 2, H * 0.1, fitSize(tt, 'd', 84 * u, W * 0.86), 'd', PAL.ink); }
+      items.forEach((it, i) => {
+        const k0 = rv(lt, it.at != null ? it.at : 0.06 + i * 0.06, 0.32); if (k0 <= 0) return;
+        const k = eo(k0), an = it.anim || 'pop'; let x = it.x * W, y = it.y * H, sc = 1, rot = (it.rot || 0) * Math.PI / 180, al = Math.min(1, k0 * 4), sy = 1;
+        if (an === 'pop') sc = Math.max(0, eb(k0)); else if (an === 'slide_l') x -= (1 - k) * W * 0.7; else if (an === 'slide_r') x += (1 - k) * W * 0.7;
+        else if (an === 'slide_up') y += (1 - k) * H * 0.5; else if (an === 'slide_down') y -= (1 - k) * H * 0.5; else if (an === 'spin') { rot += (1 - k) * 6.28; sc = k; }
+        else if (an === 'grow') { sy = Math.max(0.001, k); y += (1 - k) * (it.h || 0.1) * H / 2; } else if (an === 'float') { y += Math.sin(lt * 5 + i) * 12 * u; sc = k; }
+        if (k0 >= 1 && an === 'pulse') sc = 1 + 0.06 * Math.sin(lt * 8 + i); else if (an === 'pulse') sc = Math.max(0, eb(k0));
+        const w = (it.w || 0.2) * W, h = (it.h || 0.1) * H, c = col(it.color);
+        g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc * sy); g.globalAlpha = al;
+        const sh = it.shape || 'rect';
+        if (sh === 'rect') { g.fillStyle = c; g.fillRect(-w / 2, -h / 2, w, h); }
+        else if (sh === 'round') { rr(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.3); g.fillStyle = c; g.fill(); }
+        else if (sh === 'circle') { g.beginPath(); g.ellipse(0, 0, w / 2, h / 2, 0, 0, 6.2832); g.fillStyle = c; g.fill(); }
+        else if (sh === 'tri') { g.beginPath(); g.moveTo(0, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.closePath(); g.fillStyle = c; g.fill(); }
+        else if (sh === 'star') { g.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.45 : 1, a = -1.5708 + j * 0.6283; g.lineTo(Math.cos(a) * r * w / 2, Math.sin(a) * r * h / 2); } g.closePath(); g.fillStyle = c; g.fill(); }
+        else if (sh === 'arrow') { g.beginPath(); g.moveTo(-w / 2, -h * 0.18); g.lineTo(w * 0.1, -h * 0.18); g.lineTo(w * 0.1, -h / 2); g.lineTo(w / 2, 0); g.lineTo(w * 0.1, h / 2); g.lineTo(w * 0.1, h * 0.18); g.lineTo(-w / 2, h * 0.18); g.closePath(); g.fillStyle = c; g.fill(); }
+        else if (sh === 'line') { g.strokeStyle = c; g.lineWidth = Math.max(4 * u, h); g.lineCap = 'round'; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2 + w * k, 0); g.stroke(); }
+        else if (sh === 'icon') { ic(it.icon || 'star', 0, 0, Math.min(w, h) / 2, c, 8 * u); }
+        else if (sh === 'text') { const tx = String(it.text || '').toUpperCase(); T(tx, 0, 0, fitSize(tx, it.font === 'm' ? 'm' : 'd', Math.max(24 * u, h), w), it.font === 'm' ? 'm' : 'd', c); }
+        if (it.text && sh !== 'text') { const tx = String(it.text).toUpperCase(); T(tx, 0, 0, fitSize(tx, 'd', Math.max(22 * u, h * 0.4), w * 0.9), 'd', PAL.light ? '#ffffff' : PAL.bg); }
+        g.restore();
+      });
+    },
     stamp(s, lt) { const k = rv(lt, 0.35, 0.18), e = 1 + 2.2 * (1 - eo(k)), size = NX.sz(NX.txt(s)) * 0.95; kicker(s, lt); g.save(); g.translate(W / 2 + (lt > 0.5 && lt < 0.7 ? Math.sin(lt * 120) * 10 * u : 0), H * 0.44); g.rotate(-0.16); g.scale(e, e); g.globalAlpha = k > 0 ? Math.min(1, k * 3) : 0;
       const ls = wrap(NX.up(s), 'd', size, W * 0.7), hh = ls.length * size * 1.15 + 90 * u, ww = W * 0.8; g.strokeStyle = '#e0302a'; g.lineWidth = 14 * u; rr(-ww / 2, -hh / 2, ww, hh, 24 * u); g.stroke(); g.lineWidth = 4 * u; rr(-ww / 2 + 22 * u, -hh / 2 + 22 * u, ww - 44 * u, hh - 44 * u, 14 * u); g.stroke();
       ls.forEach((l, i) => T(l, 0, (i - (ls.length - 1) / 2) * size * 1.15, size, 'd', '#e0302a')); g.restore(); if (lt > 0.5) { g.save(); g.globalAlpha = 0.25 * (1 - rv(lt, 0.5, 0.5)); g.strokeStyle = '#e0302a'; g.lineWidth = 6 * u; g.beginPath(); g.arc(W / 2, H * 0.44, (lt - 0.5) * W * 1.2, 0, 7); g.stroke(); g.restore(); } },
