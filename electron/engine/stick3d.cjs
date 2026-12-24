@@ -69,7 +69,7 @@ function serve(planJson) {
     const u = decodeURIComponent(q.url.split('?')[0]);
     if (u === '/plan.json') { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return r.end(planJson); }
     const f = path.join(ROOT, u);
-    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { (srv.missing ||= []).length < 8 && srv.missing.push(u); r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
   });
   return new Promise(res => srv.listen(0, '127.0.0.1', () => res(srv)));
@@ -117,9 +117,10 @@ async function renderStick({ S, o, gemini, total, fps, projDir, quality = 'good'
   try {
     const open = async () => {
       const win = new BrowserWindow({ show: false, width: 640, height: 1080, webPreferences: { backgroundThrottling: false, contextIsolation: true } });
-      let errs = []; win.webContents.on('console-message', (e, l, m) => { if (/rror|rejected|Failed/.test(m) && !/GPU stall|404/.test(m)) errs.push(String(m).slice(0, 200)); });
+      let errs = []; win.webContents.on('console-message', (e, l, m) => { if ((l >= 2 || /rror|rejected|Failed|WebGL|context/i.test(m)) && !/GPU stall/.test(m) && errs.length < 12) errs.push(String(m).slice(0, 220)); });
+      win.webContents.on('render-process-gone', (e, d) => errs.push('the drawing process stopped (' + (d && d.reason) + ')')); win.webContents.on('did-fail-load', (e, c, d, u) => errs.push('could not load ' + String(u).slice(-60) + ' (' + d + ')'));
       await win.loadURL(`http://127.0.0.1:${port}/index.html?w=${width}&film=film_auto&nocap=1`);
-      for (let i = 0; i < 400; i++) { if (await win.webContents.executeJavaScript('!!window.ready')) break; if (i === 399) throw new Error('The 3D scene did not start. ' + errs.join(' | ')); await sleep(250); }
+      for (let i = 0; i < 400; i++) { if (await win.webContents.executeJavaScript('!!window.ready')) break; if (i === 399) { let gl = '?'; try { gl = await win.webContents.executeJavaScript("(()=>{const c=document.createElement('canvas');return c.getContext('webgl2')?'webgl2 ok':c.getContext('webgl')?'webgl ok':'NO WEBGL'})()"); } catch {} const why = [gl, srv.missing && srv.missing.length ? 'missing files: ' + srv.missing.join(', ') : '', ...errs].filter(Boolean).join(' | '); log('3D scene did not start: ' + why); throw new Error('The 3D scene did not start. ' + why.slice(0, 400)); } await sleep(250); }
       wins.push(win); return win;
     };
     const first = await open(); for (let i = 1; i < nWin; i++) { try { await open(); } catch { break; } }

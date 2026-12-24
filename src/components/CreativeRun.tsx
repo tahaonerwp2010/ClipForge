@@ -1,6 +1,6 @@
 // Project page of one "Blocky Story" / "Motion Explainer" video: steps, percent, time left, storyboard approval, and the result.
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, FolderOpen, Copy, Play, Pause, Download } from 'lucide-react';
+import { ArrowLeft, Check, FolderOpen, Copy, Play, Pause, Download, Terminal, ChevronUp, ChevronDown } from 'lucide-react';
 import type { ProjectItem } from '../types/clipper';
 import { CreativeStore, creativeSteps, useCreativeRun, etaSeconds } from '../services/creativeStore';
 import { StoryboardPanel } from './StoryboardPanel';
@@ -18,6 +18,7 @@ export const CreativeRun: React.FC<{ project: ProjectItem; mode?: 'progress' | '
   const c = project.creative!;
   const [, tick] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
   const title = c.kind === 'blocky' ? 'Blocky Story' : 'Motion Explainer';
   const Head = (
@@ -63,6 +64,7 @@ export const CreativeRun: React.FC<{ project: ProjectItem; mode?: 'progress' | '
       <div className="h-12 border-b border-[#111e18] bg-[#050b08]/80 px-4 flex items-center gap-3 shrink-0">
         <button onClick={onBack} className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-[#111e18] cursor-pointer" title="Back to Projects"><ArrowLeft className="w-4 h-4" /></button>
         <span className="text-xs font-bold text-neutral-200 tracking-wide">{title} <span className="text-[10px] font-semibold text-[#8fd0a4]">by taha.ai</span></span>
+        <button type="button" onClick={() => setShowLogs(v => !v)} className={`ml-auto px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer ${showLogs ? 'bg-[#3f9a5a]/20 text-[#8fd0a4] border border-[#3f9a5a]/40' : 'text-neutral-400 hover:text-white bg-[#0c1611] border border-[#192c23]'}`}><Terminal className="w-3 h-3" /><span>Logs ({run?.logs?.length || 0})</span>{showLogs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}</button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-8"><div className="max-w-3xl mx-auto space-y-4">
         <div className="bg-[#09110e] border border-[#15251e] rounded-2xl p-7 space-y-4 shadow-xl">
@@ -80,6 +82,13 @@ export const CreativeRun: React.FC<{ project: ProjectItem; mode?: 'progress' | '
           {result && onShowResult && <button className={btn} onClick={onShowResult}><Play className="w-4 h-4" />View result</button>}
           {err && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 whitespace-pre-wrap" role="alert">{err}</div>}
         </div>
+
+        {showLogs && <div className="bg-[#09110e] border border-[#15251e] rounded-2xl p-4 shadow-xl">
+          <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-neutral-200">Logs</span>
+            <button type="button" className="text-[11px] text-[#8fd0a4] hover:underline cursor-pointer" onClick={() => { try { navigator.clipboard.writeText([...(run?.logs || []), err].filter(Boolean).join('\n')); } catch { /* ignore */ } }}>Copy</button></div>
+          <div className="max-h-72 overflow-y-auto font-mono text-[11px] leading-relaxed text-neutral-300 space-y-0.5">
+            {(run?.logs?.length || err) ? <>{(run?.logs || []).map((l, i) => <div key={i} className="break-words">{l}</div>)}{err && <div className="text-red-300 break-words">{err}</div>}</> : <div className="text-neutral-500">No log lines yet. They appear here while the video is made (they are cleared when the app restarts).</div>}
+          </div></div>}
 
         {live && run!.board && <StoryboardPanel board={run!.board} onGo={() => CreativeStore.decide(true, project.id)} onCancel={() => CreativeStore.decide(false, project.id)} />}
 

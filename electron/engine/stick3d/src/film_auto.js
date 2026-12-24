@@ -60,7 +60,11 @@ const MOVE = { walk: 1, sneak: .7, march: 1.05, crawl: .4, carry: .9, drive: 0, 
 
 // ---- worlds are built once per place + light and shared by all shots in it
 const worlds = {}, wid = s => [s.place, s.time, s.weather].join('|');
-const worldFor = sh => worlds[wid(sh)] ||= (() => { const P = PLACES[sh.place] || PLACES.camp, W = P.make({ time: sh.time === 'auto' ? undefined : sh.time, weather: sh.weather === 'auto' ? undefined : sh.weather }); return { ...W, P, shots: [], people: {}, id: wid(sh) }; })();
+const worldFor = sh => worlds[wid(sh)] ||= { P: PLACES[sh.place] || PLACES.camp, par: { time: sh.time === 'auto' ? undefined : sh.time, weather: sh.weather === 'auto' ? undefined : sh.weather }, shots: [], people: {}, id: wid(sh), built: false };
+// a world is built when its first frame is needed and thrown away when the film has moved on (a weak PC cannot keep 15 worlds in memory)
+const ensure = W => { if (!W.built) { const M = W.P.make(W.par); Object.assign(W, M); W.people = {}; W.built = true; W.last = Math.max(...W.shots.map(q => q.bb || q.b)); } return W; };
+const dispose = W => { if (!W.built) return; try { W.s.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { for (const k of Object.keys(x)) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose && x.dispose(); }); }); } catch (e) { } for (const k of ['s', 'ground', 'stage', 'update', 'narrow']) delete W[k]; W.people = {}; W.built = false; };
+const sweep = f => { for (const W of Object.values(worlds)) if (W.built && f > W.last + 12) dispose(W); };
 
 const cast = plan.cast, persona = {};   // one drawn person per (world, character)
 const personIn = (W, id) => W.people[id] ||= (() => { const c = cast[id] || { who: 'hoodie' }, L = look(c), p = person(W.s, L, c.h || 1.62); return { p, L, c, x: 0, last: null }; })();
@@ -83,7 +87,7 @@ const gesture = (sh, id, lf, isSpeaker) => {   // keys that ease between gesture
 const sets = {};
 const build = () => { for (const sh of plan.shots) { const W = worldFor(sh); sh.W = W; W.shots.push(sh); }
   for (const W of Object.values(worlds)) {
-    sets[W.id] = { s: W.s, frame(f) { const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0], t = f / 30, cam = camFor(W, sh, f); W.update(t, cam); const lf = f - sh.a, ids = sh.who, n = ids.length, spots = (W.narrow ? SPOTS_N : SPOTS)[Math.min(3, n - 1)] || [0];
+    sets[W.id] = { get s() { return ensure(W).s; }, frame(f) { ensure(W); sweep(f); const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0], t = f / 30, cam = camFor(W, sh, f); W.update(t, cam); const lf = f - sh.a, ids = sh.who, n = ids.length, spots = (W.narrow ? SPOTS_N : SPOTS)[Math.min(3, n - 1)] || [0];
       Object.values(W.people).forEach(q => q.p.grp.visible = false);
       ids.forEach((id, i) => { const q = personIn(W, id), isSp = id === sh.speaker, a = sh.act[id] || 'idle', lt = lf / 30; q.p.grp.visible = true;
         for (const k of Object.keys(q.L)) delete q.L[k]; Object.assign(q.L, look(q.c, sh.outfit[id] || (i === 0 ? sh.hero : undefined)));
@@ -95,7 +99,7 @@ const build = () => { for (const sh of plan.shots) { const W = worldFor(sh); sh.
         const air = ['jump', 'celebrate', 'dance', 'backflip', 'cheer'].includes(a) ? Math.abs(Math.sin(lt * (a === 'dance' ? 5 : 6))) * (a === 'cheer' ? .08 : .22) : 0, y = W.ground(x, sz) + air;
         const mouth = isSp ? talk(f, sh.sp[0], sh.sp[1], i + 1) : undefined;
         q.p.at(x, y, sz).pose({ ...pose, face: mouth && !['laugh', 'shock', 'grin', 'grit', 'dizzy'].includes(face) ? face : face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (x - sx) / (1.62 / 880), f, { wind: .06 }), ...(air ? { air: true } : {}) }); });
-    }, cam: f => { const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0]; return camFor(W, sh, f); } };
+    }, cam: f => { ensure(W); const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0]; return camFor(W, sh, f); } };
   } return sets; };
 export { build };
 // each shot in the film: when it is drawn, which world. Neighbouring shots in different worlds dissolve into each other for 5 frames.
