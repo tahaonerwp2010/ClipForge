@@ -1,4 +1,7 @@
 ## What's new
+- **3D Stickman: the AI designs the world from your script.** It now reads every line, picks the best of 70+ places, and when the story needs something new (a lighthouse, a school bus, a spaceship...) it designs a new place and even writes the 3D object code. Each new design is test-drawn first; broken ones are sent back to the AI to fix (2 tries), then replaced by a ready-made place. 36 ready-made 3D objects added (lighthouse, ship, rocket, castle, pyramid, igloo, ferris wheel and more).
+
+- **New render engine: 3D Stickman world** (Blocky Story > Render engine). Cartoon stickmen with thick outlines act inside real, detailed 3D places (60+ places: farm, camp, lake, forests, snow village, desert, canyon, haunted woods, graveyard, railway, old west, market, festival, pirate beach, city and more, day or night, sun, rain, fog or snow) with a flying camera. People walk in, talk with hand gestures, react with faces and move to the story. Based on the stickman-3d-world kit (three.js, MIT code). Nothing extra to install; it works best with a graphics card.
 
 - **ClipForge is now completely free:** the Pro system is switched off. No Pro tags, no Buy Pro button, no trial timer, and every feature (dynamic captions, split screen, 1440p / 4K, Auto Hook, effects, AI reframing) works for everyone.
 

@@ -2,7 +2,7 @@
 // The screen stays mounted while hidden so a running job keeps showing its progress when you come back.
 import React, { useEffect, useRef, useState } from 'react';
 import { card, ring, btn, lab, field, Seg, Toggle, Slider, Color, StepTabs, FOREST_BG, FontSelect } from './creative/shared';
-import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film, UserPlus, Ban, Users, Captions, CaseUpper, ScanFace, ListChecks, Flag } from 'lucide-react';
+import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film, UserPlus, Ban, Users, Captions, CaseUpper, ScanFace, ListChecks, Flag, PersonStanding } from 'lucide-react';
 import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
 import { StoryboardPanel } from './StoryboardPanel';
@@ -40,8 +40,15 @@ const BlenderCard: React.FC<{ o: any; set: (k: string, v: any) => void; api: any
       <span className={lab}>Render engine</span>
       <div className="grid sm:grid-cols-2 gap-3">
         {eng('fast', 'Fast (built-in 3D)', 'Ready in a few minutes. No extra program needed.', Zap)}
+        {eng('stick3d', '3D Stickman world', 'Cartoon stickmen who talk and act inside detailed 3D places (60+ places: forests, farms, lakes, snow, desert, railway, village, haunted woods and more) with a flying camera, like the viral stickman reels. Nothing extra to install. Slower than Fast: roughly 30 to 60 minutes for a 60 second video on a computer with a graphics card.', PersonStanding)}
         {eng('blender', 'Studio quality (Blender)', 'Real Roblox-style animation: detailed characters, sets, springy movement and automatic camera cuts. First use downloads the characters (about 140 MB, one time). Slow: about 1 hour for a 90 second video.', Film)}
       </div>
+      {o.engine === 'stick3d' && (
+        <div className="rounded-2xl border border-[#263c32] bg-[#0e1813] p-3.5 space-y-3">
+          <div><span className={lab}>Picture quality</span><Seg value={o.blenderQuality} onChange={v => set('blenderQuality', v)} items={[['draft', 'Draft (fastest)'], ['good', 'Good (recommended)'], ['best', 'Best (slowest)']]} /></div>
+          <p className="text-[11px] text-neutral-500 leading-snug">The places are picked from your story (the set of each scene decides if it is on a farm, at a lake, in the camp, in snow, rain or at night). Characters walk in, talk with hand gestures, react and the camera glides. It works best with a graphics card. You can keep working in other tabs while it renders.</p>
+        </div>
+      )}
       {o.engine === 'blender' && (
         <div className="rounded-2xl border border-[#263c32] bg-[#0e1813] p-3.5 space-y-3">
           {busy && !st && <div className="flex items-center gap-2 text-xs text-neutral-300"><Loader2 className="w-4 h-4 animate-spin" />Looking for Blender on this computer...</div>}
@@ -164,7 +171,7 @@ export const BlockyStudio: React.FC<{ visible: boolean; onBack: () => void; onSe
             <div><span className={lab}>Smoothness</span><Seg value={String(o.fps)} onChange={v => set('fps', +v)} items={[['24', '24 fps (faster)'], ['30', '30 fps (smooth)']]} /></div>
             <div><span className={lab}>Size</span><Seg value={String(o.size)} onChange={v => set('size', +v)} items={[['720', '720p (faster)'], ['1080', '1080p (sharper, slower)']]} /></div>
             <div><label className={lab} htmlFor="bk-handle">@name on screen (optional)</label><input id="bk-handle" className={field} value={o.handle} onChange={e => set('handle', e.target.value.replace(/\s+/g, ''))} placeholder="yourname" /></div>
-            {o.engine !== 'blender' && <Toggle Icon={ListChecks} on={o.storyboard} onChange={v => set('storyboard', v)} text="Show a storyboard to approve before the video renders" />}
+            {o.engine !== 'blender' && o.engine !== 'stick3d' && <Toggle Icon={ListChecks} on={o.storyboard} onChange={v => set('storyboard', v)} text="Show a storyboard to approve before the video renders" />}
             <Toggle Icon={Flag} on={o.end} onChange={v => set('end', v)} text="End screen" />
             {o.end && <div className="grid sm:grid-cols-2 gap-3"><input aria-label="End screen text" className={field} value={o.endText} onChange={e => set('endText', e.target.value)} placeholder="THE END" /><input aria-label="End screen small text" className={field} value={o.endSub} onChange={e => set('endSub', e.target.value)} placeholder="Follow for more (optional)" /></div>}
           </>}

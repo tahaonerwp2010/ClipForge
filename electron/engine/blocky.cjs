@@ -263,7 +263,7 @@ async function runBlocky(job, emit) {
       (sh.fx || []).forEach((f, k) => { const m = sw.find(w => f.on && nrm(w.w) && (nrm(f.on).includes(nrm(w.w)) || nrm(w.w).includes(nrm(f.on).split(' ')[0] || '~~'))); f.at = Math.max(0.15, (m ? m.t0 : sh.a0 + (sh.a1 - sh.a0) * (0.35 + 0.15 * k)) - sh.t0 - (f.type === 'beam' ? 0.45 : 0.05)); if (f.type === 'beam' || f.type === 'blast') f.dur = Math.min(f.type === 'beam' ? 1.9 : 2.0, Math.max(1.2, sh.t1 - sh.t0 - f.at)); });
     });
     const speechEnd = t; const endOn = !!o.end; const endDur = endOn ? 2.0 : 0; const total = +(speechEnd + endDur).toFixed(2);
-    const W = o.size === 1080 ? 1080 : 720, H = W === 1080 ? 1920 : 1280, fps = (o.fps === 24 || o.engine === 'blender') ? 24 : 30;
+    const W = o.size === 1080 ? 1080 : 720, H = W === 1080 ? 1920 : 1280, fps = (o.fps === 24 || o.engine === 'blender' || o.engine === 'stick3d') ? 24 : 30;
 
     // 4) voice track
     const ins = [], parts = []; audio.forEach(a => ins.push('-i', a.file));
@@ -309,12 +309,13 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     if (musFile) { inputs.push('-stream_loop', '-1', '-i', musFile); mus = ai++; }
     const s0 = ai; sfx.forEach(s => { inputs.push('-i', s.file); ai++; });
     let af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
-    if (o.engine === 'blender') {
+    if (o.engine === 'blender' || o.engine === 'stick3d') {
+      const ST = o.engine === 'stick3d';
       // Studio quality: Blender draws every picture, then the captions / handle / end card go on top and everything is mixed with the sound
       const BL = require('../blender/locate.cjs'), BRUN = require('../blender/run.cjs');
-      stage('Blender', 53, 'Looking for Blender');
-      let det = job.blenderPath ? BL.check(job.blenderPath) : null; if (!det || !det.ok) det = BL.detect();
-      if (!det.ok) throw new Error(det.tooOld ? `Your Blender (${det.version}) is too old. Install Blender ${det.minVersion} or newer.` : 'Blender is not installed. Open Blocky Story > Render engine and press "Download Blender".');
+      stage(ST ? 'Rendering' : 'Blender', 53, ST ? 'Starting the 3D engine' : 'Looking for Blender');
+      let det = ST ? { ok: true, path: '' } : (job.blenderPath ? BL.check(job.blenderPath) : null); if (!det || !det.ok) det = BL.detect();
+      if (!ST && !det.ok) throw new Error(det.tooOld ? `Your Blender (${det.version}) is too old. Install Blender ${det.minVersion} or newer.` : 'Blender is not installed. Open Blocky Story > Render engine and press "Download Blender".');
       const q = ['draft', 'good', 'best'].includes(o.blenderQuality) ? o.blenderQuality : 'good';
       BRUN.sweep([P.workRoot(), path.join(P.workRoot(), '..')]);
       const need = Math.ceil((speechEnd + 0.35) * fps) * 0.35e6 + 400e6;
@@ -323,7 +324,12 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
       const projDir = path.join(keep ? BRUN.existingRoot(job.resumeId, tmp.dir) : tmp.dir, keep ? 'creative_bl_' + String(job.resumeId).replace(/[^\w-]/g, '_') : 'blocky_bl_' + stamp + '_' + Math.random().toString(36).slice(2, 5), 'bl'); fs.mkdirSync(projDir, { recursive: true });
       blenderTmp = path.dirname(projDir);
       let fr = null;
-      try { // Town Story engine: Roblox-style avatars, sets and animation
+      if (ST) { // 3D Stickman: stickmen inside real 3D places
+        stage('Rendering', 55, 'Building the 3D world');
+        fr = await require('./stick3d.cjs').renderStick({ S, o, gemini: job.gemini, total: speechEnd + 0.35, fps, projDir, quality: q, log: m => log('3D Stickman', m, 'info'), checkCancel,
+          onProgress: (f, n, tot) => stage('Rendering', 56 + 34 * f, `Drawing the 3D animation (${n} of ${tot} pictures)`) });
+      }
+      if (!ST) try { // Town Story engine: Roblox-style avatars, sets and animation
         const TW = require('../blender/town.cjs'), TP = require('./townplan.cjs');
         if (!TW.assetsOk()) stage('Rendering', 54, 'Downloading the animation characters (one time)');
         await TW.ensureAssets({ log: m => log('Animation', m, 'info'), onProgress: (f, g, t) => stage('Rendering', 54 + 1.5 * f, `Downloading the animation characters ${Math.round(f * 100)}%` + (t ? ` (${Math.round(g / 1e6)} of ${Math.round(t / 1e6)} MB)` : '')) });
@@ -343,7 +349,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
         log('Animation', `The animation engine could not run (${String(e.message || e).slice(0, 300)}). Using the basic Blender scenes instead.`, 'warn');
         fr = null;
       }
-      if (!fr) {
+      if (!fr && !ST) {
       const bplan = { fps, total, speechEnd, cast: Object.fromEntries(S.order.map(id => [id, { gender: S.cast[id].gender, look: S.cast[id].look }])), shots: plan.shots.map((s, i) => Object.assign({}, s, { text: S.shots[i].text })), words: plan.words, crowd: plan.crowd, crowdLooks: plan.crowdLooks, look: plan.look };
       fs.writeFileSync(path.join(projDir, 'plan.json'), JSON.stringify(bplan));
       stage('Rendering', 55, 'Blender is building the scene');

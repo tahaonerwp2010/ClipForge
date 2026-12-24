@@ -75,7 +75,7 @@ export const CreativeRun: React.FC<{ project: ProjectItem; mode?: 'progress' | '
           </div>
           <div className="text-[11px] text-neutral-400 font-mono-num pt-1 flex items-center justify-between gap-3">
             <span>{result ? 'Done.' : queued ? 'Starts by itself when the running project is finished.' : paused ? 'Paused. Continue carries on from where it stopped.' : eta ? `Estimated time left: ${fmtEta(eta)}  (passed: ${fmtEta(el)})` : 'Estimating remaining time…'}</span>
-            <span className="text-neutral-500 shrink-0">{c.kind === 'blocky' && c.options?.engine === 'blender' ? 'Blender + FFmpeg' : 'Free voices + FFmpeg'}</span>
+            <span className="text-neutral-500 shrink-0">{c.kind === 'blocky' && c.options?.engine === 'stick3d' ? '3D engine + FFmpeg' : c.options?.engine === 'blender' ? 'Blender + FFmpeg' : 'Free voices + FFmpeg'}</span>
           </div>
           {result && onShowResult && <button className={btn} onClick={onShowResult}><Play className="w-4 h-4" />View result</button>}
           {err && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 whitespace-pre-wrap" role="alert">{err}</div>}

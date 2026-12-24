@@ -13,6 +13,9 @@ export interface CreativeRunState {
 export interface CStep { name: string; lo: number; hi: number }
 // The steps of a video and which part of the 0-100% each one covers (the engine's percent is mapped onto them)
 export function creativeSteps(kind: CreativeKind, o: any): CStep[] {
+  if (kind === 'blocky' && o?.engine === 'stick3d') return [
+    { name: 'Writing the script', lo: 0, hi: 10 }, { name: 'Recording the voices', lo: 10, hi: 50 }, { name: 'Planning the scenes', lo: 50, hi: 53 },
+    { name: 'Drawing the 3D world', lo: 53, hi: 91 }, { name: 'Making the video', lo: 91, hi: 99 }, { name: 'Finishing', lo: 99, hi: 100 }];
   if (kind === 'blocky' && o?.engine === 'blender') return [
     { name: 'Writing the script', lo: 0, hi: 10 }, { name: 'Recording the voices', lo: 10, hi: 50 }, { name: 'Planning the scenes', lo: 50, hi: 53 },
     { name: 'Drawing the pictures (Blender)', lo: 53, hi: 91 }, { name: 'Making the video', lo: 91, hi: 99 }, { name: 'Finishing', lo: 99, hi: 100 }];
@@ -24,6 +27,7 @@ export const stepIndex = (steps: CStep[], pct: number) => { let k = 0; steps.for
 
 // First guess (seconds) before real progress gives a better one
 export function firstEstimate(kind: CreativeKind, o: any): number {
+  if (kind === 'blocky' && o?.engine === 'stick3d') return 2400 * (o.blenderQuality === 'draft' ? 0.5 : o.blenderQuality === 'best' ? 2 : 1);
   if (kind === 'blocky' && o?.engine === 'blender') return 3600 * (o.blenderQuality === 'draft' ? 0.35 : o.blenderQuality === 'best' ? 2.2 : 1);
   return kind === 'blocky' ? 420 : 300;
 }
