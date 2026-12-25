@@ -16,8 +16,8 @@ const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff\
 
 // Which part of the clip (seconds from the clip start) is the powerful sentence? Sentences are scored by how much they say what the hook / title / keywords say,
 // by emphasis (?, !, numbers, strong words) and by length. words: [{word|text, start, end}] in source time.
-function plan({ words, start, end, hookText, title, keywords, seconds = 4 }) {
-  const max = Math.max(2.5, Math.min(9, +seconds || 4)), min = Math.min(2.2, max);
+function plan({ words, start, end, hookText, title, keywords }) {
+  const max = 9, min = 2.2;                       // the length follows the sentence itself (the whole powerful moment), never cut in the middle unless it runs past 9 s
   const ws = (words || []).filter(w => w.start >= start - 0.01 && w.end <= end + 0.3);
   if (ws.length < 6) return null;
   const txt = w => String(w.word != null ? w.word : w.text != null ? w.text : '');
@@ -50,7 +50,8 @@ async function apply({ out, span, branding, workDir, log }) {
   if (!(T > 1) || full < T + 1.5) return false;
   const tr = Math.min(0.9, Math.max(0.15, +o.transitionSec || 0.35)), trn = TRANS[o.transition] || 'fadewhite';
   const sfxOn = o.sfx !== false && hasA;
-  const ris = sfxOn ? pick('riser', Math.max(0.9, T - 0.1)) : null, hit = sfxOn ? (SFX.list().find(x => x.name === 'impact') || pick('hit', 1.8)) : null;
+  const mine = sfxOn ? SFX.list().find(x => x.name === 'starthook_riser') : null;
+  const ris = mine || (sfxOn ? pick('riser', Math.max(0.9, T - 0.1)) : null), hit = mine ? null : sfxOn ? (SFX.list().find(x => x.name === 'impact') || pick('hit', 1.8)) : null;
   fs.mkdirSync(workDir, { recursive: true });
   const tmp = out.replace(/\.mp4$/i, '') + '.sh.mp4', total = T + full - tr, cut = T - tr / 2;
   const vn = `fps=${fps},format=yuv420p,settb=AVTB`;
@@ -59,7 +60,7 @@ async function apply({ out, span, branding, workDir, log }) {
   if (hasA) {
     g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS[ta];[ab]asetpts=PTS-STARTPTS[ma];[ta][ma]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
     lab.push('[am]');
-    const add = (x, endAt) => { if (!x) return; const i = n++; inputs.push('-i', x.path); const ms = Math.max(0, Math.round((endAt - (x.dur || 1)) * 1000)); g += `;[${i}:a]${AF},volume=${(Math.pow(10, ((x.gainDb || 0) + 4) / 20)).toFixed(3)},adelay=${ms}|${ms},apad=whole_dur=${total.toFixed(3)}[s${i}]`; lab.push(`[s${i}]`); };
+    const add = (x, endAt) => { if (!x) return; const i = n++; inputs.push('-i', x.path); const lead = endAt - (x.dur || 1), ms = Math.max(0, Math.round(lead * 1000)), tr0 = lead < 0 ? `atrim=start=${(-lead).toFixed(3)},asetpts=PTS-STARTPTS,` : ''; g += `;[${i}:a]${AF},${tr0}volume=${(Math.pow(10, ((x.gainDb || 0) + 4) / 20)).toFixed(3)},adelay=${ms}|${ms},apad=whole_dur=${total.toFixed(3)}[s${i}]`; lab.push(`[s${i}]`); };
     add(ris, cut); add(hit, cut + (hit ? Math.min(0.9, hit.dur || 1) : 0));
     g += `;${lab.join('')}amix=inputs=${lab.length}:duration=first:dropout_transition=0,volume=${lab.length}[ao]`;
   }

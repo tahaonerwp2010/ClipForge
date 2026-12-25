@@ -659,5 +659,17 @@
   "natural": 0.42,
   "tier": "core",
   "desc": "short double buzzer for a wrong answer or a mistake, clean and not boomy"
+ },
+ {
+  "file": "starthook_riser.mp3",
+  "name": "starthook_riser",
+  "roles": [
+   "starthook"
+  ],
+  "dur": 2.8,
+  "gainDb": -6,
+  "natural": 2.8,
+  "tier": "core",
+  "desc": "metallic riser that leads into the Starting hook (used only there)"
  }
 ]

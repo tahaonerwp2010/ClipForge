@@ -18,22 +18,17 @@ export const StartHookSection: React.FC<{ branding: BrandingConfig; onBrandingCh
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2"><span className={`w-6 h-6 rounded-lg flex items-center justify-center ${on ? 'bg-[#3f9a5a]/20 text-[#8fd0a4]' : 'bg-neutral-800 text-neutral-400'}`}><Zap size={13} /></span>Starting hook</div>
-          <p className="text-[10px] text-neutral-400 mt-0.5">The strongest sentence of the clip plays first as a teaser. Then a riser sound and a transition lead into the clip, which starts from the beginning as normal.</p>
+          <p className="text-[10px] text-neutral-400 mt-0.5">The heart of the clip, the sentence that makes viewers stop, plays first as a teaser. Its length follows the sentence automatically. Then a riser sound and a transition lead into the clip, which starts from the beginning as normal.</p>
         </div>
         <Switch on={on} onToggle={() => set({ enabled: !on })} />
       </div>
       {on && (
         <div className="space-y-3 text-[11px]">
-          <div className="flex items-center gap-3">
-            <span className="text-neutral-400 w-24">Teaser length</span>
-            <input type="range" min={2.5} max={8} step={0.5} value={o.seconds ?? 4} onChange={e => set({ seconds: parseFloat(e.target.value) })} className="w-40 h-1.5 bg-[#1d3228] rounded-lg appearance-none accent-[#bef264] cursor-pointer" />
-            <span className="text-neutral-300 tabular-nums">up to {(o.seconds ?? 4).toFixed(1)}s</span>
-          </div>
           <div className="space-y-1">
             <div className="text-neutral-400">Transition into the clip</div>
             <div className="flex gap-1.5 flex-wrap">{TRANS.map(([k, l]) => <Chip key={k} on={(o.transition || 'flash') === k} onClick={() => set({ transition: k })}>{l}</Chip>)}</div>
           </div>
-          <div className="flex items-center justify-between"><span className="text-neutral-300">Riser + impact sound</span><Switch on={o.sfx !== false} onToggle={() => set({ sfx: o.sfx === false })} /></div>
+          <div className="flex items-center justify-between"><span className="text-neutral-300">Riser sound</span><Switch on={o.sfx !== false} onToggle={() => set({ sfx: o.sfx === false })} /></div>
           <p className="text-[10px] text-neutral-500 leading-relaxed">The sentence is picked from the clip's own words (the one that matches the hook and title best). If a clip has no strong sentence it simply starts normally. This makes every clip a few seconds longer.</p>
         </div>
       )}

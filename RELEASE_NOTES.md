@@ -1,4 +1,6 @@
 ## What's new
+- **Fix: 3D Stickman "did not start" on installed builds** (a 3D library file was missing from the installer).
+- **Starting hook:** the teaser length is now automatic (it follows the powerful sentence), the slider is gone, and it uses a new built-in metallic riser sound that ends right at the transition.
 - **Fix: "The 3D scene did not start"** on slower PCs. Places are now loaded one at a time and freed when the story moves on (before, all of them were loaded at once). If it still fails, the message now says why (graphics, missing file, or crash).
 - **Logs button** on the Blocky Story / Motion Explainer progress page (top right), with a Copy button.
 - **3D Stickman: the AI designs the world from your script.** It now reads every line, picks the best of 70+ places, and when the story needs something new (a lighthouse, a school bus, a spaceship...) it designs a new place and even writes the 3D object code. Each new design is test-drawn first; broken ones are sent back to the AI to fix (2 tries), then replaced by a ready-made place. 36 ready-made 3D objects added (lighthouse, ship, rocket, castle, pyramid, igloo, ferris wheel and more).
