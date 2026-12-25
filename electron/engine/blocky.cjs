@@ -363,7 +363,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
       }
       stage('Rendering', 91, 'Adding captions and sound');
       const base = require('url').pathToFileURL(fr.dir + path.sep).toString();
-      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: 4, count: fr.count, ext: fr.ext } });
+      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: fr.pad || 4, count: fr.count, ext: fr.ext } });
       await BR.renderToFfmpeg({
         plan: plan2, ffmpegBin: ffmpeg(), inputsExtra: inputs,
         outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos${fr.foley !== undefined && fr.fps ? ',eq=contrast=1.06:saturation=1.12:gamma=0.96,unsharp=5:5:0.5:5:5:0' : ''},format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],

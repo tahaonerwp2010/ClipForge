@@ -1,4 +1,5 @@
 ## What's new
+- **Fix: 3D Stickman video was black with only captions.** The final step looked for the pictures with the wrong file number length. Fixed; a project that already drew its pictures can be continued without drawing them again.
 - **Fix: 3D Stickman "did not start" on installed builds** (a 3D library file was missing from the installer).
 - **Starting hook:** the teaser length is now automatic (it follows the powerful sentence), the slider is gone, and it uses a new built-in metallic riser sound that ends right at the transition.
 - **Fix: "The 3D scene did not start"** on slower PCs. Places are now loaded one at a time and freed when the story moves on (before, all of them were loaded at once). If it still fails, the message now says why (graphics, missing file, or crash).
