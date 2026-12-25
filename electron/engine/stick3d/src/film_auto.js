@@ -5,8 +5,12 @@ import { flight, clamp01, lerp, kick } from './cam.js';
 import { world as campWorld } from './film_yard.js';
 import { world as lakeWorld } from './film_dock.js';
 import { farmYard } from './film_host.js';
-import { buildPlace, PLACE_IDS, setCustom, cleanSpec } from './places.js';
+import { buildPlace, PLACE_IDS, setCustom, cleanSpec, makeProp } from './places.js';
 import { err } from './custom.js';
+import { makeFx } from './effects.js';
+import { makeLife, lifeFor, makeEvent, EVENT_KINDS } from './ambient.js';
+import { make } from './library.js';
+import { at as placeAt } from './world.js';
 
 const plan = await (await fetch('plan.json?' + Date.now())).json();
 export const FPS = 30, TOTAL = plan.total, SHOTS = [], CAPS = [], HEADS = [];
@@ -18,6 +22,10 @@ const PLACES = {
   farm: { make: o => { const w = farmYard({ open: true, sign: ['WELCOME', 'TO THE FARM'] }); return { s: w.s, ground: w.G, stage: [0, 0], update: (t) => w.live(t) }; } },
 };
 setCustom(plan.custom || {});
+const withLife = (id, specs) => { const base = PLACES[id].make; PLACES[id] = { make: o => { const w = base(o), L = makeLife(w.s, w.ground, specs, make), u = w.update; w.update = (t, c) => { u(t, c); L.update(t); }; return w; } }; };
+withLife('camp', [{ kind: 'walkers', n: 3, z: [-8, -13] }, { kind: 'fall', shape: 'leaf', n: 26, cols: ['#6aa84f', '#8cc152'], size: .12 }]);
+withLife('lake', [{ kind: 'walkers', n: 2, z: [-9, -13] }, { kind: 'fall', shape: 'leaf', n: 18, cols: ['#8cc152', '#d9a441'], size: .11 }]);
+withLife('farm', [{ kind: 'wander', names: ['chicken'], n: 4, box: [-5, 5, -4, -2.6] }, { kind: 'wander', names: ['sheep'], n: 2, box: [-7, 7, -8, -6] }]);
 for (const id of PLACE_IDS) PLACES[id] = { make: o => buildPlace(id, o) };
 for (const [id, sp] of Object.entries((plan.custom || {}).places || {})) PLACES[id] = { make: o => { try { return buildPlace(id, o, cleanSpec(sp)); } catch (e) { err('place ' + id + ': ' + e.message); return buildPlace('park', o); } } };
 const dflt = v => !v || v === 'auto' || v === 'day' || v === 'clear', alias = (k, t, w) => { PLACES[k] = { make: o => PLACES.lake.make({ time: dflt(o.time) ? t : o.time, weather: dflt(o.weather) ? w : o.weather }) }; };
@@ -56,14 +64,33 @@ const ACTS = {
   phone: () => ({ hands: [HANG[0], [64, 250]], hold: 'open' }), selfie: () => ({ hands: [HANG[0], [200, 300]] }), read: () => ({ hands: [[-70, 190], [70, 190]], tilt: .06 }), write: (f, t) => ({ hands: [[-90, 150], [90 + 8 * Math.sin(t * 10), 160]] }), shush: () => ({ hands: [HANG[0], [50, 300]], hold: ['ball', 'point'] }),
   peek: () => ({ hands: HANG, lean: .12, look: .8 }), sneak: () => ({ hands: HANG, lean: .06 }), eat: (f, t) => ({ hands: [[-158, 6], [50, 270 + 14 * Math.sin(t * 6)]] }), drink: () => ({ hands: [HANG[0], [60, 290]] }), carry: () => ({ hands: [[-100, 160], [100, 160]], hold: 'open' }),
 };
+Object.assign(ACTS, {
+  stretch: (f, t) => { const k = Math.min(1, t * 1.6); return { hands: [[-150, 440 * k], [150, 440 * k]], lean: -.1 * k, tilt: .03 * k }; },
+  jump: (f, t) => ({ hands: [[-150, 380], [150, 380]] }), whistle: () => ({ hands: [HANG[0], [40, 300]], tilt: .03 }),
+  open_chest: (f, t) => t < 1.3 ? { hands: [[-50, 20 + 50 * t], [50, 20 + 50 * t]], lean: .2 } : { hands: [[-150, 390 + 20 * Math.sin(t * 10)], [150, 390 - 20 * Math.sin(t * 10)]], lean: -.04 },
+  kneel: () => ({ hands: [[-60, 10], [60, 10]], lean: .24 }), pick_up: (f, t) => ({ hands: [[-60, 10 + 150 * clamp01(t - .6)], [60, 10 + 150 * clamp01(t - .6)]], lean: .2 * (1 - clamp01(t - .6)) }),
+  climb: (f, t) => ({ hands: [[-110, 300 + 90 * Math.sin(t * 6)], [110, 300 - 90 * Math.sin(t * 6)]], lean: .08 }),
+  give: () => ({ hands: [[-100, 140], [150, 170]], lean: .04, hold: 'open' }), hold_up: () => ({ hands: [[-70, 340], [70, 340]], hold: 'open' }),
+  look_around: (f, t) => ({ hands: HANG, look: .9 * Math.sin(t * 2.2) }), nod: (f, t) => ({ hands: HANG, tilt: .07 * Math.sin(t * 8) }), shake_head: (f, t) => ({ hands: HANG, look: .6 * Math.sin(t * 10) }),
+  rub_hands: (f, t) => ({ hands: [[-30, 120 + 12 * Math.sin(t * 20)], [30, 120 - 12 * Math.sin(t * 20)]], lean: .04 }), wipe_brow: (f, t) => ({ hands: [HANG[0], [60 + 10 * Math.sin(t * 8), 330]], lean: .05 }),
+  react_shock: (f, t) => ({ hands: [[-120, 260], [120, 260]], lean: -.09 * Math.exp(-t * 3), hold: 'open' }), discover: (f, t) => ({ hands: [[-140, 250], [200, 250 + 30 * Math.sin(t * 6)]], lean: -.07 * Math.exp(-t * 3), hold: ['ball', 'point'] }),
+  push: (f, t) => ({ hands: [[-80, 200], [80, 200]], lean: .12 }), knock: (f, t) => ({ hands: [HANG[0], [140 + 30 * Math.max(0, Math.sin(t * 12)), 250]] }), wave_big: (f, t) => ({ hands: [[-196, 330 + 26 * Math.sin(t * 10)], [196, 330 - 26 * Math.sin(t * 10)]] }),
+  lookup: () => ({ hands: HANG, tilt: -.1 }), sit: () => ({ hands: [[-90, 40], [90, 40]], lean: .1 }), hold_cup: () => ({ hands: [HANG[0], [60, 250]], hold: 'open' }),
+});
+Object.assign(ACTFACE, { stretch: 'happy', jump: 'grin', whistle: 'happy', open_chest: 'happy', climb: 'grit', discover: 'shock', react_shock: 'shock', rub_hands: 'worry', shake_head: 'worry', nod: 'happy', give: 'happy', wave_big: 'happy', wave: 'happy', wipe_brow: 'worry', kneel: 'calm', hold_up: 'happy', cheer: 'grin' });
+const UPPER = new Set(['wave', 'wave_big', 'cheer', 'point', 'clap', 'carry', 'drink', 'eat', 'hold_up', 'whistle', 'phone', 'think', 'salute', 'hold_cup', 'give', 'discover', 'celebrate', 'shush', 'rub_hands', 'wipe_brow']);
+const ANCH = { center: [0, 0], left: [-2, 0], right: [2, 0], far: [0, -6], farleft: [-2.2, -5], farright: [2.2, -5], near: [0, 2], offleft: [-6.5, 0], offright: [6.5, 0], landmark: [0, -8], mid: [0, -3] };
+const rel = (v, d) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? [Math.max(-8, Math.min(8, v[0])), Math.max(-14, Math.min(3, v[1]))] : (ANCH[v] || d);
+const LOOK = { left: -.8, right: .8, camera: 0, center: 0 };
+const ease01 = u => u * u * (3 - 2 * u);
 const MOVE = { walk: 1, sneak: .7, march: 1.05, crawl: .4, carry: .9, drive: 0, run: 1, dash: 1, panic: 0 }, RUNS = new Set(['run', 'dash']);
 
 // ---- worlds are built once per place + light and shared by all shots in it
 const worlds = {}, wid = s => [s.place, s.time, s.weather].join('|');
 const worldFor = sh => worlds[wid(sh)] ||= { P: PLACES[sh.place] || PLACES.camp, par: { time: sh.time === 'auto' ? undefined : sh.time, weather: sh.weather === 'auto' ? undefined : sh.weather }, shots: [], people: {}, id: wid(sh), built: false };
 // a world is built when its first frame is needed and thrown away when the film has moved on (a weak PC cannot keep 15 worlds in memory)
-const ensure = W => { if (!W.built) { const M = W.P.make(W.par); Object.assign(W, M); W.people = {}; W.built = true; W.last = Math.max(...W.shots.map(q => q.bb || q.b)); } return W; };
-const dispose = W => { if (!W.built) return; try { W.s.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { for (const k of Object.keys(x)) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose && x.dispose(); }); }); } catch (e) { } for (const k of ['s', 'ground', 'stage', 'update', 'narrow']) delete W[k]; W.people = {}; W.built = false; };
+const ensure = W => { if (!W.built) { const M = W.P.make(W.par); Object.assign(W, M); W.people = {}; W.sp = {}; W.ev = {}; W.fx = makeFx(W.s); W.built = true; W.last = Math.max(...W.shots.map(q => q.bb || q.b)); } return W; };
+const dispose = W => { if (!W.built) return; try { W.s.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { for (const k of Object.keys(x)) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose && x.dispose(); }); }); } catch (e) { } for (const k of ['s', 'ground', 'stage', 'update', 'narrow', 'fx']) delete W[k]; W.people = {}; W.sp = {}; W.ev = {}; W.built = false; };
 const sweep = f => { for (const W of Object.values(worlds)) if (W.built && f > W.last + 12) dispose(W); };
 
 const cast = plan.cast, persona = {};   // one drawn person per (world, character)
@@ -71,7 +98,9 @@ const personIn = (W, id) => W.people[id] ||= (() => { const c = cast[id] || { wh
 
 const camFor = (W, sh, f) => {   // cam(f) in this shot
   const lf = f - sh.a, n = sh.who.length, ids = sh.who, spots = (W.narrow ? SPOTS_N : SPOTS)[Math.min(3, n - 1)] || [0];
-  const idx = Math.max(0, ids.indexOf(sh.speaker)), fx = W.stage[0] + (n === 1 ? 0 : (sh.cam === 'close' || sh.cam === 'over' ? spots[idx] : 0)) * 0.9, fz = W.stage[1], g = W.ground(fx, fz), nz = (W.narrow ? .8 : 1) * (n > 2 ? 1.15 : 1);
+  const idx = Math.max(0, ids.indexOf(sh.speaker)); let fxr = (n === 1 ? 0 : (sh.cam === 'close' || sh.cam === 'over' ? spots[idx] : 0)) * 0.9;
+  if (sh.beats && Object.keys(sh.beats).length) { const xs = ids.map(id => sh.beats[id] ? posAt(sh, id, lf).x : defaultSpot(sh, id)[0]); fxr = Math.max(-3.5, Math.min(3.5, ((sh.cam === 'close' || sh.cam === 'over') && idx >= 0 && ids[idx] ? xs[idx] : xs.reduce((a, b) => a + b, 0) / xs.length) * .95)); }
+  const fx = W.stage[0] + fxr, fz = W.stage[1], g = W.ground(fx, fz), nz = (W.narrow ? .8 : 1) * (n > 2 ? 1.15 : 1);
   const K = { wide: { d: 7.4 * nz, y: 1.25, ly: .95, fov: 46 }, medium: { d: 4.9 * nz, y: 1.1, ly: .92, fov: 40 }, close: { d: 2.7, y: 1.48, ly: 1.46, fov: 34 }, low: { d: 4.7 * nz, y: .35, ly: 1.15, fov: 44 }, high: { d: 5.2 * nz, y: 3.1, ly: .9, fov: 40 }, over: { d: 3.1, y: 1.4, ly: 1.38, fov: 36, ox: .85 }, insert: { d: 2.4, y: 1.0, ly: 1.0, fov: 32, ox: -.3 } }[sh.cam] || { d: 4.9, y: 1.1, ly: .92, fov: 40 };
   const rate = sh.move === 'pull' ? -.0016 : sh.move === 'pan' ? 0 : .0013, ox = K.ox || 0, pan = sh.move === 'pan' ? (lf / Math.max(30, sh.b - sh.a) - .5) * (sh.cam === 'wide' ? 2.2 : 1.3) * (sh.dir || 1) : 0;
   const c = flight([{ f: 0, rate, cam: () => ({ pos: [fx + ox + pan + .25 * (sh.dir || 1), g + K.y, fz + K.d], look: [fx + pan * .4, g + K.ly, fz], fov: K.fov, roll: .014 * (sh.dir || 1) * Math.sin(lf / 60), dof: sh.cam === 'close' ? 2.4 : 1.8, focus: K.d }) }], lf);
@@ -85,25 +114,71 @@ const gesture = (sh, id, lf, isSpeaker) => {   // keys that ease between gesture
 };
 
 const sets = {};
+
+/** where is character id at local frame lf of shot sh (relative to the stage) and which beat is on */
+const posAt = (sh, id, lf) => {
+  const D = Math.max(1, sh.b - sh.a), u = Math.max(0, Math.min(1, lf / D)); let [x, z] = sh.start[id], on = null, mv = null;
+  for (const b of sh.beats[id] || []) {
+    if (u < b.t0) break;
+    if (b.to) { if (u >= b.t1) { x = b.to[0]; z = b.to[1]; continue; } const dx = b.to[0] - x, dz = b.to[1] - z, p = ease01((u - b.t0) / Math.max(.001, b.t1 - b.t0)); mv = { dx, dz, len: Math.hypot(dx, dz), p }; x += dx * p; z += dz * p; on = b; break; }
+    if (u < b.t1) { on = b; break; }
+  }
+  return { x, z, on, mv, u };
+};
+const defaultSpot = (sh, id) => { const i = Math.max(0, sh.who.indexOf(id)), n = sh.who.length; return [(SPOTS[Math.min(3, n - 1)] || [0])[i] || 0, (n > 2 && i % 2 === 0 ? -.25 : 0) + (id === sh.speaker && n > 1 ? .25 : 0)]; };
 const build = () => { for (const sh of plan.shots) { const W = worldFor(sh); sh.W = W; W.shots.push(sh); }
   for (const W of Object.values(worlds)) {
     sets[W.id] = { get s() { return ensure(W).s; }, frame(f) { ensure(W); sweep(f); const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0], t = f / 30, cam = camFor(W, sh, f); W.update(t, cam); const lf = f - sh.a, ids = sh.who, n = ids.length, spots = (W.narrow ? SPOTS_N : SPOTS)[Math.min(3, n - 1)] || [0];
       Object.values(W.people).forEach(q => q.p.grp.visible = false);
-      ids.forEach((id, i) => { const q = personIn(W, id), isSp = id === sh.speaker, a = sh.act[id] || 'idle', lt = lf / 30; q.p.grp.visible = true;
+      ids.forEach((id, i) => { const q = personIn(W, id), isSp = id === sh.speaker, D = Math.max(1, sh.b - sh.a), directed = !!(sh.beats && sh.beats[id]); q.p.grp.visible = true;
         for (const k of Object.keys(q.L)) delete q.L[k]; Object.assign(q.L, look(q.c, sh.outfit[id] || (i === 0 ? sh.hero : undefined)));
-        let base = gesture(sh, id, lf, isSp && (a === 'idle' || a === 'talk')), face = base.face; const A = ACTS[a];
+        const mouth = isSp ? talk(f, sh.sp[0], sh.sp[1], i + 1) : undefined;
+        if (directed) {
+          const P = posAt(sh, id, lf), b = P.on, lb = b ? lf - b.t0 * D : 0, lbt = lb / 30, hasAct = b && ACTS[b.act], h = q.c.h || 1.62;
+          let base = gesture(sh, id, lf, isSp && !hasAct), face = b && b.face ? b.face : b && ACTFACE[b.act] ? ACTFACE[b.act] : sh.face[id] && sh.face[id] !== 'calm' ? sh.face[id] : base.face, pose = { ...base }, dir = 1;
+          if (hasAct) Object.assign(pose, ACTS[b.act](lb, lbt));
+          if (b && b.look !== undefined) pose.look = typeof b.look === 'number' ? b.look : LOOK[b.look] ?? pose.look;
+          if (P.mv && P.mv.len > .05) { const run = b.gait === 'run' || b.act === 'run', sneak = b.gait === 'sneak' || b.act === 'sneak', len = run ? runLen(h) : stepLen(h) * (sneak ? .8 : 1), ph = P.mv.len * P.mv.p / len + 1; dir = Math.abs(P.mv.dx) > .15 ? Math.sign(P.mv.dx) : 1;
+            const wp = (run ? runPose : walkPose)(ph, dir); pose = { ...wp, look: pose.look }; if (sneak) pose.lean = (pose.lean || 0) + .1; if (UPPER.has(b.act) && ACTS[b.act]) { const u = ACTS[b.act](lb, lbt); pose.hands = u.hands; if (u.hold) pose.hold = u.hold; } }
+          const ax = W.stage[0] + P.x, az = W.stage[1] + P.z, air = b && ['jump', 'celebrate', 'dance', 'cheer'].includes(b.act) && !(P.mv && P.mv.len > .05) ? Math.abs(Math.sin(lbt * (b.act === 'dance' ? 5 : 6))) * (b.act === 'cheer' ? .08 : .22) : 0, y = W.ground(ax, az) + air;
+          q.p.at(ax, y, az).pose({ ...pose, face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (P.mv ? dir * 400 : 0), f, { wind: .06 }), ...(air ? { air: true } : {}) });
+          return;
+        }
+        const isSp0 = isSp, a = sh.act[id] || 'idle', lt = lf / 30;
+        let base = gesture(sh, id, lf, isSp0 && (a === 'idle' || a === 'talk')), face = base.face; const A = ACTS[a];
         if (A) Object.assign(base, A(lf, lt)); if (ACTFACE[a] && !sh.face[id] ) face = ACTFACE[a]; else if (sh.face[id] && sh.face[id] !== 'calm') face = sh.face[id];
-        const sx = W.stage[0] + spots[i], sz = W.stage[1] - (n > 2 && i % 2 === 0 ? .25 : 0) + (isSp && n > 1 ? .25 : 0); let x = sx, pose = { ...base };
+        const sx = W.stage[0] + spots[i], sz = W.stage[1] - (n > 2 && i % 2 === 0 ? .25 : 0) + (isSp0 && n > 1 ? .25 : 0); let x = sx, pose = { ...base };
         const sp = MOVE[a]; if (sp) { const run = RUNS.has(a), len = run ? runLen(q.c.h || 1.62) : stepLen(q.c.h || 1.62), per = run ? 7 : 10, dur = Math.max(20, Math.min(sh.b - sh.a - 8, 70)), from = -2.7 * (sh.dir || 1) + sx, u = clamp01(lf / dur), e = u * u * (3 - 2 * u); x = lerp(from, sx, e);
           if (u < 1) { const ph = (x - from) / len + 1; pose = { ...(run ? runPose : walkPose)(ph, sh.dir || 1), look: base.look }; } else pose = { ...base, hands: HANG }; }
         const air = ['jump', 'celebrate', 'dance', 'backflip', 'cheer'].includes(a) ? Math.abs(Math.sin(lt * (a === 'dance' ? 5 : 6))) * (a === 'cheer' ? .08 : .22) : 0, y = W.ground(x, sz) + air;
-        const mouth = isSp ? talk(f, sh.sp[0], sh.sp[1], i + 1) : undefined;
         q.p.at(x, y, sz).pose({ ...pose, face: mouth && !['laugh', 'shock', 'grin', 'grit', 'dizzy'].includes(face) ? face : face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (x - sx) / (1.62 / 880), f, { wind: .06 }), ...(air ? { air: true } : {}) }); });
+      // things the director put into this shot (a chest, a map, a bus...) and the effects (confetti, sparkles, "!" bubbles)
+      for (const q of W.shots) (q.spawn || []).forEach((sp, k) => { const key = q.a + ':' + k, on = q === sh; let g = W.sp[key]; if (on && g === undefined) { try { g = makeProp(sp.name); g.scale.setScalar(sp.k || 1); placeAt(g, W.stage[0] + sp.at[0], W.ground(W.stage[0] + sp.at[0], W.stage[1] + sp.at[1]), W.stage[1] + sp.at[1], sp.ry || 0); W.s.add(g); } catch (e) { err('prop ' + sp.name + ': ' + e.message); g = null; } W.sp[key] = g; } if (g) g.visible = on; });
+      const evs = []; for (const q of W.shots) for (const e of q.fx || []) { const D2 = Math.max(1, q.b - q.a), t0 = (q.a + e.t * D2) / 30; if (t < t0 - .02 || t > t0 + 3) continue; let p = [0, 0];
+        if (Array.isArray(e.at)) p = rel(e.at, [0, 0]); else if (e.at === 'landmark') p = [0, -8]; else { const id = q.beats && q.beats[e.at] ? e.at : q.who[0]; if (q.beats && q.beats[id]) { const P = posAt(q, id, Math.round(e.t * D2)); p = [P.x, P.z]; } else p = defaultSpot(q, id); }
+        const ax = W.stage[0] + p[0], az = W.stage[1] + p[1]; evs.push({ ...e, t0, pos: [ax, W.ground(ax, az), az], dir: 0 }); }
+      W.fx.update(t, evs);
+      // what the script makes happen around the actors (a fire, a crowd, an explosion...) lives only while its shot is on
+      for (const q of W.shots) (q.bg || []).forEach((b, k) => { const D2 = Math.max(1, q.b - q.a), st = (q.a + b.t0 * D2) / 30, en = (q.a + b.t1 * D2) / 30, on = q === sh && t >= st && t <= en, key = q.a + ':' + k; let ev = W.ev[key];
+        if (on && ev === undefined) { try { ev = makeEvent(W.s, W.ground, { ...b, ax: W.stage[0] + b.at[0], az: W.stage[1] + b.at[1] }, makeProp); } catch (e) { err('background ' + b.kind + ': ' + e.message); ev = null; } W.ev[key] = ev; } if (ev) { ev.show(on); if (on) ev.update(t - st); } });
     }, cam: f => { ensure(W); const sh = W.shots.find(q => f >= q.a && f < q.b) || W.shots.filter(q => q.a <= f).pop() || W.shots[0]; return camFor(W, sh, f); } };
   } return sets; };
 export { build };
 // each shot in the film: when it is drawn, which world. Neighbouring shots in different worlds dissolve into each other for 5 frames.
 plan.shots.forEach((sh, i) => { sh.face ||= {}; sh.act ||= {}; sh.outfit ||= {}; sh.who = (sh.who && sh.who.length ? sh.who : [sh.speaker || Object.keys(cast)[0]]).slice(0, 4); });
+// the director's beats: tidy them, and work out where everyone starts (where they stood at the end of the shot before, if it is the same place)
+{ const last = {}; let pw = null;
+  plan.shots.forEach(sh => { const w = wid(sh); sh.start = {}; for (const id of Object.keys(last)) if (!sh.who.includes(id) || pw !== w) delete last[id];
+    sh.spawn = (Array.isArray(sh.spawn) ? sh.spawn : []).slice(0, 4).filter(q => q && typeof q.name === 'string').map(q => ({ name: q.name, at: rel(q.at, [2.6, .5]), ry: +q.ry || 0, k: Math.max(.2, Math.min(6, +q.k || 1)) }));
+    sh.bg = (Array.isArray(sh.bg) ? sh.bg : []).slice(0, 4).filter(b => b && EVENT_KINDS.includes(b.kind)).map(b => ({ ...b, at: rel(b.at, ANCH.landmark ? [0, -4] : [0, -4]), t0: clamp01(+b.t0 || 0), t1: clamp01(b.t1 === undefined ? 1 : +b.t1) }));
+    sh.fx = (Array.isArray(sh.fx) ? sh.fx : []).slice(0, 6).filter(e => e && typeof e.kind === 'string').map(e => ({ ...e, t: clamp01(+e.t || 0) }));
+    for (const id of sh.who) { let st = last[id] || defaultSpot(sh, id), cur = st;
+      if (sh.beats && Array.isArray(sh.beats[id]) && sh.beats[id].length) { const B = sh.beats[id] = sh.beats[id].filter(b => b && typeof b === 'object').slice(0, 6).map(b => ({ ...b }));
+        if (B[0] && B[0].from) st = rel(B[0].from, st); cur = st;
+        B.forEach(b => { b.t0 = clamp01(+b.t0 || 0); b.t1 = clamp01(b.t1 === undefined ? 1 : +b.t1); if (b.t1 <= b.t0) b.t1 = Math.min(1, b.t0 + .15); b.to = b.to ? rel(b.to, null) : null; }); B.sort((x, y) => x.t0 - y.t0);
+        B.forEach(b => { if (b.to) cur = b.to; }); } else if (sh.beats) delete sh.beats[id];
+      sh.start[id] = st; last[id] = cur; }
+    pw = w; }); }
 let prev = null;
 plan.shots.forEach(sh => { const W = wid(sh); if (prev && wid(prev) !== W) { prev.bb = sh.a + 5; } prev = sh; });
 export const SHOTS_FOR = () => plan.shots.map(sh => ({ set: wid(sh), a: sh.a, b: sh.bb || sh.b }));

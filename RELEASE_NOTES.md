@@ -1,4 +1,8 @@
 ## What's new
+
+- Blocky Story (3D Stickman): the Director now also writes the background for each line — a fire starts, an explosion, a crowd gathers/runs/cheers, lightning, a UFO or house flying past, a meteor, a rainbow — only while that shot is on.
+- **3D Stickman: a living background.** People walk past, cars and trains cross the scene, planes and birds fly, animals wander, leaves/petals/snow fall, ghosts and bats float in haunted places, balloons rise at fairs, clouds drift, the ferris wheel turns, ships and boats rock, lights pulse. Each place gets its own mix. The AI can also give new places their own life.
+- **3D Stickman now acts out every line.** A new Director AI plans, for each shot and each character, timed actions (walk or run to a place, wave, salute, open a chest, shiver, dance, look around...), feelings, camera and effects (confetti, sparkles, "!" bubbles, hearts, dust, smoke, splash). It can also add things the line needs (a chest, a cup, a map). The camera follows the people. Landmarks like the lighthouse and ferris wheel now always sit inside the frame. 25 new actions.
 - **Fix: 3D Stickman video was black with only captions.** The final step looked for the pictures with the wrong file number length. Fixed; a project that already drew its pictures can be continued without drawing them again.
 - **Fix: 3D Stickman "did not start" on installed builds** (a 3D library file was missing from the installer).
 - **Starting hook:** the teaser length is now automatic (it follows the powerful sentence), the slider is gone, and it uses a new built-in metallic riser sound that ends right at the transition.

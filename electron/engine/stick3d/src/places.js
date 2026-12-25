@@ -8,6 +8,7 @@ import { storySet, make } from './library.js';
 import { at } from './world.js';
 import { compile, err } from './custom.js';
 import { BUILTIN } from './objects.js';
+import { makeLife, lifeFor, LIFE_KINDS } from './ambient.js';
 
 const G = {
   grass: ['#2f7a25', '#3f922c', '#5da034', '#235f2a'], lush: ['#2a7a2e', '#3c9a38', '#58b043', '#1f6a2c'], dry: ['#9a9a45', '#b0a64d', '#8c8a3c', '#a4965a'],
@@ -96,11 +97,14 @@ const PRESETS = {
   garden_party: { time: 'sunset', ground: 'lush', cover: 'flowers', trees: { k: 'blossom', n: 10, box: [-20, 20, -22, -8] }, props: [['obj:stall', 4.6, -3.6, -.3], ['obj:bench', -4, -2.4, .3], ['paper lantern', 3.4, -.8], ['paper lantern', -3.4, -.8], ['obj:arch', 0, -9]], pennants: 1 },
   big_city: { time: 'night', weather: 'rain', ground: 'town', cover: 'sparse', props: [['obj:skyscraper', -9, -16, 0, 1.2], ['obj:skyscraper', 4, -20, 0, 1.5], ['obj:skyscraper', 16, -15], ['obj:billboard', -5, -6, .2], ['obj:traffic_light', 5, -2.4], ['obj:lamp', -4.6, -1.6], ['obj:trashcan', 3.8, -1.4]], hill: 20 },
 };
+const wrap150 = v => ((v + 150) % 300 + 300) % 300 - 150;
 export const PLACE_IDS = Object.keys(PRESETS);
 
 export const CUSTOM = { objects: {}, places: {} }; const OBJ = {};
+/** a prop by name: "obj:lighthouse" (ready-made or AI-written 3D object) or a library name ("barrel"). Returns a fresh group. */
+export const makeProp = name => { if (name.startsWith('obj:')) { const n = name.slice(4), code = (CUSTOM.objects || {})[n] ?? BUILTIN[n]; if (code === undefined) throw new Error('unknown object "' + n + '"'); return (OBJ[n] ||= compile(n, code))(); } return make(name); };
 export const setCustom = c => { CUSTOM.objects = c.objects || {}; CUSTOM.places = c.places || {}; for (const k of Object.keys(OBJ)) delete OBJ[k]; };
-const KEYS = new Set(['time', 'weather', 'ground', 'groundCols', 'amp', 'hill', 'cover', 'trees', 'pines', 'rocksN', 'rockBox', 'village', 'mill', 'fence', 'pennants', 'fire', 'fly', 'birds', 'butter', 'sea', 'lava', 'tombs', 'rubbleN', 'spikes', 'props', 'lights', 'rows', 'base']);
+const KEYS = new Set(['time', 'weather', 'ground', 'groundCols', 'amp', 'hill', 'cover', 'trees', 'pines', 'rocksN', 'rockBox', 'village', 'mill', 'fence', 'pennants', 'fire', 'fly', 'birds', 'butter', 'sea', 'lava', 'tombs', 'rubbleN', 'spikes', 'props', 'lights', 'rows', 'base', 'life']);
 const num = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, hexes = a => Array.isArray(a) ? a.filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6) : undefined;
 /** an AI-written place spec is cleaned here: only known keys, safe numbers, known names */
 export const cleanSpec = (sp = {}) => {
@@ -112,6 +116,7 @@ export const cleanSpec = (sp = {}) => {
   if (Array.isArray(o.village) && o.village.length === 4) o.village = [num(o.village[0], -40, 0, -24), num(o.village[1], 0, 40, 24), num(o.village[2], -40, -12, -24), num(o.village[3], 3, 40, 20)]; else delete o.village;
   for (const k of ['mill', 'fire']) if (Array.isArray(o[k]) && o[k].length === 2) o[k] = [num(o[k][0], -30, 30, 0), num(o[k][1], -40, 4, -10)]; else delete o[k];
   if (Array.isArray(o.fence)) o.fence = [0, num(o.fence[1], -30, -5, -9)]; else delete o.fence;
+  if (Array.isArray(o.life)) o.life = o.life.filter(l => l && LIFE_KINDS.includes(l.kind)).slice(0, 6).map(l => ({ kind: l.kind, ...(l.name ? { name: String(l.name).slice(0, 30) } : {}), ...(l.names ? { names: [].concat(l.names).map(String).slice(0, 4) } : {}), n: num(l.n, 1, 8, 4), ...(l.speed ? { speed: num(l.speed, .2, 12, 1) } : {}), ...(l.dir ? { dir: l.dir < 0 ? -1 : 1 } : {}), ...(l.shape ? { shape: String(l.shape).slice(0, 8) } : {}), ...(Array.isArray(l.cols) ? { cols: hexes(l.cols) } : {}) })); else delete o.life;
   o.groundCols = hexes(o.groundCols); if (o.trees && o.treeCols) o.trees.cols = hexes(o.treeCols);
   o.props = (Array.isArray(o.props) ? o.props : []).slice(0, 40).filter(q => Array.isArray(q) && typeof q[0] === 'string').map(([n, x, z, ry, k]) => [n, num(x, -40, 40, 6), num(z, -44, 6, -8), num(ry, -7, 7, 0), num(k, .2, 8, 1)]);
   return o;
@@ -122,7 +127,7 @@ export const buildPlace = (id, o = {}, spec) => {
   const H = (x, z) => amp * (nz(x, z) - .47) * Math.min(1, Math.hypot(x, z - .5) / 3) * (P.sea && z < -1 ? 0 : 1) + (z < -9 ? Math.min(P.hill > 60 ? 2.4 : 1.2, (-9 - z) * .05 * (P.amp > .5 ? 2 : 1)) : 0);
   const all = [], put = (ob, x, z, ry = 0, y = 0, k = 1) => { const g = at(ob, x, H(x, z) + y, z, ry); if (k !== 1) g.scale.setScalar(k); s.add(g); if (g.update) all.push(g); return g; };
   s.add(R.land({ H, road: () => 0, x: 40, z0: -44, z1: 12, hill: P.hill || 66, seed: 8 + id.length, grass: P.groundCols || G[P.ground] || G.grass }));
-  s.add(R.cumulus([[-95, 34, -250, 30], [-30, 28, -270, 24], [34, 38, -260, 36], [105, 30, -240, 30], [-150, 36, -240, 38]]));
+  const clouds = R.cumulus([[-95, 34, -250, 30], [-30, 28, -270, 24], [34, 38, -260, 36], [105, 30, -240, 30], [-150, 36, -240, 38]]); s.add(clouds);
   const cov = (P.cover || 'tufts').split(':'), dryC = ['#9a9a40', '#b0a64d', '#8c8a3c'], tc = P.ground === 'snow' ? ['#dfe8f2', '#ffffff', '#cfdce8'] : P.ground === 'sand' || P.ground === 'red' ? ['#b59a52', '#a68c48', '#c8a860'] : P.ground === 'night' || P.ground === 'moss' ? ['#2c5a30', '#3a6a38', '#244a2c'] : P.ground === 'dirt' || P.ground === 'gravel' || P.ground === 'town' || P.ground === 'rock' || P.ground === 'lava' ? ['#6a6048', '#7a6e52', '#5a5240'] : cov[1] === 'dry' || P.ground === 'dry' || P.ground === 'autumn' ? dryC : ['#2c6a1e', '#3f8427', '#5d9a30'];
   const n1 = cov[0] === 'sparse' ? 500 : P.ground === 'snow' ? 900 : 2600; s.add(R.tufts(R.scatter(n1, 1, [-15, 15, -12, 4], () => true), H, tc));
   if (cov[0] === 'flowers') s.add(R.flowers(R.scatter(420, 2, [-12, 12, -12, 1.6], free), H, P.ground === 'blossom' ? ['#ffffff', '#f7c9d6', '#ffd23c'] : ['#e5342b', '#ffd23c', '#ffffff', '#4a6fe0', '#f07ab0']));
@@ -144,10 +149,11 @@ export const buildPlace = (id, o = {}, spec) => {
   if (P.tombs) for (const [x, z] of sp(16, 5, [-12, 12, -14, -4])) { const g = at(R.rocks([[0, 0, 1.4, 1]], H), x, H(x, z), z, x); s.add(g); }
   if (P.lava) { const l = new THREE.PointLight('#ff5a1e', 20, 40, 1.6); l.position.set(0, 3, -16); s.add(l); }
   if (P.sea) { try { W.pond(s, { y: -.12, x: 0, z: -48, r: 46, deep: '#1a6f8e', clear: .5 }); } catch (e) { } }
-  for (const [name, x0, z, ry = 0, k = 1] of P.props || []) { try { let x = x0; if (Math.abs(x) < 2.4 && z > -3.6 && z < 4.2) x = (x < 0 ? -1 : 1) * 2.4; let g; if (name.startsWith('obj:')) { const n = name.slice(4), code = (CUSTOM.objects || {})[n] ?? BUILTIN[n]; if (code === undefined) throw new Error('unknown object "' + n + '"'); g = (OBJ[n] ||= compile(n, code))(); } else g = make(name); put(g, x, z, ry, 0, k); const u = g.userData && g.userData.update; if (typeof u === 'function') all.push({ update: t => { try { u(t); } catch (e) { } } }); } catch (e) { err('place ' + id + ': ' + name + ' - ' + e.message); } }
+  for (const [name, x0, z, ry = 0, k = 1] of P.props || []) { try { let x = x0; if (z < -5) { const lim = (6 + Math.abs(z)) * .2 - .5; if (Math.abs(x) > lim) x = (x < 0 ? -1 : 1) * lim; } if (Math.abs(x) < 2.4 && z > -3.6 && z < 4.2) x = (x < 0 ? -1 : 1) * 2.4; const g = makeProp(name); put(g, x, z, ry, 0, k); const u = g.userData && g.userData.update; if (typeof u === 'function') all.push({ update: t => { try { u(t); } catch (e) { } } }); } catch (e) { err('place ' + id + ': ' + name + ' - ' + e.message); } }
   if (P.lights) for (const [x, z] of [[-8, -6], [-14, -8], [8, -6], [14, -8]]) put(R.lantern(2.4), x, z, 0, .9);
   let fire = null; if (P.fire) { fire = new THREE.PointLight('#ffae5c', 5, 8, 1.7); fire.position.set(P.fire[0], 1.5, P.fire[1] + .4); s.add(fire); }
   const fly = P.fly ? W.fireflies(s, { n: 40, c: [0, 1.0, -2] }) : null, B = P.birds ? A.birds({ n: 9, r: 24, h: 16, seed: 4 }) : null, BF = P.butter ? A.butterflies([[-1.25, .55, .8], [.9, 1.0, .5], [.4, 1.9, -1.2]]) : null;
   if (B) s.add(B); if (BF) s.add(BF);
-  return { s, ground: H, stage: [0, 0], update(t, cam) { R.wind(t); all.forEach(g => g.update?.(t)); if (BF) BF.update(t); if (B) { B.position.set(0, 0, -22); B.update(t); } if (fly) fly.update(t, cam); if (fire) fire.intensity = 4.5 + 1.2 * Math.sin(t * 13) * Math.sin(t * 7); } };
+  const life = makeLife(s, H, P.life || lifeFor(id + ' ' + (P.ground || '')), makeProp);
+  return { s, ground: H, stage: [0, 0], update(t, cam) { R.wind(t); clouds.position.x = wrap150(t * 2.2); life.update(t); all.forEach(g => g.update?.(t)); if (BF) BF.update(t); if (B) { B.position.set(0, 0, -22); B.update(t); } if (fly) fly.update(t, cam); if (fire) fire.intensity = 4.5 + 1.2 * Math.sin(t * 13) * Math.sin(t * 7); } };
 };

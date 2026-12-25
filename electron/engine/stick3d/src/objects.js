@@ -1,11 +1,11 @@
 // ClipForge: ready-made 3D objects written with the K helpers (they are also the examples the AI learns from). All stand on the ground at the origin, real size in metres.
 export const BUILTIN = {
   lighthouse: `const w=cyl(1.1,1.6,9,'#f3efe6',0,0,0); const s1=cyl(1.12,1.2,1.2,'#d33a2f',0,2.2,0), s2=cyl(1.0,1.1,1.2,'#d33a2f',0,5.2,0);
-    const gal=cyl(1.5,1.5,.18,'#2d2d34',0,9,0), lamp=cyl(.6,.6,1.1,'#ffe9a6',0,9.18,0,{emit:1.6}), roof=cone(1.0,.9,'#d33a2f',0,10.28,0), door=box(.5,1,.1,'#6b4426',0,0,1.5);
-    return group(w,s1,s2,gal,lamp,roof,door,light('#ffd98a',6,30,0,9.7,0));`,
+    const gal=cyl(1.5,1.5,.18,'#2d2d34',0,9,0), lamp=cyl(.6,.6,1.1,'#ffe9a6',0,9.18,0,{emit:1.6}), roof=cone(1.0,.9,'#d33a2f',0,10.28,0), door=box(.5,1,.1,'#6b4426',0,0,1.5), L=light('#ffd98a',6,30,0,9.7,0);
+    const g=group(w,s1,s2,gal,lamp,roof,door,L); g.userData.update=t=>{L.intensity=5+4*Math.sin(t*2.4);}; return g;`,
   ship: `const hull=box(2.6,1.0,7,'#7a4a28',0,.2,0), bow=cone(1.3,2.6,'#7a4a28',0,.2,-4.6,{rx:-Math.PI/2}), deck=box(2.3,.1,6.6,'#b98a5a',0,1.2,0);
     const m1=cyl(.1,.12,7,'#5a3a22',0,1.2,-1.2), m2=cyl(.1,.12,6,'#5a3a22',0,1.2,1.6), s1=box(2.2,3.2,.06,'#f4ead2',0,3.4,-1.15), s2=box(2,2.6,.06,'#f4ead2',0,3.2,1.65), flag=box(.9,.5,.04,'#222',0,7.8,-1.2);
-    return group(hull,bow,deck,m1,m2,s1,s2,flag);`,
+    const g=group(hull,bow,deck,m1,m2,s1,s2,flag); g.userData.update=t=>{g.userData.y0??=g.position.y; g.position.y=g.userData.y0+Math.sin(t*1.1)*.14; g.rotation.z=Math.sin(t*.8)*.045; flag.rotation.y=Math.sin(t*6)*.3;}; return g;`,
   rocket: `const body=cyl(.9,.9,5.2,'#f2f2f4',0,.9,0), nose=cone(.9,1.9,'#d33a2f',0,6.1,0), win=sph(.28,'#7fc8ff',0,3.6,.86,{emit:.4});
     const fins=ring(3,(i,a)=>box(.16,1.5,1.0,'#d33a2f',Math.sin(a)*1.0,0,Math.cos(a)*1.0,{ry:a})), band=cyl(.92,.92,.4,'#2f6fe0',0,2.2,0), nozzle=cone(.5,.8,'#555',0,.1,0,{rx:Math.PI});
     return group(body,nose,win,fins,band,nozzle);`,
@@ -32,16 +32,17 @@ export const BUILTIN = {
   well: `const b=cyl(.9,.9,.9,'#9a948b',0,0,0), w=cyl(.7,.7,.04,'#1b4a6a',0,.85,0), p1=box(.1,1.6,.1,'#6b4426',-.8,0,0), p2=box(.1,1.6,.1,'#6b4426',.8,0,0), r=box(2,.1,.1,'#6b4426',0,1.6,0), roof=cone(1.5,.7,'#a8483a',0,1.7,0,{seg:4,ry:Math.PI/4}); return group(b,w,p1,p2,r,roof);`,
   stall: `const t=box(2.4,.1,1.2,'#8a5a32',0,1.0,0), l=ring(4,(i,a)=>box(.08,2.2,.08,'#6b4426',Math.sign(Math.sin(a+.78))*1.1,0,Math.sign(Math.cos(a+.78))*.5)), r=box(2.8,.12,1.7,'#d33a2f',0,2.2,0,{rx:.12}), c=box(2.0,.4,.8,'#e8c06a',0,1.1,0), a=sph(.15,'#d33a2f',-.5,1.5,0); return group(t,l,r,c,a);`,
   arch: `const a=box(.7,3.6,.7,'#a9a39a',-1.6,0,0), b=box(.7,3.6,.7,'#a9a39a',1.6,0,0), c=box(4,.7,.8,'#a9a39a',0,3.6,0), k=box(.8,.6,.9,'#8e887f',0,4.3,0); return group(a,b,c,k);`,
-  crystal: `const A=ring(5,(i,a)=>cone(.35,1.6+(i%3)*.5,['#7fd8ff','#b48cff','#7fffd0'][i%3],Math.sin(a)*.6,0,Math.cos(a)*.6,{emit:.7,seg:6,rx:Math.sin(a)*.3,rz:Math.cos(a)*.3})); return group(A,light('#9fd8ff',3,10,0,1,0));`,
+  crystal: `const A=ring(5,(i,a)=>cone(.35,1.6+(i%3)*.5,['#7fd8ff','#b48cff','#7fffd0'][i%3],Math.sin(a)*.6,0,Math.cos(a)*.6,{emit:.7,seg:6,rx:Math.sin(a)*.3,rz:Math.cos(a)*.3})), L=light('#9fd8ff',3,10,0,1,0); const g=group(A,L); g.userData.update=t=>{L.intensity=2.5+1.5*Math.sin(t*3);}; return g;`,
   peak: `const a=cone(9,14,'#7c7f86',0,0,0,{seg:7}), b=cone(3.6,4.5,'#f4f7fb',0,9.5,0,{seg:7}); return group(a,b);`,
   cannon: `const b=cyl(.35,.45,2,'#2d2f35',0,.7,0,{rx:Math.PI/2.4}), w1=cyl(.5,.5,.12,'#6b4426',-.55,0,0,{rz:Math.PI/2}), w2=cyl(.5,.5,.12,'#6b4426',.55,0,0,{rz:Math.PI/2}), ba=box(.9,.3,1.6,'#6b4426',0,.35,0); return group(b,w1,w2,ba);`,
   chest: `const b=box(1.1,.6,.7,'#7a4a28',0,0,0), l=cyl(.35,.35,1.1,'#7a4a28',0,.6,0,{rz:Math.PI/2}), g=box(1.14,.1,.74,'#e8b92e',0,.3,0), k=box(.14,.2,.06,'#e8b92e',0,.5,.36), co=sph(.12,'#ffd23c',.2,.58,0,{emit:.6}); return group(b,l,g,k,co);`,
   totem: `const p=cyl(.4,.45,4.5,'#8a5a32',0,0,0), f=ring(4,(i,a)=>box(.9,.5,.2,['#d33a2f','#2f6fe0','#e8b92e','#3f8a3a'][i],0,.5+i*1.0,.4)), w=box(2,.3,.15,'#d33a2f',0,3.2,0); return group(p,f,w);`,
-  ferris: `const w=tor(4,.1,'#e8e8ee',0,1.2,0,{}), sp=ring(8,(i,a)=>box(.05,8,.05,'#e8e8ee',0,1.2+4,0,{rz:a/2})), cab=ring(8,(i,a)=>box(.7,.6,.6,['#d33a2f','#2f6fe0','#e8b92e','#3f8a3a'][i%4],Math.sin(a)*4,5.2+Math.cos(a)*4-.6,0)), l1=box(.2,5.6,.2,'#555',-.9,0,0,{rz:.2}), l2=box(.2,5.6,.2,'#555',.9,0,0,{rz:-.2});
-    return group(w,sp,cab,l1,l2);`,
+  ferris: `const rim=tor(4,.1,'#e8e8ee',0,-4,0), sp=ring(8,(i,a)=>box(.05,8,.05,'#e8e8ee',0,-4,0,{rz:a/2})), cab=ring(8,(i,a)=>box(.7,.6,.6,['#d33a2f','#2f6fe0','#e8b92e','#3f8a3a'][i%4],Math.sin(a)*4,Math.cos(a)*4-.6,0));
+    const w=group(rim,sp,cab), hub=cyl(.25,.25,.5,'#555',0,-.25,0,{rx:Math.PI/2}); w.position.y=5.2; const l1=box(.2,5.6,.2,'#555',-.9,0,0,{rz:.2}), l2=box(.2,5.6,.2,'#555',.9,0,0,{rz:-.2});
+    const g=group(w,hub,l1,l2,light('#ffe2a0',3,16,0,5,2)); g.userData.update=t=>{w.rotation.z=t*.22; cab.forEach(c=>{c.rotation.z=-w.rotation.z;});}; return g;`,
   tent_big: `const t=box(5,2.2,5,'#d33a2f',0,0,0), r=cone(4.2,2.6,'#f4ead2',0,2.2,0,{seg:4,ry:Math.PI/4}), f=box(.8,.5,.04,'#e8b92e',0,5.2,0); return group(t,r,f);`,
-  boat_small: `const h=box(1.1,.4,3,'#a8483a',0,0,0), b=cone(.55,1.2,'#a8483a',0,0,-2.0,{rx:-Math.PI/2}), s=box(1,.08,.4,'#b98a5a',0,.4,0); return group(h,b,s);`,
-  satellite: `const b=box(1,1,1.4,'#c8ccd4',0,0,0), p1=box(3,.05,1.2,'#2f4fa0',-2.2,.5,0,{emit:.2}), p2=box(3,.05,1.2,'#2f4fa0',2.2,.5,0,{emit:.2}), d=cyl(.6,.1,.3,'#e8e8ee',0,1,0); return group(b,p1,p2,d);`,
+  boat_small: `const h=box(1.1,.4,3,'#a8483a',0,0,0), b=cone(.55,1.2,'#a8483a',0,0,-2.0,{rx:-Math.PI/2}), s=box(1,.08,.4,'#b98a5a',0,.4,0); const g=group(h,b,s); g.userData.update=t=>{g.userData.y0??=g.position.y; g.position.y=g.userData.y0+Math.sin(t*1.5)*.06; g.rotation.z=Math.sin(t*1.2)*.05;}; return g;`,
+  satellite: `const b=box(1,1,1.4,'#c8ccd4',0,0,0), p1=box(3,.05,1.2,'#2f4fa0',-2.2,.5,0,{emit:.2}), p2=box(3,.05,1.2,'#2f4fa0',2.2,.5,0,{emit:.2}), d=cyl(.6,.1,.3,'#e8e8ee',0,1,0); const g=group(b,p1,p2,d); g.userData.update=t=>{g.userData.y0??=g.position.y; g.rotation.y=t*.4; g.position.y=g.userData.y0+Math.sin(t*.9)*.3;}; return g;`,
   trashcan: `const c=cyl(.35,.3,.9,'#4a5560',0,0,0), l=cyl(.38,.38,.08,'#39424b',0,.9,0); return group(c,l);`,
   mailbox: `const p=box(.08,1.1,.08,'#6b4426',0,0,0), b=box(.4,.3,.6,'#2f6fe0',0,1.1,0), f=box(.04,.3,.04,'#d33a2f',.22,1.3,.1); return group(p,b,f);`,
   billboard: `const p1=box(.15,4,.15,'#555',-1.6,0,0), p2=box(.15,4,.15,'#555',1.6,0,0), b=box(5,2.4,.15,'#f4ead2',0,3.6,0), s=box(4.4,1.8,.1,'#2f6fe0',0,3.9,.1,{emit:.3}); return group(p1,p2,b,s);`,
@@ -50,4 +51,6 @@ export const BUILTIN = {
   hut: `const b=cyl(1.6,1.7,1.8,'#c9a56a',0,0,0), r=cone(2.2,1.8,'#8a6a32',0,1.8,0), d=box(.7,1.2,.1,'#4a3322',0,0,1.65); return group(b,r,d);`,
   skyscraper: `const b=box(4,16,4,'#6f7a8c',0,0,0), w=ring(10,(i)=>box(3.4,.5,.05,'#ffe9a6',0,1.2+i*1.4,2.03,{emit:.5})), r=box(1,1.5,1,'#555',0,16,0); return group(b,w,r);`,
 };
+BUILTIN.ufo = `const b=cyl(2.6,1.2,.5,'#9aa3b0',0,0,0), r=cyl(2.9,2.6,.18,'#cfd6e0',0,.5,0), d=sph(1.1,'#9fe8ff',0,.6,0,{emit:.5,sy:.8}), ls=ring(8,(i,a)=>sph(.16,'#ffe27a',Math.sin(a)*2.5,.2,Math.cos(a)*2.5,{emit:1.4})), L=light('#aef0ff',6,16,0,-.5,0);
+    const g=group(b,r,d,ls,L); g.userData.update=t=>{ls.forEach((m,i)=>{m.material=m.material.clone();m.material.emissiveIntensity=.2+1.6*Math.max(0,Math.sin(t*5+i));}); g.rotation.y=t*.6; g.rotation.z=Math.sin(t*1.3)*.08;}; return g;`;
 export const BUILTIN_NAMES = Object.keys(BUILTIN);

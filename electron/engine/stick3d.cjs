@@ -48,7 +48,7 @@ function castFor(S) {
   return out;
 }
 
-function buildPlan(S, o, total, W) {
+function buildPlan(S, o, total, W, DIR) {
   const cast = castFor(S), frames = Math.max(30, Math.ceil(total * 30)), hero = S.order[0];
   const shots = S.shots.map((s, i) => {
     const ids = (s.chars && s.chars.length ? s.chars : [s.speaker]).filter(id => cast[id]);
@@ -57,7 +57,8 @@ function buildPlan(S, o, total, W) {
     ids.forEach(id => { face[id] = FACE[(s.emotion || {})[id]] || 'calm'; act[id] = (s.act || {})[id] || 'idle'; });
     const outfit = {}, ho = pf.weather === 'snow' ? 'winter' : pf.weather === 'rain' ? 'rain' : /beach|pool/.test(String(s.set)) ? 'summer' : /camp|forest|jungle|mountain/.test(String(s.set)) ? 'camp' : null;
     if (ho && ids.includes(hero)) outfit[hero] = ho;
-    return { a: i === 0 ? 0 : Math.round(s.t0 * 30), set: s.set, ...pf, who: ids.slice(0, 4), speaker: s.speaker, face, act, outfit, cam: s.cam || 'medium', move: s.move || 'push', dir: i % 2 ? -1 : 1, shake: s.shake ? 1 : 0, sp: [Math.round(s.a0 * 30), Math.round(s.a1 * 30)] };
+    const dr = DIR && DIR[i], who = dr ? dr.who : ids.slice(0, 4); if (dr) who.forEach(id => { face[id] ||= 'calm'; });
+    return { a: i === 0 ? 0 : Math.round(s.t0 * 30), set: s.set, ...pf, who, speaker: s.speaker, face, act, outfit, cam: (dr && dr.cam) || s.cam || 'medium', move: (dr && dr.move) || s.move || 'push', dir: i % 2 ? -1 : 1, shake: (dr ? dr.shake : s.shake) ? 1 : 0, sp: [Math.round(s.a0 * 30), Math.round(s.a1 * 30)], ...(dr ? { beats: dr.beats, fx: dr.fx, spawn: dr.spawn, bg: dr.bg } : {}) };
   });
   shots.forEach((s, i) => { s.b = i + 1 < shots.length ? shots[i + 1].a : frames; if (s.b <= s.a) s.b = s.a + 1; });
   return { total: frames, cast, shots, custom: (W && W.custom) || undefined };
@@ -110,7 +111,9 @@ async function renderStick({ S, o, gemini, total, fps, projDir, quality = 'good'
   const { BrowserWindow } = require('electron');
   let W = null; const wf = path.join(projDir, 'world.json'); try { W = JSON.parse(fs.readFileSync(wf, 'utf8')); } catch {}
   if (!W) { try { W = await require('./stick3dworld.cjs').design({ gemini, S, log, check: c => checkCustom(c, log) }); } catch (e) { log('Story design skipped: ' + String(e.message || e).slice(0, 120)); } if (W) try { fs.writeFileSync(wf, JSON.stringify(W)); } catch {} }
-  const plan = buildPlan(S, o, total, W), dir = path.join(projDir, 'frames'); fs.mkdirSync(dir, { recursive: true });
+  if (!W) W = { custom: { objects: {}, places: {} }, shots: {} };
+  let DIR = W.dir; if (!DIR) { try { DIR = await require('./stick3dworld.cjs').direct({ gemini, S, cast: S.cast || {}, log, placeOf: i => { const pf = placeFor(S.shots[i].set, o), dz = W && W.shots && W.shots[i]; return (dz && dz.place) || pf.place; } }); } catch (e) { log('Directing skipped: ' + String(e.message || e).slice(0, 120)); } if (DIR) { W.dir = DIR; try { fs.writeFileSync(wf, JSON.stringify(W)); } catch {} } }
+  const plan = buildPlan(S, o, total, W, DIR), dir = path.join(projDir, 'frames'); fs.mkdirSync(dir, { recursive: true });
   const N = Math.max(1, Math.ceil(total * fps)), width = quality === 'best' ? 1080 : quality === 'draft' ? 540 : 720;
   const srv = await serve(JSON.stringify(plan)), port = srv.address().port, wins = [];
   const nWin = Math.max(1, Math.min(3, Math.floor(os.cpus().length / 3))), pad = n => String(n).padStart(5, '0');
