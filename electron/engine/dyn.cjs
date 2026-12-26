@@ -17,6 +17,7 @@ const clean = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, '');
 const score = (w, kw) => { const n = clean(w); if (n.length < 4 || STOP.has(n) || n.includes("'")) return -1; let s = 0; if (POWER.has(n)) s += 3; if (/\d/.test(n)) s += 3; if (kw && kw.has(n)) s += 3; return s; };
 
 // words -> phrases (end at . ? ! , a pause, or maxWords)
+const MEAS = {};
 function phrases(cw, tpl) {
   const out = []; let cur = [];
   cw.forEach((w, i) => {
@@ -42,7 +43,8 @@ function layout(ws, tpl, W, base, H, kw, allowEmph = true, allowSoft = false) {
     const st = tpl[cls], t = st.upper ? String(w).toUpperCase() : String(w);
     return { j, cls, text: esc(t), st };
   });
-  const widthOf = it => it.text.length * bOf(it) * it.st.scale * tpl.cw;
+  const meas = fam => { MEAS[fam] === undefined && (MEAS[fam] = FONTS.measurerFor(fam) || null); return MEAS[fam]; };
+  const widthOf = it => { const m = it.st && it.st.font && !FONTS.scriptFont(it.text) ? meas(it.st.font) : null; return (m ? Math.max(.5, m(it.text) / Math.max(1, it.text.length)) * 1.04 : tpl.cw) * it.text.length * bOf(it) * it.st.scale; };
   const lines = []; let line = [], lw = 0;
   for (const it of items) {
     const w = widthOf(it) + bOf(it) * 0.3;
@@ -56,7 +58,7 @@ function layout(ws, tpl, W, base, H, kw, allowEmph = true, allowSoft = false) {
     let fit = Math.min(1, (W * 0.9) / Math.max(1, est));
     if (tpl.behind && l[0].cls === 'emph') {                       // the word behind the person is made as wide as the screen, so it shows on both sides of the speaker
       const sz = bs * l[0].st.scale;
-      fit = Math.max(0.25, Math.min((W * 1.0) / Math.max(1, est), (0.36 * H) / sz));
+      fit = Math.max(0.06, Math.min((W * 0.96) / Math.max(1, l.reduce((q, it) => q + widthOf(it), 0)), (0.36 * H) / sz));
     }
     return { items: l, fit, bs, size: Math.max(...l.map(it => it.st.scale)) * bs * fit };
   });

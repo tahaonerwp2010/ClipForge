@@ -58,12 +58,12 @@ async function http(url, opt, timeoutMs) {
   return body;
 }
 
-async function callOne(provId, key, model, { prompt, parts, system, json, timeoutMs }) {
+async function callOne(provId, key, model, { prompt, parts, system, json, timeoutMs, temperature }) {
   const P = REG.providers[provId];
   if (P.kind === 'gemini') {
     const body = await http(`${process.env.CF_GEMINI_BASE || P.base}/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents: [{ parts: parts || [{ text: prompt }] }], ...(json ? { generationConfig: { responseMimeType: 'application/json' } } : {}) }),
+      body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents: [{ parts: parts || [{ text: prompt }] }], ...(json || temperature != null ? { generationConfig: { ...(json ? { responseMimeType: 'application/json' } : {}), ...(temperature != null ? { temperature } : {}) } } : {}) }),
     }, timeoutMs);
     const text = body?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     if (!text) throw new AiError('other', 'Empty answer.');
@@ -94,7 +94,7 @@ async function callOne(provId, key, model, { prompt, parts, system, json, timeou
 }
 
 // ---------- main entry ----------
-async function generate(g, { prompt, parts, system, json = false, timeoutMs = 60000 } = {}) {
+async function generate(g, { prompt, parts, system, json = false, timeoutMs = 60000, temperature } = {}) {
   const cfg = normalize(g);
   if (!cfg.enabled || !cfg.order.length) throw new AiError('invalid_key', 'No AI key added.');
   const needVision = hasImages(parts), needAudio = (parts || []).some(x => x && x.inlineData && /^audio\//.test(String(x.inlineData.mimeType || '')));
@@ -117,7 +117,7 @@ async function generate(g, { prompt, parts, system, json = false, timeoutMs = 60
         if (outOfTime() || attempts >= 18) { providerDown = true; break; }   // this provider had its fair share, move on
         attempts++; tried++;
         try {
-          const text = await callOne(pid, key, m, { prompt, parts, system, json, timeoutMs: Math.min(timeoutMs, 60000) });
+          const text = await callOne(pid, key, m, { prompt, parts, system, json, temperature, timeoutMs: Math.min(timeoutMs, 60000) });
           if (ki > 0 || pid !== cfg.order[0]) say(`Answered by ${P.name} · key ${ki + 1} · ${m}`, 'success');
           return { text, model: m, provider: pid, providerName: P.name, keyIndex: ki };
         } catch (e) {

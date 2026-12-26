@@ -66,8 +66,8 @@ function transcriptForLLM(words, step = 14) {
 // ---- Gemini moment finding: the transcript is split in time windows so the WHOLE video is searched (not just the start) ----
 function chunkWords(words, maxCalls = 8) {
   const total = words[words.length - 1].end;
-  if (total <= 720) return [words];
-  const chunkSec = Math.max(480, total / maxCalls), n = Math.ceil(total / chunkSec), out = [];
+  if (total <= 300) return [words];
+  const chunkSec = Math.max(180, total / maxCalls), n = Math.ceil(total / chunkSec), out = [];
   for (let i = 0; i < n; i++) {
     const a = i * chunkSec - 20, b = (i + 1) * chunkSec + 20;
     const part = words.filter(w => w.end > a && w.start < b);
@@ -75,7 +75,29 @@ function chunkWords(words, maxCalls = 8) {
   }
   return out;
 }
-async function gemini(words, count, clipLen, g, log = () => {}, userPrompt = '') {
+// ---- the same video is often used again and again: remember which moments were already picked, so every run finds different ones spread over the whole video ----
+const HIST_MAX = 80;
+function histFile() { try { return require('path').join(require('./paths.cjs').userDataDir(), 'moments_history.json'); } catch { return ''; } }
+function histKey(filePath) { try { const st = require('fs').statSync(filePath); return require('path').basename(filePath) + '|' + st.size; } catch { return String(filePath || ''); } }
+function histLoad(filePath) { try { const f = histFile(); if (!f || !filePath) return []; const j = JSON.parse(require('fs').readFileSync(f, 'utf8')); return (j[histKey(filePath)] || []).filter(x => x && x.e > x.s); } catch { return []; } }
+function histSave(filePath, clips) { try { const f = histFile(); if (!f || !filePath || !clips.length) return; let j = {}; try { j = JSON.parse(require('fs').readFileSync(f, 'utf8')) || {}; } catch {} const k = histKey(filePath); j[k] = [...(j[k] || []), ...clips.map(c => ({ s: +c.start.toFixed(1), e: +c.end.toFixed(1) }))].slice(-HIST_MAX); const keys = Object.keys(j); if (keys.length > 60) delete j[keys[0]]; require('fs').writeFileSync(f, JSON.stringify(j)); } catch {} }
+const ovl = (a, b) => Math.max(0, Math.min(a.end, b.e ?? b.end) - Math.max(a.start, b.s ?? b.start));
+// pick `count` clips spread over the whole video (one per time slot, slots in random order), best-scored first inside a slot, moments used before are pushed down, a little randomness so runs differ
+function spread(cands, count, total, hist = []) {
+  const base = c => (c.rank ?? c.viralityScore ?? c.score ?? 50), bs = cands.map(base), range = Math.max(10, Math.max(...bs, 0) - Math.min(...bs, 0));
+  const score = c => base(c) + Math.random() * range * 0.3 - (hist.some(h => ovl(c, h) > Math.min(c.end - c.start, h.e - h.s) * 0.25) ? range * 0.9 : 0);
+  const pool = cands.map(c => ({ c, v: score(c) })).sort((a, b) => b.v - a.v);
+  const picked = [], ok = c => picked.every(p => c.end <= p.start + 0.3 || c.start >= p.end - 0.3);
+  const slots = Array.from({ length: count }, (_, i) => i).sort(() => Math.random() - 0.5), t0 = cands.length ? Math.min(...cands.map(c => c.start)) : 0, span = Math.max(1, total - t0);
+  for (const i of slots) {
+    const a = t0 + span * i / count, b = t0 + span * (i + 1) / count;
+    const best = pool.find(x => x.c.start + (x.c.end - x.c.start) / 2 >= a && x.c.start + (x.c.end - x.c.start) / 2 < b && ok(x.c) && !picked.includes(x.c));
+    if (best) picked.push(best.c);
+  }
+  for (const x of pool) { if (picked.length >= count) break; if (ok(x.c) && !picked.includes(x.c)) picked.push(x.c); }
+  return picked;
+}
+async function gemini(words, count, clipLen, g, log = () => {}, userPrompt = '', hist = []) {
   const chunks = chunkWords(words);
   const per = chunks.length === 1 ? Math.min(count * 2, count + 4) : Math.max(2, Math.min(4, Math.ceil(count / chunks.length) + 1));
   const req = userPrompt ? `\nTOP PRIORITY — THE EDITOR'S REQUEST (may be written in ANY language; first understand its exact meaning, the transcript may be in a different language): "${userPrompt}"\nFollow this request STRICTLY. It overrides every other rule below (virality, hooks, variety). Return ONLY moments that clearly satisfy what the request asks for (topic, person, emotion, type of moment, keywords, anything it names). NEVER add a moment just to reach the requested number, and never return an off-topic one because it is exciting. If only 2 match, return 2; if none match, return []. Give every moment a "fit" score 0-10: 10 = exactly what was asked, 7-9 = clearly matches, 5-6 = partly, 0-4 = does not match (do not return those). If the request also says how the hook, title or description must be written, follow that in "title" and "hookText" too. Judge only what is SAID / the topic here (anything about how people look or what is on screen is checked separately).\n` : '';
@@ -83,14 +105,17 @@ async function gemini(words, count, clipLen, g, log = () => {}, userPrompt = '')
   for (let ci = 0; ci < chunks.length; ci++) {
     const ch = chunks[ci];
     const where = chunks.length > 1 ? `This is part ${ci + 1} of ${chunks.length} of a longer video (${Math.round(ch[0].start / 60)}–${Math.round(ch[ch.length - 1].end / 60)} min). ` : '';
-    const prompt = `You are a viral short-form video editor. ${where}Transcript with timestamps below.${req}
+    const lo = ch[0].start, hi = ch[ch.length - 1].end, usedR = hist.filter(h => h.e > lo && h.s < hi).slice(-8).map(h => `${Math.round(h.s)}-${Math.round(h.e)}s`).join(', ');
+    const avoid = usedR ? `\nMOMENTS ALREADY USED IN EARLIER RUNS (do NOT pick these or anything overlapping them, find DIFFERENT moments): ${usedR}.` : '';
+    const vary = `\nVARIETY (run ${Math.random().toString(36).slice(2, 7)}): do not just take the most obvious peak. Look through this WHOLE part from beginning to end and spread your picks over different places in it, including strong moments from the middle and the end.`;
+    const prompt = `You are a viral short-form video editor. ${where}Transcript with timestamps below.${req}${avoid}${vary}
 ${userPrompt ? `Pick UP TO ${per} self-contained moments that match the request (fewer or none is fine).` : `Pick the ${per} moments most likely to GO VIRAL and get views as a standalone short. Think like a top short-form editor: what would make a stranger stop scrolling, watch to the end, share or comment?\nPREFER: a bold / surprising / controversial claim or opinion; a strong emotional peak (laughter, anger, shock, vulnerability); a story with a clear setup AND payoff; a surprising number, fact or secret; practical advice that is useful right away; a funny or quotable line; a sharp disagreement or a myth being busted; the most talked-about / most memorable part of the conversation. The first sentence must hook by itself.\nAVOID: intros, greetings, "welcome to the show", sponsor reads, housekeeping, and the TEASER / PREVIEW at the very start of a video where the host or editor plays short snippets of the best moments before the real content begins (those same lines are spoken again in full later: pick the full version later in the video, never the preview or the intro talk around it), rambling context, small talk, anything that needs the rest of the video to be understood, calm filler with no point or payoff. Spread the picks over the whole video (not all from one minute) and rank honestly: the most viral moment gets the highest viralityScore.`} ${clipLen ? `Aim for about ${clipLen} seconds each, but a moment may be anywhere from ${Math.round(clipLen * 0.6)} to ${Math.round(clipLen * 1.5)} seconds when that is what it needs to be complete: finishing the thought properly matters more than hitting ${clipLen} seconds exactly.` : 'There is NO fixed length: every moment is exactly as long as it needs to be to make complete sense on its own (usually 15 to 90 seconds). Never cut a thought in half and never pad with filler.'} Each moment must make sense without the rest of the video: it starts at the beginning of a sentence or thought (never in the middle of one, never on a leftover word of the previous sentence) and ends right when the thought is finished, on the last word of a sentence. Never end on a question that is not answered inside the moment (if a question starts the moment, include its answer; if the speaker answers a question, start at that question). Never start with an answer fragment ("and", "but", "so", "because"...). No overlaps.
 Score honestly and strictly on the same scale for every part of the video. viralityScore is how likely this exact clip is to get views as a standalone short (the app shows it as score/10): 90+ only for exceptional moments that would likely be the best in a whole channel, 70-85 strong, 50-69 average, below 50 weak. Most moments are 45-80. Never inflate: a flat or generic moment must get a low score. Return the moments you believe will get the MOST views, strongest first.
 Return ONLY a JSON array of objects: {${userPrompt ? '"fit":0-10,' : ''}"start":number,"end":number,"title":"punchy hook title max 8 words","hookText":"first-3-seconds hook line","viralityScore":1-99,"reason":"short","category":"High Energy|Deep Insight|Storytelling|Shocking Truth"}
 
 ${transcriptForLLM(ch)}`;
     try {
-      const r = await G.generate(g, { prompt, json: true });
+      const r = await G.generate(g, { prompt, json: true, temperature: 1 });
       if (r.providerName) r.model = r.providerName + ' · ' + r.model;
       used = r.model;
       const out = G.parseJson(r.text);
@@ -434,6 +459,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
   setBoundaryMode(words);
   LIM = clipLen ? { min: Math.max(5, clipLen * 0.6), max: Math.min(150, clipLen * 1.5) } : { min: 8, max: 120 };
   const kws = keywordsOf(userPrompt);
+  const hist = histLoad(filePath), total = words[words.length - 1].end;
   const topUp = (picked) => {                                  // fewer than asked (after removing duplicates)? fill from the offline finder, never overlapping
     if (picked.length >= count) return picked;
     const extra = dedupe(sanitize(offline(words, count * 4, clipLen, kws), words), picked).slice(0, count - picked.length);
@@ -441,7 +467,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
   };
   if (G.ready(g)) {
     try {
-      let cands = sanitize(await gemini(words, count, clipLen, g, (m, k) => log('AI', m, k), userPrompt), words);
+      let cands = sanitize(await gemini(words, count, clipLen, g, (m, k) => log('AI', m, k), userPrompt, hist), words);
       if (clipLen) cands.forEach(c => { c.rank = (c.viralityScore || 60) - Math.abs((c.end - c.start) - clipLen) / clipLen * 12; });   // among equally good moments the one closer to the chosen length wins
       cands = dedupe(cands);
       let subject = '', strict = false;
@@ -467,11 +493,11 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
           }
         } catch (e) { log('AI', `Visual check skipped (${String(e.message).slice(0, 90)}); the prompt is used for the topic only`, 'warn'); }
       }
-      let picked = strict ? cands.slice(0, count) : topUp(cands.slice(0, count));
+      let picked = strict ? cands.slice(0, count) : topUp(spread(cands, count, total, hist));
       picked = picked.slice(0, count);
       if (picked.length) {
         if (subject) picked.forEach(c => { c.subject = subject; });
-        picked.sort((a, b) => a.start - b.start);
+        picked.sort((a, b) => a.start - b.start); histSave(filePath, picked);
         const te = await writeTitles(picked, words, g, log, hookLines, userPrompt);
         return { clips: picked, engine: 'gemini', titleEngine: te };
       }
@@ -479,7 +505,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
     } catch (e) { log(`AI failed (${e.message}) → offline analysis`, 'warn'); }
   }
   if (userPrompt) log('Offline mode: only the topic words of your prompt are used (on-screen conditions need AI Boost)', 'warn');
-  const local = sanitize(offline(words, count, clipLen, kws), words);
+  const local = userPrompt ? sanitize(offline(words, count, clipLen, kws), words) : spread(sanitize(offline(words, count * 6, clipLen, kws), words), count, total, hist).sort((a, b) => a.start - b.start); histSave(filePath, local);
   const te = await writeTitles(local, words, g, log, hookLines, userPrompt);
   return { clips: local, engine: 'offline', titleEngine: te };
 }

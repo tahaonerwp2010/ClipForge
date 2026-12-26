@@ -27,6 +27,11 @@ const KINDS = {   // (u = seconds since start, i = particle index, o = options) 
   glow: { n: 3, life: 2.4, f: (u, i) => ({ p: [0, .9 + i * .02, .1], s: (.9 + u * .5) * (1 - i * .2), a: Math.max(0, .55 - u * .22) * (.6 + .4 * Math.sin(u * 8)), c: '#ffe78a', k: 'puff', r: 0 }) },
   smoke: { n: 8, life: 2.0, f: (u, i) => ({ p: [Math.sin(i + u * 2) * .2, .5 + u * .9 + i * .05, 0], s: .3 + u * .5, a: Math.max(0, .5 - u * .25), c: '#8d949c', k: 'puff', r: 0 }) },
   splash: { n: 18, life: 1.2, f: (u, i) => { const a = rnd(i, 1) * 6.28, v = .6 + rnd(i, 2) * 1.2; return { p: [Math.cos(a) * v * u * .6, .1 + 2.6 * u * rnd(i, 3) - 4 * u * u, Math.sin(a) * v * u * .3], s: .09, a: Math.max(0, 1.2 - u), c: '#9fdcff', k: 'dot', r: 0 }; } },
+  impact: { n: 11, life: .5, f: (u, i) => { if (i === 0) return { p: [0, 1.1, .2], s: 1.5 * Math.min(1, u * 14), a: Math.max(0, 1 - u * 5), c: '#fff2a0', k: 'star', r: 0 }; const a = (i - 1) / 10 * 6.28 + .3, r = .25 + u * 2.4; return { p: [Math.cos(a) * r * .8, 1.1 + Math.sin(a) * r * .8, .2], s: .2 * (1 - u * 1.4), a: Math.max(0, 1 - u * 2.2), c: i % 2 ? '#ffd23c' : '#ffffff', k: 'star', r: 0 }; } },
+  notes: { n: 5, life: 2.2, f: (u, i) => { const t0 = i * .3, v = Math.max(0, u - t0); return { p: [Math.sin(v * 3 + i * 2) * .3 + (i - 2) * .18, 1.7 + v * .7, 0], s: .26 * Math.min(1, v * 5), a: u < t0 ? 0 : Math.min(1, (2.2 - u) * 2), c: '#ffffff', k: '\u266A', r: 0 }; } },
+  zzz: { n: 3, life: 2.4, f: (u, i) => { const t0 = i * .55, v = Math.max(0, u - t0); return { p: [.25 + v * .25 + i * .08, 1.8 + v * .6, 0], s: (.2 + i * .07) * Math.min(1, v * 4), a: u < t0 ? 0 : Math.min(1, (2.4 - u) * 1.5), c: '#ffffff', k: 'Z', r: 0 }; } },
+  sweat: { n: 4, life: 1.0, f: (u, i) => { const a = (i - 1.5) * .7 - 1.57; return { p: [Math.cos(a) * (.3 + u * .5), 1.75 + Math.sin(a) * (.2 + u * .4) - 1.6 * u * u, 0], s: .1, a: Math.max(0, 1 - u * 1.1), c: '#8fd8ff', k: 'dot', r: 0 }; } },
+  speed: { n: 10, life: .9, f: (u, i, o) => ({ p: [-(o.dir || 1) * (.5 + u * 2.2 + rnd(i, 1) * .8), .25 + rnd(i, 2) * 1.4, -.1], s: .14 * (1 - u), a: Math.max(0, .8 - u), c: '#ffffff', k: 'dot', r: 0 }) },
 };
 export const FX_KINDS = Object.keys(KINDS);
 

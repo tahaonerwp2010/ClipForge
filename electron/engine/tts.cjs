@@ -97,7 +97,7 @@ async function elevenOnce(text, voiceId, speed, file, apiKey) {
   return words;
 }
 
-async function speak(text, { voice, speed = 0, pitch = 0, file, log }) {
+async function speak(text, { voice, speed = 0, pitch = 0, file, log, offline = false }) {
   if (/^el:/.test(voice || '')) {
     if (!keys.eleven.length) { log && log('Voice', 'No ElevenLabs key is set, so a free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural'; }
     else {
@@ -111,10 +111,10 @@ async function speak(text, { voice, speed = 0, pitch = 0, file, log }) {
   }
   const rate = (speed >= 0 ? '+' : '') + Math.round(speed) + '%', pt = (pitch >= 0 ? '+' : '') + Math.round(pitch) + 'Hz';
   let lastErr = null;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < (offline ? 0 : 5); k++) {
     checkCancel();
-    try { const wb = await edgeOnce(text, k === 2 ? voice.replace('MultilingualNeural', 'Neural') : voice, rate, pt, file); return { file, words: wb, engine: 'edge' }; }
-    catch (e) { lastErr = e; if (k < 2) await sleep(900 * (k + 1)); }
+    try { const wb = await edgeOnce(text, k % 2 === 1 ? voice.replace('MultilingualNeural', 'Neural') : voice, rate, pt, file); return { file, words: wb, engine: 'edge' }; }
+    catch (e) { lastErr = e; if (k < 4) await sleep(1200 * (k + 1)); }
   }
   try { const w = await sapi(text, file.replace(/\.\w+$/, '.wav'), speed / 10); log && log('Voice', 'Online voices were not reachable (' + String(lastErr && lastErr.message).slice(0, 80) + '); used the Windows voice instead', 'warn'); return { file: file.replace(/\.\w+$/, '.wav'), words: w, engine: 'sapi' }; }
   catch (e2) { throw new Error('Could not make the voice-over. The free online voices need internet (' + String(lastErr && lastErr.message).slice(0, 100) + '). ' + String(e2.message).slice(0, 100)); }

@@ -17,48 +17,63 @@ const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff\
 // Which part of the clip (seconds from the clip start) is the powerful sentence? Sentences are scored by how much they say what the hook / title / keywords say,
 // by emphasis (?, !, numbers, strong words) and by length. words: [{word|text, start, end}] in source time.
 function plan({ words, start, end, hookText, title, keywords }) {
-  const max = 9, min = 2.2;                       // the length follows the sentence itself (the whole powerful moment), never cut in the middle unless it runs past 9 s
+  const max = 6.5, min = 2.4;                     // a teaser is one short, complete, self-contained sentence (about 3-6 s) - never a ramble
   const ws = (words || []).filter(w => w.start >= start - 0.01 && w.end <= end + 0.3);
   if (ws.length < 6) return null;
   const txt = w => String(w.word != null ? w.word : w.text != null ? w.text : '');
   const sents = []; let cur = [];
-  ws.forEach((w, i) => { cur.push(w); const t = txt(w).trim(), nx = ws[i + 1]; if (/[.?!…]$/.test(t) || !nx || nx.start - w.end > 0.7) { sents.push(cur); cur = []; } });
+  ws.forEach((w, i) => { cur.push(w); const t = txt(w).trim(), nx = ws[i + 1]; if (/[.?!\u2026]$/.test(t) || !nx || nx.start - w.end > 0.45) { sents.push(cur); cur = []; } });
   const want = new Set([...stems(hookText), ...stems(title), ...(Array.isArray(keywords) ? keywords.flatMap(stems) : [])]);
-  const POWER = /\b(never|always|secret|truth|mistake|biggest|worst|best|million|billion|free|stop|wrong|lie|nobody|everyone|only|real reason|changed|powerful)\b/i;
+  const POWER = /\b(never|always|secret|truth|mistake|biggest|worst|best|million|billion|free|stop|wrong|lie|nobody|everyone|only|real reason|changed|powerful|why|how|zero|nothing|everything)\b/i;
+  const FILLER = /^(and|but|so|because|or|which|then|also|well|yeah|yes|no|okay|ok|uh|um|like|right|i mean|you know)\b/i, DANGLE = /^(it|that|this|they|he|she|those|these|them|there)\b/i;
   let best = null;
   for (const s of sents) {
-    const a = s[0].start, b = s[s.length - 1].end, len = b - a, text = s.map(txt).join(' ');
-    if (a - start < 1.5 || end - b < 1.0 || len < min * 0.7) continue;           // not the very first words (it would repeat at once) and not the very last
-    const sc = stems(text).filter(x => want.has(x)).length * 3 + (text.match(/[?!]/g) || []).length * 2 + (/\d/.test(text) ? 2 : 0) + (POWER.test(text) ? 3 : 0) - Math.abs(len - Math.min(max, 4.5)) * 0.4 - (a - start) / Math.max(10, end - start) * 1.5;
+    const a = s[0].start, b = s[s.length - 1].end, len = b - a, text = s.map(txt).join(' ').trim();
+    if (a - start < 1.5 || end - b < 1.0 || len < min || len > max + 2.5 || s.length < 6) continue;   // not the very first words (it would repeat at once) and not the very last
+    const last = txt(s[s.length - 1]).trim(), nxt = ws[ws.indexOf(s[s.length - 1]) + 1], complete = /[.?!\u2026]$/.test(last) || !nxt || nxt.start - s[s.length - 1].end > 0.45;
+    if (!complete || FILLER.test(text)) continue;                                  // must start like a sentence and end like one
+    const hits = stems(text).filter(x => want.has(x)).length, strong = (text.match(/[?!]/g) || []).length * 2 + (/\d/.test(text) ? 2 : 0) + (POWER.test(text) ? 3 : 0);
+    if (!hits && !strong) continue;                                                // nothing in it says why it is a hook
+    const sc = hits * 3 + strong - (DANGLE.test(text) ? 3 : 0) - Math.abs(len - 4.2) * 0.5 - (a - start) / Math.max(10, end - start) * 1.5;
     if (!best || sc > best.sc) best = { sc, s, a, b };
   }
   if (!best) return null;
   let { s, a, b } = best;
   if (b - a > max) { const keep = []; for (const w of s) { if (w.end - a > max) break; keep.push(w); } if (keep.length >= 3) { s = keep; b = keep[keep.length - 1].end; } else b = a + max; }
-  const rs = Math.max(0, a - start - 0.06), re = Math.min(end - start, b - start + 0.18);
+  const rs = Math.max(0, a - start - 0.1), re = Math.min(end - start, b - start + 0.25);
   return re - rs >= 1.6 ? { s: +rs.toFixed(2), e: +re.toFixed(2), text: s.map(txt).join(' ').trim() } : null;
 }
 
 const pick = (role, maxDur) => { const l = SFX.byRole(role).filter(x => (x.dur || 1) <= maxDur).sort((x, y) => (y.dur || 0) - (x.dur || 0)); return l[0] || null; };
 const AF = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo';
 
-async function apply({ out, span, branding, workDir, log }) {
+// the music was left out of the clip (so the teaser has only the voice): put it under the main part (or under the whole clip when there is no teaser after all)
+async function musicOnly(out, music, workDir) {
+  if (!music || !music.file || !fs.existsSync(music.file)) return false;
+  const info = await R.probe(out); if (info.hasAudio === false) return false;
+  const tmp = out.replace(/\.mp4$/i, '') + '.mu.mp4';
+  await run(ffmpeg(), ['-y', '-i', path.resolve(out), '-i', music.file, '-filter_complex', R.musicChain(1, music, info.duration || 10, '0:a'), '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
+  fs.renameSync(tmp, out); return true;
+}
+async function apply({ out, span, branding, workDir, log, music }) {
   const o = (branding && branding.startHook) || {};
-  if (!span || !(span.e - span.s > 1)) return false;
+  const done = async r => { if (!r && music) { try { await musicOnly(out, music, workDir); } catch (e) { if (log) log('Music', 'Could not add the music: ' + String(e.message).slice(0, 120), 'warn'); } } return r; };
+  if (!span || !(span.e - span.s > 1)) return done(false);
   const info = await R.probe(out), hasA = info.hasAudio !== false, fps = Math.round(info.fps || 30) || 30;
   const full = info.duration || 0, s = Math.max(0, span.s), e = Math.min(full - 0.2, span.e), T = e - s;
-  if (!(T > 1) || full < T + 1.5) return false;
+  if (!(T > 1) || full < T + 1.5) return done(false);
   const tr = Math.min(0.9, Math.max(0.15, +o.transitionSec || 0.35)), trn = TRANS[o.transition] || 'fadewhite';
   const sfxOn = o.sfx !== false && hasA;
   const mine = sfxOn ? SFX.list().find(x => x.name === 'starthook_riser') : null;
   const ris = mine || (sfxOn ? pick('riser', Math.max(0.9, T - 0.1)) : null), hit = mine ? null : sfxOn ? (SFX.list().find(x => x.name === 'impact') || pick('hit', 1.8)) : null;
   fs.mkdirSync(workDir, { recursive: true });
-  const tmp = out.replace(/\.mp4$/i, '') + '.sh.mp4', total = T + full - tr, cut = T - tr / 2;
+  const tmp = out.replace(/\.mp4$/i, '') + '.sh.mp4', H = 0.45, total = T + full - tr + H, cut = T - tr / 2;
   const vn = `fps=${fps},format=yuv420p,settb=AVTB`;
-  let g = `[0:v]split=2[va][vb];[va]trim=${s.toFixed(3)}:${e.toFixed(3)},setpts=PTS-STARTPTS,eq=contrast=1.05:saturation=1.1,${vn}[tv];[vb]setpts=PTS-STARTPTS,${vn}[mv];[tv][mv]xfade=transition=${trn}:duration=${tr.toFixed(3)}:offset=${(T - tr).toFixed(3)}[v]`;
+  let g = `[0:v]split=2[va][vb];[va]trim=${s.toFixed(3)}:${e.toFixed(3)},setpts=PTS-STARTPTS,eq=contrast=1.05:saturation=1.1,${vn}[tv];[vb]setpts=PTS-STARTPTS,${vn},tpad=start_mode=clone:start_duration=${H}[mv];[tv][mv]xfade=transition=${trn}:duration=${tr.toFixed(3)}:offset=${(T - tr).toFixed(3)}[v]`;
   const inputs = ['-i', path.resolve(out)]; let n = 1; const lab = [];
+  const hasMus = !!(hasA && music && music.file && fs.existsSync(music.file)), mi = 1; if (hasMus) { inputs.push('-i', music.file); n = 2; }
   if (hasA) {
-    g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS[ta];[ab]asetpts=PTS-STARTPTS[ma];[ta][ma]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
+    g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS[ta];[ab]asetpts=PTS-STARTPTS[ma0];${hasMus ? R.musicChain(mi, music, full, 'ma0').replace('[aout]', '[ma]') : '[ma0]anull[ma]'};[ma]adelay=${Math.round(H * 1000)}|${Math.round(H * 1000)},afade=t=in:st=${H}:d=0.25[mad];[ta][mad]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
     lab.push('[am]');
     const add = (x, endAt) => { if (!x) return; const i = n++; inputs.push('-i', x.path); const lead = endAt - (x.dur || 1), ms = Math.max(0, Math.round(lead * 1000)), tr0 = lead < 0 ? `atrim=start=${(-lead).toFixed(3)},asetpts=PTS-STARTPTS,` : ''; g += `;[${i}:a]${AF},${tr0}volume=${(Math.pow(10, ((x.gainDb || 0) + 4) / 20)).toFixed(3)},adelay=${ms}|${ms},apad=whole_dur=${total.toFixed(3)}[s${i}]`; lab.push(`[s${i}]`); };
     add(ris, cut); add(hit, cut + (hit ? Math.min(0.9, hit.dur || 1) : 0));

@@ -9,7 +9,7 @@ const wrap = (v, a, b) => { const w = b - a; return ((v - a) % w + w) % w + a; }
 const hw = z => (6 + Math.abs(z)) * .2 + 1.6;        // half of the width we can see at depth z
 export const LIFE_KINDS = ['walkers', 'vehicle', 'train', 'flyer', 'wander', 'fall', 'tumbleweed', 'ghosts', 'bats', 'balloons'];
 /** things the script can make happen in the background of one shot (the Director chooses them) */
-export const EVENT_KINDS = [...LIFE_KINDS, 'fire', 'explosion', 'lightning', 'crowd', 'meteor', 'rainbow', 'smoke'];
+export const EVENT_KINDS = [...LIFE_KINDS, 'fire', 'explosion', 'beam', 'lightning', 'crowd', 'meteor', 'rainbow', 'smoke'];
 
 const tx = {}, tex = k => tx[k] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff';
   if (k === 'leaf') { g.beginPath(); g.ellipse(32, 32, 26, 12, .6, 0, 7); g.fill(); } else if (k === 'ghost') { g.beginPath(); g.arc(32, 26, 18, Math.PI, 0); g.lineTo(50, 58); for (let i = 0; i < 4; i++) g.quadraticCurveTo(46 - i * 9, 48, 41 - i * 9, 58); g.lineTo(14, 26); g.fill(); g.fillStyle = '#223'; g.beginPath(); g.arc(25, 28, 3.5, 0, 7); g.arc(39, 28, 3.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 38, 4, 5, 0, 0, 7); g.fill(); }
@@ -74,12 +74,20 @@ export const makeLife = (s, H, specs, mk) => {
         if (on) { flash.material.opacity = Math.exp(-u * 7); flash.scale.setScalar(5 * size * Math.min(1, u * 8 + .2)); ball.material.opacity = Math.max(0, 1 - u * .6); const k = size * (1.5 + u * 5); ball.scale.set(k, k, 1); ball.material.color.setHSL(.09 - Math.min(.09, u * .06), 1, .5); }
         L.intensity = on ? 45 * Math.exp(-u * 4.5) : 0; deb.forEach(q => { q.m.visible = on && u < 2.4; if (on) q.m.position.set(ax + Math.cos(q.a) * q.v * u * .7, y0 + q.up * u - 5 * u * u, az + Math.sin(q.a) * q.v * u * .25); });
         smk.forEach(q => { q.m.visible = on; if (on) { const w = Math.min(u, 6); q.m.position.set(ax + q.x + w * .35, y0 + .5 + w * (.7 + q.ph), az); const k = size * (1 + w * 1.1); q.m.scale.set(k, k, 1); q.m.material.opacity = Math.max(0, .55 - w * .08) * Math.min(1, u * 3); } }); });
+    } else if (sp.kind === 'beam') {
+      const ax = sp.ax ?? 0, az = sp.az ?? -2, d = sp.delay ?? .2, size = sp.size || 1, y0 = H(ax, az), top = y0 + 13, col = sp.color || '#8dffd0', hgt = top - y0;
+      const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), cone = new THREE.Mesh(new THREE.CylinderGeometry(.35 * size, 1.15 * size, hgt, 28, 1, true), mat), core = new THREE.Mesh(new THREE.CylinderGeometry(.12 * size, .45 * size, hgt, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })), pool = sprite('puff', col, 3 * size), sp2 = [];
+      pool.material.blending = THREE.AdditiveBlending; s.add(cone, core, pool); for (let i = 0; i < 14; i++) { const m = sprite('dot', '#d8fff0', .12); m.material.blending = THREE.AdditiveBlending; s.add(m); sp2.push({ m, ph: rnd(i, 1), x: (rnd(i, 2) - .5) * 1.6 * size }); }
+      ups.push(t => { const u = t - d, on = u > 0, grow = Math.min(1, Math.max(0, u / .45)), pulse = .8 + .2 * Math.sin(t * 22); cone.visible = core.visible = pool.visible = on;
+        const len = hgt * grow; cone.scale.y = core.scale.y = Math.max(.01, grow); cone.position.set(ax, top - len / 2, az); core.position.set(ax, top - len / 2, az); mat.opacity = .2 * pulse * Math.min(1, u * 4); core.material.opacity = .38 * pulse * Math.min(1, u * 4);
+        pool.position.set(ax, y0 + .15, az + .1); pool.scale.set(3 * size * (.9 + .15 * Math.sin(t * 14)), 1.1 * size, 1); pool.material.opacity = grow > .95 ? .8 : 0;
+        sp2.forEach(q => { q.m.visible = on && grow > .5; const k = (u * .8 + q.ph) % 1; q.m.position.set(ax + q.x * (1 - k * .5), y0 + k * hgt * .75, az + .05); q.m.material.opacity = 1 - k; }); });
     } else if (sp.kind === 'lightning') {
       const bolt = sprite('bolt', '#e8f0ff', 1), L = new THREE.PointLight('#bcd0ff', 0, 60, 1.2); bolt.scale.set(2.2, 10, 1); bolt.material.blending = THREE.AdditiveBlending; s.add(bolt, L); L.position.set(0, 9, -8);
       ups.push(t => { const c = t % 3.2, hit = (c > .5 && c < .62) || (c > .72 && c < .8) || (t > 2 && (t % 5.1) > 1.9 && (t % 5.1) < 2.0), k = Math.floor(t / 3.2); bolt.visible = hit; L.intensity = hit ? 110 : 0; if (hit) { bolt.position.set((rnd(k, 3) - .5) * 14, 9, -14); bolt.scale.x = rnd(k, 4) > .5 ? 2.2 : -2.2; } });
     } else if (sp.kind === 'crowd') {
-      const n = Math.min(8, sp.n || 6), mode = sp.mode || 'gather', ax = sp.ax ?? 0, az = sp.az ?? -4, dur = sp.dur || 3, P = [], d0 = sp.delay ?? 0;
-      for (let i = 0; i < n; i++) { const h = 1.5 + rnd(i, seed) * .3, tz = az - (i % 2) * .9 - rnd(i, 3) * .6, side = i % 2 ? 1 : -1, tx = ax + side * (1.7 + Math.floor(i / 2) * .8), e = (hw(tz) + 1) * side, p = person(s, randomLook(seed * 5 + i * 11), h); P.push({ p, h, tz, tx, e, side, ph: rnd(i, 8) * 6.28 }); }
+      const n = Math.min(8, sp.n || 6), mode = sp.mode || 'gather', ax = sp.ax ?? 0, az = sp.az ?? -4, dur = sp.dur || 1.8, P = [], d0 = sp.delay ?? 0;
+      for (let i = 0; i < n; i++) { const h = 1.5 + rnd(i, seed) * .3, tz = az - (i % 2) * .9 - rnd(i, 3) * .6, side = i % 2 ? 1 : -1, tx = ax + side * (1.7 + Math.floor(i / 2) * .8), e = (hw(tz) + .6) * side, p = person(s, randomLook(seed * 5 + i * 11), h); P.push({ p, h, tz, tx, e, side, ph: rnd(i, 8) * 6.28 }); }
       ups.push(t => P.forEach(q => { const u = Math.max(0, Math.min(1, (t - d0) / dur)), e = u * u * (3 - 2 * u), run = mode === 'flee' || sp.run;
         const from = mode === 'flee' ? q.tx : q.e, to = mode === 'flee' ? q.e * 1.4 : q.tx, x = from + (to - from) * e, moving = u > 0 && u < 1 && (t - d0) > 0 || (mode === 'flee' && u >= 0 && t - d0 > 0 && u < 1);
         const dir = Math.sign(to - from) || 1, dist = Math.abs(x - from), ph = dist / (run ? runLen(q.h) : stepLen(q.h)) + 1, lt = t - d0 - dur;
@@ -89,7 +97,7 @@ export const makeLife = (s, H, specs, mk) => {
       const m = sprite('puff', '#ffffff', 1); m.material.blending = THREE.AdditiveBlending; m.scale.set(5, .22, 1); s.add(m);
       ups.push(t => { const c = (t + 0.3) % 2.4, u = c / 1.1; m.visible = u < 1; m.position.set(-24 + u * 40, 32 - u * 14, -120); m.material.rotation = .33; m.material.opacity = Math.sin(u * Math.PI); });
     } else if (sp.kind === 'rainbow') {
-      const g = new THREE.Group(); ['#e5342b', '#f58a2a', '#ffd23c', '#35c46a', '#3b8bff', '#8a4aff'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(60 - i * 1.6, .9, 6, 80, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, toneMapped: false, depthWrite: false })); g.add(m); }); g.position.set(sp.ax ?? -6, -14, -95); s.add(g);
+      const g = new THREE.Group(); ['#e5342b', '#f58a2a', '#ffd23c', '#35c46a', '#3b8bff', '#8a4aff'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(60 - i * 1.6, .9, 6, 80, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, toneMapped: false, depthWrite: false })); g.add(m); }); g.position.set(sp.ax ?? -6, -40, -95); s.add(g);
       ups.push(t => { g.children.forEach(m => m.material.opacity = Math.min(.55, t * .3)); });
     }
   } catch (e) { (window.__stickErrors ||= []).push('life ' + sp.kind + ': ' + String(e.message).slice(0, 150)); } });

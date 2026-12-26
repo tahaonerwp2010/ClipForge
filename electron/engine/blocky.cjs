@@ -13,6 +13,7 @@ const MG = require('./musicgen.cjs');
 const BOARD = require('./blocky/board.cjs');
 const FONTS = require('./fonts.cjs');
 const { run, checkCancel } = require('./proc.cjs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ffmpeg = () => P.binOrPath('ffmpeg');
 const slug = s => String(s || 'story').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'story';
 
@@ -249,8 +250,14 @@ async function runBlocky(job, emit) {
       const sOpt = { voice: vo, speed: lineSp, pitch: 0, file: f, log };
       const r = keep ? await RES.speak(TTS, work, i, sh.text, sOpt) : await TTS.speak(sh.text, sOpt);
       engine = r.engine; const info = await R.probe(r.file); const d = info.duration; if (!(d > 0.2)) throw new Error('A voice line came out empty.');
-      audio.push({ file: r.file, dur: d, bounds: r.words }); checkCancel();
+      audio.push({ file: r.file, dur: d, bounds: r.words, engine: r.engine }); checkCancel();
     }
+    // one narrator all the way through: if only some lines fell back to the Windows voice, try the online voice again; if it still fails, record every line with the Windows voice
+    { const isS = r => r && r.engine === 'sapi', again = async (i, offline) => { const sh = S.shots[i], vo = (sh.speaker && o.charVoices && vmap[sh.speaker]) ? vmap[sh.speaker] : narr, f = path.join(work, `v${i}.mp3`); try { fs.unlinkSync(path.join(work, `v${i}.json`)); } catch {} const r = await TTS.speak(sh.text, { voice: vo, speed: +o.speed, pitch: 0, file: f, log: offline ? undefined : () => {}, offline }); const info = await R.probe(r.file); audio[i] = { file: r.file, dur: info.duration, bounds: r.words, engine: r.engine }; };
+      const bad = () => audio.map((a, i) => isS(a) ? i : -1).filter(i => i >= 0);
+      let tries = 0; while (bad().length && bad().length < audio.length && tries < 3) { tries++; await sleep(4000 * tries); for (const i of bad()) { stage('Voice', 50, `Retrying the online voice for line ${i + 1}`); try { await again(i, false); } catch {} checkCancel(); } }
+      if (bad().length && bad().length < audio.length) { log('Voice', 'The online voice kept failing for some lines, so the whole story uses the same Windows voice.', 'warn'); for (let i = 0; i < audio.length; i++) { if (!isS(audio[i])) { stage('Voice', 50, `Re-recording line ${i + 1} (same voice)`); await again(i, true); checkCancel(); } } }
+      engine = audio.some(isS) ? 'sapi' : engine; }
     if (engine === 'sapi') log('Voice', 'Using the offline Windows voice (no internet voices). Word-by-word caption timing is estimated.', 'warn');
 
     // 3) timeline

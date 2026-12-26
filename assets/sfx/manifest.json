@@ -666,9 +666,9 @@
   "roles": [
    "starthook"
   ],
-  "dur": 2.8,
+  "dur": 1.93,
   "gainDb": -6,
-  "natural": 2.8,
+  "natural": 1.93,
   "tier": "core",
   "desc": "metallic riser that leads into the Starting hook (used only there)"
  }

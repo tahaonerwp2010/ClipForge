@@ -58,10 +58,10 @@ function buildPlan(S, o, total, W, DIR) {
     const outfit = {}, ho = pf.weather === 'snow' ? 'winter' : pf.weather === 'rain' ? 'rain' : /beach|pool/.test(String(s.set)) ? 'summer' : /camp|forest|jungle|mountain/.test(String(s.set)) ? 'camp' : null;
     if (ho && ids.includes(hero)) outfit[hero] = ho;
     const dr = DIR && DIR[i], who = dr ? dr.who : ids.slice(0, 4); if (dr) who.forEach(id => { face[id] ||= 'calm'; });
-    return { a: i === 0 ? 0 : Math.round(s.t0 * 30), set: s.set, ...pf, who, speaker: s.speaker, face, act, outfit, cam: (dr && dr.cam) || s.cam || 'medium', move: (dr && dr.move) || s.move || 'push', dir: i % 2 ? -1 : 1, shake: (dr ? dr.shake : s.shake) ? 1 : 0, sp: [Math.round(s.a0 * 30), Math.round(s.a1 * 30)], ...(dr ? { beats: dr.beats, fx: dr.fx, spawn: dr.spawn, bg: dr.bg } : {}) };
+    return { a: i === 0 ? 0 : Math.round(s.t0 * 30), set: s.set, ...pf, who, speaker: s.speaker, face, act, outfit, cam: (dr && dr.cam) || s.cam || 'medium', move: (dr && dr.move) || (['push', 'pull', 'pan'].includes(s.move) ? s.move : 'push'), dir: i % 2 ? -1 : 1, shake: (dr ? dr.shake : s.shake) ? 1 : 0, sp: [Math.round(s.a0 * 30), Math.round(s.a1 * 30)], ...(dr ? { beats: dr.beats, fx: dr.fx, spawn: dr.spawn, bg: dr.bg } : {}) };
   });
   shots.forEach((s, i) => { s.b = i + 1 < shots.length ? shots[i + 1].a : frames; if (s.b <= s.a) s.b = s.a + 1; });
-  return { total: frames, cast, shots, custom: (W && W.custom) || undefined };
+  return { total: frames, cast, shots, custom: (W && W.custom) || undefined, customActs: (DIR && DIR.__acts) || undefined };
 }
 
 function serve(planJson) {

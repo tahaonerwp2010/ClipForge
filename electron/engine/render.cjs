@@ -497,4 +497,4 @@ async function stillOf(src, outDir, pct = 0.12) {
   await run(ffmpeg(), ['-y', '-ss', String(t), '-i', src, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', out]);
   return out;
 }
-module.exports = { stillOf, previewMake, previewProxy, brollRect, dimsFor, detectCuts, sliceAudio, extractFrames, probe, extractAudio, renderClip, thumbnail, ASPECT, filterGraph };
+module.exports = { musicChain, stillOf, previewMake, previewProxy, brollRect, dimsFor, detectCuts, sliceAudio, extractFrames, probe, extractAudio, renderClip, thumbnail, ASPECT, filterGraph };
