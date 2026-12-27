@@ -29,10 +29,10 @@ plan.json
 Verbs: walk run scurry carry (to [x,y], "stop": false keeps walking), fall (face, direction), fall_back,
 drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
 help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
-point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on), stand,
+point (xy), face (face), turn (yaw), alive (until), freeze (face; time-stop gag), hide, show, sfx (name, gain), hold (item), sit (on), stand,
 lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item). See STORY_PIPELINE "Using the set".
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
-<= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
+<= 1.5 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
 import json
 import math
@@ -462,6 +462,7 @@ def build_beat(plan, i):
     actors = {}
     for k, name in enumerate(sorted(who)):
         x, y, yaw = (b.get("place", {}).get(name) or [-3.5 * (len(who) - 1) / 2 + 3.5 * k, 0.0, 0.0])[:3]
+        x = x * min(2.0, max(1.0, float(b.get("spread", 1.0))))          # picture check: bodies overlap -> stand further apart
         actors[name] = S.actor(name, avatar=cast.get(name, name), x=x, y=y, yaw=yaw)
         pl = b.get("place", {}).get(name) or []
         if len(pl) > 3 and pl[3]:                      # 4th value: already sunk this deep (studs)
@@ -625,6 +626,18 @@ def build_beat(plan, i):
             W.turn(a, t, d.get("yaw", 0.0), scene=S)
         elif verb == "alive":
             SI.hold(a, t, at(d["until"]) if "until" in d else dur, kind="alive")
+        elif verb == "freeze":                       # time-stop / "pause" gag: white flash + ding on the word, then dead still
+            if d.get("face"):
+                a.face(t, d["face"])
+            a.freeze_t = t + 0.06                    # every channel and layer stops here (the body keeps its mid-move pose)
+            try:
+                a.events = [e for e in a.events if (e[0] if isinstance(e, (list, tuple)) else e.get("t", 0)) <= t + 0.06]   # no footsteps while frozen
+            except Exception:
+                pass
+            S.effect(t, "flash", color="#ffffff", half=2.0, peak=d.get("flash", 0.75), frames=7)
+            S.effect(t, "sfx", name="ding", gain=0.7)
+            S.effect(t + 0.02, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 4.5), n=3, area=1.0)
+            reactions.append((t, a))
         elif verb == "turkey":                       # the person poofs into turkey `id` (its show time = t)
             a.show(t, False)
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=4, area=1.2)
@@ -983,7 +996,7 @@ def build_beat(plan, i):
             if "punch" in sh:
                 C.punch(c, at(sh["punch"]), sh.get("punch_amount", 0.13))
     else:
-        _auto_shots(S, i, group, falls, walkers, reactions, dur)
+        _auto_shots(S, i, group, falls, walkers, reactions, dur, b)
     return S
 
 
@@ -1033,8 +1046,8 @@ def _shot_ok(S, t0, t1, subj, others):
         return True
 
 
-def _auto_shots(S, i, group, falls, walkers, reactions, dur):
-    """Coverage with a cut every <= 2.2 s. Hook beat (i == 0): punchy push + follow from frame 1."""
+def _auto_shots(S, i, group, falls, walkers, reactions, dur, b=None):
+    """Coverage with a cut every <= 1.5 s. Hook beat (i == 0): punchy push + follow from frame 1."""
     cuts = [0.0]
     for t, a in falls:                       # a low kick shot 0.35 s before every impact
         cuts.append(max(0.0, t - 0.35))
@@ -1045,8 +1058,8 @@ def _auto_shots(S, i, group, falls, walkers, reactions, dur):
     for k, c in enumerate(cuts):
         nxt = cuts[k + 1] if k + 1 < len(cuts) else dur
         filled.append(c)
-        while nxt - filled[-1] > 2.2:
-            filled.append(filled[-1] + min(2.0, (nxt - filled[-1]) / 2))
+        while nxt - filled[-1] > 1.5:             # viral shorts cut about every 1.1 s (STYLE 4: shots 0.5-1.8 s, median 1.1)
+            filled.append(filled[-1] + min(1.3, (nxt - filled[-1]) / 2))
     out = []
     for c in filled:
         if not out or c - out[-1] > 0.45:
@@ -1059,7 +1072,9 @@ def _auto_shots(S, i, group, falls, walkers, reactions, dur):
                         pose_t=fall[0] + 0.3)
             C.kick(sh, fall[0])
             continue
-        size, height, az = AUTO[(i * 3 + k) % len(AUTO)]
+        size, height, az = AUTO[(i * 3 + k + int((b or {}).get("cam_seed", 0))) % len(AUTO)]     # cam_seed / cam_tight: set by the AI picture check
+        if (b or {}).get("cam_tight"):
+            size, height = ("medium" if size == "wide" else size), ("chest" if height in ("high", "ground") else height)
         subj = walker or (group if len(group) > 1 and size != "close" else (group[0] if group else None))
         if subj is None:
             continue

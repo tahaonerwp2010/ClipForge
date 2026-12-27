@@ -188,6 +188,7 @@ export class PipelineRunner {
         reason: c.reason,
         description: c.description,
         hashtags: c.hashtags,
+        keywords: c.keywords,
         category: c.category,
         sourceName: c.sourceName,
         thumbnailTime: 0,

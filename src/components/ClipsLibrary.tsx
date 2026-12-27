@@ -72,7 +72,8 @@ export const ClipsLibrary: React.FC<ClipsLibraryProps> = ({
     for (const c of [...clips].sort((a, b) => num(a) - num(b))) {                      // rows in file order: clip_01, clip_02, ...
       const name = (c.outputPath || '').split(/[\\/]/).pop() || c.title;
       const tags = (c.hashtags || []).join(' ');
-      rows.push([name, c.title, [c.description || c.reason || '', tags].filter(Boolean).join('\n\n'), String(c.hookText || c.title || '').replace(/\n/g, ' / ')]);
+      const kw = (c.keywords || []).length ? 'Keywords: ' + (c.keywords || []).join(', ') : '';
+      rows.push([name, c.title, [c.description || c.reason || '', tags, kw].filter(Boolean).join('\n\n'), String(c.hookText || c.title || '').replace(/\n/g, ' / ')]);
     }
     try { const f = await window.electronAPI.saveClipSheet(clipsFolder, rows); setSheetMsg(`Saved: ${f}`); window.electronAPI.showInFolder?.(f); }
     catch (e: any) { setSheetMsg(`Could not save: ${e?.message || e}`); }

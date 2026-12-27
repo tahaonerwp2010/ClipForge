@@ -80,21 +80,40 @@ function cast() { // [{id, role}] for the AI director
 
 const RES = { draft: { res: '540x960', q: 'preview', s: 8 }, good: { res: '720x1280', q: 'preview', s: 12 }, best: { res: '1080x1920', q: 'final', s: 24 } };
 
+const BAKE = (r) => path.join(r, 'cf_bake.py');
+async function bakeClip(exe, r, clip, ln) {
+  await runBlender(exe, ['-b', '--factory-startup', '--python', BAKE(r), '--', clip], { onLine: ln, cwd: r });
+  return JSON.parse(fs.readFileSync(path.join(clip, 'manifest.json'), 'utf8'));
+}
+// One small picture of one frame of one beat (for the AI picture check). Returns the PNG path or null.
+async function renderStill(exe, clip, seg, frame, outFile) {
+  const r = ensureCode(), dir = outFile + '_d'; fs.mkdirSync(dir, { recursive: true });
+  try {
+    await runBlender(exe, ['-b', '--factory-startup', '--python', path.join(r, 'bounce', 'render', 'blender_render.py'), '--', path.join(clip, 'segs', String(seg), 'bake.json'), dir, '--res', '360x640', '--samples', '4', '--quality', 'preview', '--frames', `${frame}-${frame}`], { onLine: () => {}, cwd: r });
+    const f = fs.readdirSync(dir).filter(x => /\.png$/i.test(x)).sort()[0];
+    if (!f) return null; fs.copyFileSync(path.join(dir, f), outFile); return outFile;
+  } catch (e) { if (/CANCELLED/.test(String(e && e.message))) throw e; return null; }
+  finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }
+}
+
 // clip = folder with plan.json (+ timings.json). -> { dir: folder of numbered frames, count, ext }
-async function renderTown({ exe, clip, quality = 'good', total, fps = 24, onProgress, log }) {
-  const r = ensureCode(); const q = RES[quality] || RES.good;
-  const ln = l => { if (/^(BAKED|RENDERED|Traceback|\w*Error)/.test(l)) log && log(l.slice(0, 200)); };
-  const manP = path.join(clip, 'manifest.json');
-  await runBlender(exe, ['-b', '--factory-startup', '--python', path.join(r, 'cf_bake.py'), '--', clip], { onLine: ln, cwd: r });
+// maxSec > 0: quick preview, only the beats that start inside the first maxSec seconds are drawn (coverSec = how much video that is).
+// review({ man, bake, still }) (optional): the AI picture check; may change plan.json, call bake() again and return the new manifest.
+async function renderTown({ exe, clip, quality = 'good', total, fps = 24, maxSec = 0, review = null, onProgress, log }) {
+  const r = ensureCode(); const q = RES[maxSec ? 'draft' : quality] || RES.good;
+  const ln = l => { if (/^(BAKED|RENDERED|QA beat|Traceback|\w*Error)/.test(l)) log && log(l.slice(0, 200)); };
+  let man = await bakeClip(exe, r, clip, ln);
   checkCancel();
-  const man = JSON.parse(fs.readFileSync(manP, 'utf8'));
+  if (review) { try { const m2 = await review({ man, bake: () => bakeClip(exe, r, clip, ln), still: (seg, frame, out) => renderStill(exe, clip, seg, frame, out), maxSec }); if (m2 && m2.segs) man = m2; } catch (e) { if (/CANCELLED/.test(String(e && e.message))) throw e; log && log('Picture check skipped (' + String(e && e.message || e).slice(0, 120) + ')'); } checkCancel(); }
   if (man.problems && man.problems.length) log && log('Staging notes: ' + man.problems.slice(0, 3).join(' | '));
   if (!man.segs.length) throw new Error('The scene could not be staged.');
-  const totalFrames = man.segs.reduce((a, s) => a + s.frames, 0);
-  const done = () => { let n = 0; for (const s of man.segs) { try { n += fs.readdirSync(path.join(clip, 'segs', String(s.i), 'frames')).filter(f => /\.png$/.test(f)).length; } catch {} } return n; };
+  let segs = man.segs, coverSec = 0;
+  if (maxSec > 0) { segs = man.segs.filter(s => s.f0 < maxSec * man.fps); if (!segs.length) segs = man.segs.slice(0, 1); coverSec = Math.min(total, segs[segs.length - 1].f1 / man.fps); }
+  const totalFrames = segs.reduce((a, s) => a + s.frames, 0);
+  const done = () => { let n = 0; for (const s of segs) { try { n += fs.readdirSync(path.join(clip, 'segs', String(s.i), 'frames')).filter(f => /\.png$/.test(f)).length; } catch {} } return n; };
   const timer = setInterval(() => { try { onProgress && onProgress(Math.min(1, done() / totalFrames), done(), totalFrames); } catch {} }, 2500);
   try {
-    for (const s of man.segs) {
+    for (const s of segs) {
       checkCancel();
       const fd = path.join(clip, 'segs', String(s.i), 'frames'); fs.mkdirSync(fd, { recursive: true });
       let a = 1; const have = new Set(fs.readdirSync(fd).filter(f => /^\d+\.png$/.test(f)).map(f => parseInt(f, 10))); while (have.has(a)) a++;
@@ -106,13 +125,13 @@ async function renderTown({ exe, clip, quality = 'good', total, fps = 24, onProg
   checkCancel();
   const out = path.join(clip, 'frames_final'); fs.mkdirSync(out, { recursive: true });
   let n = 0;
-  for (const s of man.segs) {
+  for (const s of segs) {
     const fd = path.join(clip, 'segs', String(s.i), 'frames');
     const fl = fs.readdirSync(fd).filter(f => /^\d+\.png$/.test(f)).sort();
-    for (let k = 0; k < fl.length && k < s.frames; k++) { const d = path.join(out, String(s.f0 + k + 1).padStart(4, '0') + '.png'); if (!fs.existsSync(d)) { try { fs.linkSync(path.join(fd, fl[k]), d); } catch { fs.copyFileSync(path.join(fd, fl[k]), d); } } n = Math.max(n, s.f0 + k + 1); }
+    for (let k = 0; k < fl.length && k < s.frames; k++) { const d = path.join(out, String(s.f0 + k + 1).padStart(4, '0') + '.png'); if (!fs.existsSync(d)) { try { fs.linkSync(path.join(fd, fl[k]), d); } catch { fs.copyFileSync(path.join(fd, fl[k]), d); } } n++; }
   }
-  if (n < Math.min(totalFrames, Math.ceil(total * fps)) * 0.97) throw new Error(`The animation engine drew only ${n} of ${totalFrames} pictures.`);
+  if (n < Math.min(totalFrames, Math.ceil((coverSec || total) * fps)) * 0.97) throw new Error(`The animation engine drew only ${n} of ${totalFrames} pictures.`);
   const fo = man.foley && fs.existsSync(man.foley) ? man.foley : null;
-  return { dir: out, count: n, ext: 'png', fps: man.fps, foley: fo };
+  return { dir: out, count: n, ext: 'png', fps: man.fps, foley: fo, flashes: Array.isArray(man.flashes) ? man.flashes : [], coverSec };
 }
 module.exports = { ensureAssets, assetsOk, assetsDir, cast, renderTown, ensureCode, RES };

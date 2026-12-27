@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "8.6.6",
+  "version": "8.6.7",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -73,7 +73,8 @@
     "asarUnpack": [
       "electron/engine/facetrack/**",
       "electron/blender/**",
-      "node_modules/onnxruntime-node/**"
+      "node_modules/onnxruntime-node/**",
+      "node_modules/@huggingface/transformers/node_modules/onnxruntime-node/**"
     ],
     "mac": {
       "target": [
@@ -116,6 +117,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "capacitor-nodejs": "https://github.com/hampoelz/capacitor-nodejs/releases/download/v1.0.0-beta.10/capacitor-nodejs.tgz",
     "dotenv": "^17.2.3",
+    "kokoro-js": "^1.2.1",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",

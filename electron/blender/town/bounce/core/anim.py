@@ -312,6 +312,9 @@ class Actor:
         return self.ch[c].sample(t - self.lag.get(c.split(".")[0], 0.0))
 
     def sample(self, t):
+        ft = getattr(self, "freeze_t", None)
+        if ft is not None and t > ft:               # time-stop gag (verb "freeze"): the whole pose stays exactly as it was at ft
+            t = ft
         out = {}
         for c in ALL:
             out[c] = self._raw(c, t)
@@ -714,7 +717,8 @@ class Scene:
 
     def events(self, name=None):
         """All recorded actor events (sorted by time), optionally filtered by name."""
-        ev = [e for a in self.actors for e in a.events if name is None or e["name"] == name]
+        ev = [e for a in self.actors for e in a.events if (name is None or e["name"] == name)
+              and not (getattr(a, "freeze_t", None) is not None and e["t"] > a.freeze_t)]
         return sorted(ev, key=lambda e: e["t"])
 
     def channels(self, actor, fps=30, names=None):

@@ -58,7 +58,7 @@ function transcriptForLLM(words, step = 14) {
   const lines = [];
   for (let i = 0; i < words.length; i += step) {
     const ch = words.slice(i, i + step);
-    lines.push(`[${ch[0].start.toFixed(1)}s] ${ch.map(w => w.word).join(' ')}`);
+    lines.push(`[${ch[0].start.toFixed(1)}s] ${ch.map((w, k) => ((k === 0 ? i > 0 && w.start - words[i - 1].end : w.start - ch[k - 1].end) > 0.8 ? '| ' : '') + w.word).join(' ')}`);   // "|" = a pause of 0.8 s or more: often the other person starts to speak
   }
   return lines.join('\n');
 }
@@ -111,7 +111,15 @@ async function gemini(words, count, clipLen, g, log = () => {}, userPrompt = '',
     const prompt = `You are a viral short-form video editor. ${where}Transcript with timestamps below.${req}${avoid}${vary}
 ${userPrompt ? `Pick UP TO ${per} self-contained moments that match the request (fewer or none is fine).` : `Pick the ${per} moments most likely to GO VIRAL and get views as a standalone short. Think like a top short-form editor: what would make a stranger stop scrolling, watch to the end, share or comment?\nPREFER: a bold / surprising / controversial claim or opinion; a strong emotional peak (laughter, anger, shock, vulnerability); a story with a clear setup AND payoff; a surprising number, fact or secret; practical advice that is useful right away; a funny or quotable line; a sharp disagreement or a myth being busted; the most talked-about / most memorable part of the conversation. The first sentence must hook by itself.\nAVOID: intros, greetings, "welcome to the show", sponsor reads, housekeeping, and the TEASER / PREVIEW at the very start of a video where the host or editor plays short snippets of the best moments before the real content begins (those same lines are spoken again in full later: pick the full version later in the video, never the preview or the intro talk around it), rambling context, small talk, anything that needs the rest of the video to be understood, calm filler with no point or payoff. Spread the picks over the whole video (not all from one minute) and rank honestly: the most viral moment gets the highest viralityScore.`} ${clipLen ? `Aim for about ${clipLen} seconds each, but a moment may be anywhere from ${Math.round(clipLen * 0.6)} to ${Math.round(clipLen * 1.5)} seconds when that is what it needs to be complete: finishing the thought properly matters more than hitting ${clipLen} seconds exactly.` : 'There is NO fixed length: every moment is exactly as long as it needs to be to make complete sense on its own (usually 15 to 90 seconds). Never cut a thought in half and never pad with filler.'} Each moment must make sense without the rest of the video: it starts at the beginning of a sentence or thought (never in the middle of one, never on a leftover word of the previous sentence) and ends right when the thought is finished, on the last word of a sentence. Never end on a question that is not answered inside the moment (if a question starts the moment, include its answer; if the speaker answers a question, start at that question). Never start with an answer fragment ("and", "but", "so", "because"...). No overlaps.
 Score honestly and strictly on the same scale for every part of the video. viralityScore is how likely this exact clip is to get views as a standalone short (the app shows it as score/10): 90+ only for exceptional moments that would likely be the best in a whole channel, 70-85 strong, 50-69 average, below 50 weak. Most moments are 45-80. Never inflate: a flat or generic moment must get a low score. Return the moments you believe will get the MOST views, strongest first.
-Return ONLY a JSON array of objects: {${userPrompt ? '"fit":0-10,' : ''}"start":number,"end":number,"title":"punchy hook title max 8 words","hookText":"first-3-seconds hook line","viralityScore":1-99,"reason":"short","category":"High Energy|Deep Insight|Storytelling|Shocking Truth"}
+STRICT SELECTION RULES (learned from an audit of real Shorts that got almost no views):
+1. SPEAKERS: the transcript has no names. A "|" marks a pause where the other person may have started to speak. Pick a clean single-speaker stretch, OR start at the host's short question that sets up the answer so the viewer is never confused about who says what.
+2. CLEAN BOUNDARIES: start at the very beginning of a complete, punchy sentence (never "uh / so / yeah / and / but" and never a line that is repeated twice) and end right after the complete punchline or answer, never in the middle of a sentence or thought.
+3. SELF-CONTAINED + PAYOFF: reject any moment that needs earlier context (a person, event or "it / that" that is never introduced inside the clip), that dumps many numbers quickly, or that ends on a generic or sad line with no takeaway or answer. The viewer must understand it with zero background and get a payoff at the end.
+4. HOOK: the first sentence must create immediate curiosity: a bold claim, a contrast, a shock or an open question.
+5. LENGTH: keep to the requested length; shorter and tighter beats longer.
+6. Mark sensitive topics (health / medical / vaccines / elections / politics / violence) with "sensitive":true.
+7. "teaser": inside the moment, the ONE sentence that would make a stranger stop scrolling if it were played first: a complete sentence (3-6 seconds) said by ONE person, understandable without the setup, a bold claim / surprising fact / contradiction / punchline. Never the first sentence of the moment, never a filler, never cut off. Give its exact start and end seconds.
+Return ONLY a JSON array of objects: {${userPrompt ? '"fit":0-10,' : ''}"start":number,"end":number,"title":"punchy hook title max 8 words","hookText":"first-3-seconds hook line","viralityScore":1-99,"reason":"short","category":"High Energy|Deep Insight|Storytelling|Shocking Truth","selfContained":true|false,"hookStrength":1-10,"sensitive":true|false,"teaser":{"start":number,"end":number}}
 
 ${transcriptForLLM(ch)}`;
     try {
@@ -227,13 +235,39 @@ function isIntroLike(c, words) {
   }
   return false;
 }
+// the AI's pick of the most gripping sentence: kept only when it is a real, complete sentence inside the clip (snapped to word boundaries)
+function cleanTeaser(t, c, words) {
+  try {
+    if (!t || !isFinite(+t.start) || !isFinite(+t.end)) return null;
+    const ws = words.filter(w => w.start >= c.start - 0.01 && w.end <= c.end + 0.3), a0 = +t.start, b0 = +t.end;
+    let inn = ws.filter(w => w.start >= a0 - 0.2 && w.end <= b0 + 0.35); if (inn.length < 6) return null;
+    const endsS = w => { const k = ws.indexOf(w), nx = ws[k + 1]; return /[.?!\u2026"')\]]$/.test(String(w.word || '').trim()) || !nx || nx.start - w.end > 0.45; };
+    while (inn.length > 6 && !endsS(inn[inn.length - 1])) inn = inn.slice(0, -1);                      // end on the last complete sentence end
+    for (let k = 0; k < 4 && inn.length > 6; k++) { const k0 = ws.indexOf(inn[0]), pv = ws[k0 - 1]; if (!pv || endsS(pv)) break; inn = inn.slice(1); }   // start on a sentence start
+    if (inn.length < 6 || !endsS(inn[inn.length - 1])) return null;
+    const a = inn[0].start, b = inn[inn.length - 1].end, len = b - a;
+    if (len < 2.4 || len > 9 || a - c.start < 1.5 || c.end - b < 0.8) return null;
+    if (/^(uh|um|so|and|but|yeah|well|like)\b/i.test(String(inn[0].word || '').trim())) return null;
+    return { start: +a.toFixed(2), end: +b.toFixed(2) };
+  } catch { return null; }
+}
+// weigh the audit fields: needs earlier context -> pushed far down, strong hook -> up
+function audit(c) { let r = c.rank ?? c.viralityScore ?? 60; if (c.selfContained === false) r -= 25; if (+c.hookStrength) r += (Math.max(1, Math.min(10, +c.hookStrength)) - 6) * 1.5; c.rank = r; return c; }
+// not too many touchy topics in one batch (health / vaccines / elections get a slower start on Shorts): at most a third, the rest are the next best clips
+function balanceSensitive(picked, pool, count) {
+  const cap = Math.max(1, Math.floor(count / 3)); let sens = picked.filter(c => c.sensitive === true);
+  if (sens.length <= cap) return picked;
+  const out = picked.filter(c => c.sensitive !== true).concat(sens.slice(0, cap));
+  for (const c of [...pool].sort((x, y) => (y.rank ?? 0) - (x.rank ?? 0))) { if (out.length >= count) break; if (c.sensitive !== true && !out.includes(c) && out.every(p => c.end <= p.start + 0.3 || c.start >= p.end - 0.3)) out.push(c); }
+  return out.length >= Math.min(count, picked.length) ? out : picked;
+}
 function sanitize(clips, words) {
   const cats = ['High Energy', 'Deep Insight', 'Storytelling', 'Shocking Truth'];
   return clips.map(c => snapSentences({ ...c, start: Math.max(0, +c.start), end: Math.min(words[words.length - 1].end, +c.end) }, words)).filter(Boolean)
     .filter(c => c.end - c.start >= LIM.min && c.end - c.start <= LIM.max)
     .map(c => ({ ...c, category: cats.includes(c.category) ? c.category : 'Deep Insight',
       viralityScore: Math.max(10, Math.min(99, Math.round(c.viralityScore || 55))), fit: c.fit == null ? undefined : Math.max(0, Math.min(10, +c.fit || 0)),
-      title: String(c.title || c.hookText || 'Highlight').slice(0, 70), hookText: String(c.hookText || c.title || '') }))
+      title: String(c.title || c.hookText || 'Highlight').slice(0, 70), hookText: String(c.hookText || c.title || ''), teaser: cleanTeaser(c.teaser, c, words) }))
     .filter(c => { const why = isIntroLike(c, words); if (why) { try { console.log('[clips] skipped ' + why + ' at ' + c.start.toFixed(1) + 's'); } catch {} } return !why; });
 }
 
@@ -275,9 +309,10 @@ const hasEmoji = t => EM.splitTitle(t).emojis.length > 0;
 // Title step (required): Gemini first; if it fails -> local AI (Ollama) -> built-in heuristic. Every title ends up with >= 1 emoji.
 const HOOK_LEN = { 1: '3 to 5 words, ONE short line', 2: '6 to 9 words, written as TWO balanced short lines', 3: '9 to 13 words, written as THREE short lines' };
 const META_BASE = `You are a top YouTube Shorts / TikTok / Reels packaging expert writing for creators who want VIEWS from English-speaking viewers, especially in the United States. Using the clip transcript and the context of the whole video, write for each clip: a title, an on-screen hook, a description and hashtags, plus discovery keywords.
-TITLE: built to win the click. Open a curiosity gap or promise a payoff: a specific number, a surprising claim, a contradiction, a warning, a confession, "the real reason…", "what nobody tells you about…". Use the clip's own concrete details (names, numbers, stakes, the twist) instead of vague words. 5 to 11 words, natural American English, emotional and specific, include 1-2 fitting emojis. It must be TRUE to the clip (never promise something the clip does not deliver, no invented facts) but it should feel like something people cannot scroll past. Never use a plain topic label ("Thoughts on money"), never start with "Watch" / "This video", no generic filler like VIRAL / FYP / USA, avoid ALL CAPS sentences and excessive punctuation.
+TITLE: built to win the click. Open a curiosity gap or promise a payoff: a specific number, a surprising claim, a contradiction, a warning, a confession, "the real reason…", "what nobody tells you about…". Use the clip's own concrete details (names, numbers, stakes, the twist) instead of vague words. 5 to 11 words (about 40 to 65 characters), natural American English, emotional and specific, include 1-2 fitting emojis. It must be TRUE to the clip (never promise something the clip does not deliver, no invented facts) but it should feel like something people cannot scroll past. Never use a plain topic label ("Thoughts on money"), never start with "Watch" / "This video", no generic filler like VIRAL / FYP / USA, avoid ALL CAPS sentences and excessive punctuation.
 DESCRIPTION: 2 short punchy sentences (max 250 characters): the first one repeats the promise of the title in different words and the second one gives a reason to watch to the end or to follow; plain text, no hashtags inside it, no emojis spam (0-1 emoji).
-HASHTAGS: 3 relevant hashtags (always with #) that EXIST on YouTube and are US based; no generic spam.
+HASHTAGS: EXACTLY 11 hashtags (always with #), no spam, all real tags that people actually follow on YouTube/Instagram/TikTok in the US. Mix them so the clip reaches MANY different viewers: 2 broad reach tags (for example #shorts, #fyp, #viral), 3 tags for the clip's exact topic, 3 tags for the related niches and audience interests of people who would enjoy it (different communities, not synonyms), 2 tags for the emotion/format (for example #storytime, #motivation, #facts), 1 tag for the speaker or setting if known. One word each, no spaces.
+KEYWORDS: EXACTLY 11 search/discovery keywords or short phrases (2-3 words, lowercase, no #) that different viewers would type or be interested in for this clip: the topic, the story, the problem it solves, related interests and adjacent audiences, so the recommendation system can show it to several kinds of people.
 Use the VIDEO CONTEXT only to understand who is speaking and what the story is, but write each item about its OWN clip. Return only the structured JSON.`;
 const hookRules = (n) => `
 HOOK (field "hookText") is the text shown on screen in the first seconds. Its only job is to make a scrolling viewer stop and keep watching. Length: ${HOOK_LEN[n] || HOOK_LEN[2]}. Write it as EITHER (a) a curiosity question that this exact clip answers, or (b) a bold, specific statement that creates an open loop (a surprising claim, a number, a warning, a contradiction, "nobody tells you…" style). Never a plain summary or a topic label. It must be true to what is said in the clip and make the viewer need the payoff. Use the clip's own strongest words/numbers. Make the very first word count (a number, \"Stop\", \"Nobody\", \"Why\", \"He\"/\"She\" + a shock) and pick the single most surprising or emotional thing said in this clip. Good examples: "Why do 90% of startups die in year one?", "This one habit made him a millionaire", "Stop doing this before it costs you everything", "She lost everything. Then this happened.", "Nobody warned him about this". Bad examples: "A talk about startups", "Interesting thoughts on money", "Watch this video". Add one fitting emoji at the end. Do not use hashtags in the hook.
@@ -286,7 +321,7 @@ const editorRules = (up) => up ? `
 EDITOR'S INSTRUCTIONS (HIGHEST PRIORITY. They override every default rule above about style, tone, wording, hook type, length, emojis, language, hashtags, title and description. Follow them literally for EVERY clip. If the editor names a specific kind of hook, a phrase, a format or something that must be included or avoided, do exactly that. They may be written in any language; understand them first. Only the JSON output format must stay as described): "${String(up).slice(0, 4000)}"
 ` : '';
 const metaSystem = (n, up = '') => META_BASE + hookRules(n) + editorRules(up) + `
-Output format: a JSON array with one object per clip, in the same order, each with "n" = the clip number given as #n in the input: {"n":0,"title":"...","hookText":"...","description":"...","hashtags":["#a","#b","#c"],"keywords":["..."]}.` + (n === 1 ? '' : ` Separate the hook lines with a \\n character.`);
+Output format: a JSON array with one object per clip, in the same order, each with "n" = the clip number given as #n in the input: {"n":0,"title":"...","hookText":"...","description":"...","hashtags":["#a", … 11 items],"keywords":["…", … 11 items]}.` + (n === 1 ? '' : ` Separate the hook lines with a \\n character.`);
 
 // A short digest of the WHOLE video (start + evenly spread pieces), so the writer knows the story without reading a full transcript (keeps the request small).
 function videoContext(words, max = 3200) {
@@ -328,7 +363,7 @@ async function localTitles(clips, words, log, n = 2) {
     c.hookText = ok(o && o.hookText, 8) ? o.hookText.trim() : base.hookText;
     c.description = ok(o && o.description, 15) ? o.description.trim().slice(0, 300) : base.description;
     c.hashtags = Array.isArray(o && o.hashtags) && o.hashtags.length ? o.hashtags : undefined;      // finalTags fills the rest from the topic
-    c.keywords = Array.isArray(o && o.keywords) && o.keywords.length ? o.keywords.map(String).slice(0, 12) : base.keywords;
+    c.keywords = Array.isArray(o && o.keywords) && o.keywords.length ? o.keywords.map(String).slice(0, 11) : base.keywords;
     c.__topic = base.topic;
   }
 }
@@ -338,9 +373,22 @@ function finalTags(given, text) {
   const out = [];
   const add = t => { t = '#' + String(t).replace(/^#+/, '').replace(/[^A-Za-z0-9_]/g, '').toLowerCase(); if (/^#[a-z0-9_]{2,30}$/.test(t) && !out.includes(t)) out.push(t); };
   (Array.isArray(given) ? given : []).forEach(add);
-  for (const w of String(text).toLowerCase().split(/[^a-z0-9]+/)) { if (out.length >= 3) break; if (TAGS[w]) add(TAGS[w]); }
-  for (const t of ['#shorts', '#youtubeshorts', '#podcast']) { if (out.length >= 3) break; add(t); }
-  return out.slice(0, 3);
+  const N = 11;
+  const words = String(text).toLowerCase().split(/[^a-z0-9]+/);
+  for (const w of words) { if (out.length >= N) break; if (TAGS[w]) add(TAGS[w]); }
+  for (const t of ['#shorts', '#fyp', '#viral', '#youtubeshorts', '#trending', '#foryou', '#reels', '#learnontiktok', '#storytime', '#facts', '#podcast', '#motivation']) { if (out.length >= N) break; add(t); }
+  const cnt = new Map(); for (const w of words) if (w.length > 4 && !MSTOP.has(w)) cnt.set(w, (cnt.get(w) || 0) + 1);
+  for (const [w] of [...cnt].sort((a, b) => b[1] - a[1])) { if (out.length >= N) break; add(w); }
+  return out.slice(0, N);
+}
+function finalKeywords(given, text, tags) {
+  const out = [];
+  const add = k => { k = String(k || '').toLowerCase().replace(/^#+/, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (k.length >= 3 && !out.includes(k)) out.push(k); };
+  (Array.isArray(given) ? given : []).forEach(add);
+  const cnt = new Map(); for (const w of String(text).toLowerCase().split(/[^a-z0-9]+/)) if (w.length > 4 && !MSTOP.has(w)) cnt.set(w, (cnt.get(w) || 0) + 1);
+  for (const [w] of [...cnt].sort((a, b) => b[1] - a[1])) { if (out.length >= 11) break; add(w); }
+  for (const t of tags || []) { if (out.length >= 11) break; add(t); }
+  return out.slice(0, 11);
 }
 function localDescription(text) {
   const sents = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x.split(' ').length >= 5);
@@ -428,7 +476,7 @@ async function writeTitles(clips, words, g, log, hookLines = 2, userPrompt = '')
         const t = (arr && arr[i]) || {};
         if (t.title && String(t.title).trim().length > 3) {
           c.title = String(t.title).trim().slice(0, 90); if (t.hookText) c.hookText = String(t.hookText).trim();
-          if (Array.isArray(t.keywords)) c.keywords = t.keywords.map(k => String(k).trim()).filter(Boolean).slice(0, 12);
+          if (Array.isArray(t.keywords)) c.keywords = t.keywords.map(k => String(k).trim()).filter(Boolean).slice(0, 11);
           if (t.description) c.description = String(t.description).trim().slice(0, 400);
           if (Array.isArray(t.hashtags)) c.hashtags = t.hashtags;
           okN++;
@@ -448,6 +496,7 @@ async function writeTitles(clips, words, g, log, hookLines = 2, userPrompt = '')
     if (hookBad(c.hookText, txt)) { const alt = hookFromTitle(c.title, txt, HN); if (alt) c.hookText = alt; }
     if (!c.description || c.description.length < 15) c.description = localDescription(txt);
     c.hashtags = finalTags(c.hashtags, (c.__topic || '') + ' ' + c.title + ' ' + txt); delete c.__topic;
+    c.keywords = finalKeywords(c.keywords, c.title + ' ' + txt, c.hashtags);
     { const he = EM.splitTitle(String(c.hookText || '')).emojis; c.hookText = HK.hookLines(c.hookText, c.title, HN); if (he && he.length) c.hookText += ' ' + he.slice(0, 2).join(''); }
     if (!hasEmoji(c.title)) c.title = `${c.title} ${EM.emojiForText(clipText(c, words) + ' ' + c.title)}`;
   }
@@ -469,6 +518,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
     try {
       let cands = sanitize(await gemini(words, count, clipLen, g, (m, k) => log('AI', m, k), userPrompt, hist), words);
       if (clipLen) cands.forEach(c => { c.rank = (c.viralityScore || 60) - Math.abs((c.end - c.start) - clipLen) / clipLen * 12; });   // among equally good moments the one closer to the chosen length wins
+      cands.forEach(audit);
       cands = dedupe(cands);
       let subject = '', strict = false;
       if (userPrompt && cands.some(c => c.fit != null)) {                       // the request comes first: fit decides, virality only breaks ties
@@ -494,6 +544,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
         } catch (e) { log('AI', `Visual check skipped (${String(e.message).slice(0, 90)}); the prompt is used for the topic only`, 'warn'); }
       }
       let picked = strict ? cands.slice(0, count) : topUp(spread(cands, count, total, hist));
+      if (!strict) picked = balanceSensitive(picked, cands, count);
       picked = picked.slice(0, count);
       if (picked.length) {
         if (subject) picked.forEach(c => { c.subject = subject; });

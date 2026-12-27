@@ -2,7 +2,7 @@
 // The screen stays mounted while hidden so a running job keeps showing its progress when you come back.
 import React, { useEffect, useRef, useState } from 'react';
 import { card, ring, btn, lab, field, Seg, Toggle, Slider, Color, StepTabs, FOREST_BG, FontSelect } from './creative/shared';
-import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film, UserPlus, Ban, Users, Captions, CaseUpper, ScanFace, ListChecks, Flag, PersonStanding } from 'lucide-react';
+import { ArrowLeft, Blocks, Loader2, FolderOpen, Music, Sparkles, X, Copy, Check, RotateCcw, Info, Download, RefreshCw, CheckCircle2, AlertTriangle, Zap, Film, UserPlus, Ban, Users, Captions, CaseUpper, ScanFace, ListChecks, Flag, PersonStanding, Eye } from 'lucide-react';
 import { AiService } from '../services/aiService';
 import { fileUrl } from '../utils/fileUrl';
 import { StoryboardPanel } from './StoryboardPanel';
@@ -15,7 +15,7 @@ const DEFAULTS = {
   voice: 'en-US-AndrewMultilingualNeural', charVoices: true, speed: 0, musicVol: 14, sfx: 'some', musicMood: 'none', storyboard: true,
   time: 'auto', place: 'auto', mood: 'clean', crowd: 2, main: 'auto',
   wordsPerShot: 7, closeUps: true, shake: 0.5, zoom: 0.5,
-  engine: 'fast', blenderQuality: 'good', aiBuild: true,
+  engine: 'fast', blenderQuality: 'good', aiBuild: true, aiCheck: true, previewFirst: false,
   fps: 30, size: 720, handle: '', end: true, endText: 'THE END', endSub: '',
   caps: { show: true, size: 100, normal: '#ffffff', key: '#ffd23f', shock: '#ff3b3b', outline: 9, upper: true, pop: true, bottomPct: 30, font: 'Lilita One', perChunk: 2 },
 };
@@ -67,6 +67,8 @@ const BlenderCard: React.FC<{ o: any; set: (k: string, v: any) => void; api: any
           {st?.ok && <div className="flex gap-2 flex-wrap"><button type="button" className={btn} onClick={detect} disabled={busy}><RefreshCw className="w-4 h-4" />Check again</button></div>}
           <div><span className={lab}>Picture quality</span><Seg value={o.blenderQuality} onChange={v => set('blenderQuality', v)} items={[['draft', 'Draft (fastest)'], ['good', 'Good (recommended)'], ['best', 'Best (slowest)']]} /></div>
           <Toggle Icon={Sparkles} on={o.aiBuild !== false} onChange={v => set('aiBuild', v)} text="Let the AI build anything missing (monsters, vehicles, fights) while it makes the video. Uses extra AI calls. If it fails, ready-made things are used." />
+          <Toggle Icon={Eye} on={o.aiCheck !== false} onChange={v => set('aiCheck', v)} text="The AI looks at a small picture of every scene before drawing and fixes mistakes (face turned away, something in the way, empty picture, bodies inside each other). Needs an AI that can see pictures, otherwise it is skipped." />
+          <Toggle Icon={Zap} on={!!o.previewFirst} onChange={v => set('previewFirst', v)} text="Quick preview: draw only the first 5 seconds (draft quality) to check the look. Turn this off for the full video; the same staging is used." />
           <p className="text-[11px] text-neutral-500 leading-snug">The video length follows your script and voice. You can keep working in other tabs while it renders. Close other heavy programs for a faster render.</p>
         </div>
       )}

@@ -316,6 +316,7 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     if (musFile) { inputs.push('-stream_loop', '-1', '-i', musFile); mus = ai++; }
     const s0 = ai; sfx.forEach(s => { inputs.push('-i', s.file); ai++; });
     let af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })) });
+    let outT = total;
     if (o.engine === 'blender' || o.engine === 'stick3d') {
       const ST = o.engine === 'stick3d';
       // Studio quality: Blender draws every picture, then the captions / handle / end card go on top and everything is mixed with the sound
@@ -343,13 +344,20 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
         checkCancel();
         const clip = path.join(projDir, 'town'); fs.mkdirSync(clip, { recursive: true });
         const pp = path.join(clip, 'plan.json');
+        // the staged plan is remembered per story, so a quick preview and the full video (or a re-run) use the SAME staging
+        const ck = (() => { try { const dd = path.join(P.userDataDir(), 'town-plans'); fs.mkdirSync(dd, { recursive: true }); return path.join(dd, require('crypto').createHash('sha1').update(JSON.stringify([S.shots.map(s => [s.text, s.set, s.speaker]), S.order, S.order.map(id => S.cast[id].look), o.time, o.place])).digest('hex').slice(0, 20) + '.json'); } catch { return null; } })();
+        if (!fs.existsSync(pp) && ck && fs.existsSync(ck)) { try { const cp0 = JSON.parse(fs.readFileSync(ck, 'utf8')); if (cp0 && Array.isArray(cp0.beats) && cp0.beats.length === S.shots.length) fs.writeFileSync(pp, JSON.stringify(cp0)); } catch {} }
         if (!fs.existsSync(pp)) {
           stage('Rendering', 55, 'The director is staging every scene');
           const tp = await TP.planTown({ gemini: job.gemini, S, o, avatars: TW.cast(), log: m => log('Animation', m, 'warn') });
-          fs.writeFileSync(pp, JSON.stringify(tp)); fs.writeFileSync(path.join(clip, 'timings.json'), JSON.stringify(TP.timings(S, words, +(speechEnd + 0.35).toFixed(3))));
+          fs.writeFileSync(pp, JSON.stringify(tp));
+          if (ck) try { fs.writeFileSync(ck, JSON.stringify(tp)); const old = fs.readdirSync(path.dirname(ck)).map(n => [n, fs.statSync(path.join(path.dirname(ck), n)).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(30); old.forEach(([n]) => { try { fs.unlinkSync(path.join(path.dirname(ck), n)); } catch {} }); } catch {}
         }
+        fs.writeFileSync(path.join(clip, 'timings.json'), JSON.stringify(TP.timings(S, words, +(speechEnd + 0.35).toFixed(3))));
         stage('Rendering', 56, 'Building the animation');
-        fr = await TW.renderTown({ exe: det.path, clip, quality: q, total: speechEnd + 0.35, fps, log: m => log('Animation', m, 'info'),
+        const REV = require('./townreview.cjs');
+        fr = await TW.renderTown({ exe: det.path, clip, quality: q, total: speechEnd + 0.35, fps, maxSec: o.previewFirst ? 5 : 0, log: m => log('Animation', m, 'info'),
+          review: (o.aiCheck !== false && job.gemini) ? (ctx => { stage('Rendering', 56, 'The AI is checking a picture of every scene'); return REV.review(ctx, { clip, S, gemini: job.gemini, ffmpegBin: ffmpeg(), run, fps, log: m => log('Animation', m, 'info') }); }) : null,
           onProgress: (f, n, tot) => { checkCancel(); stage('Rendering', 56 + 34 * f, `Drawing the animation (${n} of ${tot} pictures)`); } });
       } catch (e) {
         if (String(e && e.message) === 'CANCELLED' || /cancel/i.test(String(e && e.message))) throw e;
@@ -369,11 +377,12 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
         af = MIX.mixFilter({ total, voiceIdx: 1, musicIdx: mus !== -1 ? mus : null, musicVol: o.musicVol, sfx: sfx.map((x, k) => ({ idx: s0 + k, t: x.t, gain: x.gain })).concat([{ idx: fi, t: 0, gain: 3 }]) });
       }
       stage('Rendering', 91, 'Adding captions and sound');
+      if (fr.coverSec) outT = Math.min(total, fr.coverSec);          // quick preview: only the first seconds
       const base = require('url').pathToFileURL(fr.dir + path.sep).toString();
-      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: fr.pad || 4, count: fr.count, ext: fr.ext } });
+      const plan2 = Object.assign({}, plan, { page: 'blenderfinish.html', frames: { base, pad: fr.pad || 4, count: fr.count, ext: fr.ext }, flashes: fr.flashes || [] }, fr.coverSec ? { dur: outT, end: Object.assign({}, plan.end, { show: false }) } : {});
       await BR.renderToFfmpeg({
         plan: plan2, ffmpegBin: ffmpeg(), inputsExtra: inputs,
-        outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos${fr.foley !== undefined && fr.fps ? ',eq=contrast=1.06:saturation=1.12:gamma=0.96,unsharp=5:5:0.5:5:5:0' : ''},format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(total), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
+        outArgs: (sz) => ['-filter_complex', `[0:v]scale=${W}:${H}:flags=lanczos${fr.foley !== undefined && fr.fps ? ',eq=contrast=1.06:saturation=1.12:gamma=0.96,unsharp=5:5:0.5:5:5:0' : ''},format=yuv420p[v];${af}`, '-map', '[v]', '-map', '[aout]', '-t', String(outT), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(fps), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out],
         onFrame: (i, n) => { stage('Rendering', 91 + 8 * i / n, `Putting it together (${Math.round(100 * i / n)}%)`); },
       });
     } else {
@@ -390,10 +399,10 @@ audio.forEach((a, i) => { const d = (S.shots[i].t1 - S.shots[i].t0).toFixed(3); 
     }
     checkCancel();
     const thumb = path.join(outDir, 'thumbnail.jpg');
-    try { await run(ffmpeg(), ['-y', '-ss', String(Math.min(total * 0.3, total - 1)), '-i', out, '-frames:v', '1', '-q:v', '2', thumb]); } catch {}
+    try { await run(ffmpeg(), ['-y', '-ss', String(Math.max(0, Math.min(outT * 0.3, outT - 1))), '-i', out, '-frames:v', '1', '-q:v', '2', thumb]); } catch {}
     fs.writeFileSync(path.join(outDir, 'caption.txt'), `${S.title}\n\n${S.caption}\n`);
     log('Blocky Story', `Video ready (${((Date.now() - t00) / 1000).toFixed(0)} s)`, 'success');
-    const result = { outDir, video: out, thumb: fs.existsSync(thumb) ? thumb : null, duration: total, title: S.title, caption: S.caption, shots: S.shots.length };
+    const result = { outDir, video: out, thumb: fs.existsSync(thumb) ? thumb : null, duration: outT, title: S.title, caption: S.caption, shots: S.shots.length, preview: outT < total - 0.5 };
     finished = true; stage('Done', 100, 'Finished'); emit({ type: 'done', result });
     return result;
   } finally { if (!keep || finished) { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} try { if (blenderTmp) fs.rmSync(blenderTmp, { recursive: true, force: true }); } catch {} } }

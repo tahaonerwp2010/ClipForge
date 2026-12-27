@@ -25,7 +25,7 @@ const ELEVEN = [['pNInz6obpgDQGcFmaJgB', 'Adam · deep narrator (the popular ree
 const keys = { eleven: [] };
 // several ElevenLabs keys can be given (comma / new line separated); when one runs out of credits the next one is used
 const setKeys = k => { keys.eleven = String((k && k.eleven) || '').split(/[\s,;]+/).map(x => x.trim()).filter(x => x.length > 8); };
-const voices = () => [...ELEVEN, ...VOICES];
+const voices = () => [...ELEVEN, ...require('./kokoro.cjs').VOICES, ...VOICES];
 const voiceFor = (lang, gender, i = 0) => { const l = VOICES.filter(v => v.lang === (lang || 'en') && (!gender || v.gender === gender)); const any = l.length ? l : VOICES.filter(v => v.lang === 'en' && (!gender || v.gender === gender)); return any[i % any.length].id; };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -108,6 +108,10 @@ async function speak(text, { voice, speed = 0, pitch = 0, file, log, offline = f
       }
       log && log('Voice', 'ElevenLabs did not work (' + String(lastE && lastE.message).slice(0, 120) + '). A free voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural';
     }
+  }
+  if (/^kk:/.test(voice || '')) {                      // Kokoro: free, offline (the model is downloaded once)
+    try { const wf = file.replace(/\.\w+$/, '.wav'); await require('./kokoro.cjs').once(text, voice.slice(3), speed, wf, log); return { file: wf, words: [], engine: 'kokoro' }; }
+    catch (e) { log && log('Voice', 'The offline Kokoro voice did not work (' + String(e && e.message).slice(0, 120) + '). A free online voice was used instead.', 'warn'); voice = 'en-US-AndrewMultilingualNeural'; }
   }
   const rate = (speed >= 0 ? '+' : '') + Math.round(speed) + '%', pt = (pitch >= 0 ? '+' : '') + Math.round(pitch) + 'Hz';
   let lastErr = null;

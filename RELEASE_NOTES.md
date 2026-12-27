@@ -1,4 +1,16 @@
 ## What's new
+- Descriptions now come with 11 hashtags and 11 discovery keywords per clip (broad reach, exact topic, related interests, format) so a clip can reach several kinds of viewers; both are saved in the clip sheet.
+
+- Moment finder, from an audit of Shorts that got no views: the AI now follows strict rules (clean single-speaker stretch or the host's setup question, start on a complete punchy sentence, end on the punchline, reject moments that need earlier context or end without a payoff, strong first sentence). Pauses are marked in the transcript as possible speaker changes. Moments that need background are pushed down, strong hooks up, and sensitive topics (health, vaccines, elections) are limited to a third of a batch.
+- Starting hook: the AI now picks the one most gripping COMPLETE sentence of each clip for the teaser (checked to be a whole sentence from one stretch of speech, never the first line, never a fragment). The old rule-based pick is only the fallback.
+
+- Studio quality (Blender): the AI now looks at a small picture of every scene before the video is drawn (face turned away, something in the way, empty picture, bodies inside each other) and the scene is staged again with another angle or more space. Needs an AI model that can see pictures; otherwise it is skipped. Can be turned off.
+- Studio quality (Blender): "Quick preview" draws only the first 5 seconds at draft quality. The staging is remembered per story, so the full video that follows uses the same staging.
+- New free offline narrator voices: Kokoro (13 voices, runs on the computer; the model of about 90 MB downloads once on first use). Run "npm install" once after updating.
+
+- Town (Blender Roblox) engine, learned from a viral Roblox-short workflow: every scene's camera is now checked before drawing (face turned away, someone in the way, camera inside a body, head out of frame) and re-staged automatically when a problem is found.
+- Town engine: cuts are faster (about every 1.1–1.5 s instead of 2 s), like the reference shorts.
+- Town engine: new "freeze" action (time-stop / "pause" gag): on the exact word the picture flashes with a ding and that character stops dead mid-move while the others keep moving. Flashes from the engine now also reach the final video.
 
 - Starting hook: the teaser is now one short, complete, meaningful sentence (3–6 s) that matches the clip's topic, never a ramble or a filler fragment; if nothing suitable exists, no teaser is added.
 - Starting hook: after the transition the clip now gets a short beat (about half a second) before the speaker starts, so it feels like "hook shown, now the clip begins".

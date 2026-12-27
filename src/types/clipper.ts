@@ -234,7 +234,8 @@ export interface GeneratedClip {
   thumbnailUrl?: string; // Real video frame captured from source video
   videoUrl?: string;     // Source video stream URL (or rendered clip file URL)
   description?: string;  // upload description (1-2 lines)
-  hashtags?: string[];   // up to 3 US-popular tags
+  hashtags?: string[];   // 11 discovery tags
+  keywords?: string[];   // 11 discovery keywords
   sourceName?: string;   // original file name (upload-short-clips mode)
   outputPath?: string;   // Rendered clip file on disk (real pipeline). When set, videoUrl plays from 0s.
   words: TranscriptWord[];

@@ -16,13 +16,17 @@ const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff\
 
 // Which part of the clip (seconds from the clip start) is the powerful sentence? Sentences are scored by how much they say what the hook / title / keywords say,
 // by emphasis (?, !, numbers, strong words) and by length. words: [{word|text, start, end}] in source time.
-function plan({ words, start, end, hookText, title, keywords }) {
+function plan({ words, start, end, hookText, title, keywords, suggest }) {
   const max = 6.5, min = 2.4;                     // a teaser is one short, complete, self-contained sentence (about 3-6 s) - never a ramble
   const ws = (words || []).filter(w => w.start >= start - 0.01 && w.end <= end + 0.3);
   if (ws.length < 6) return null;
   const txt = w => String(w.word != null ? w.word : w.text != null ? w.text : '');
   const sents = []; let cur = [];
   ws.forEach((w, i) => { cur.push(w); const t = txt(w).trim(), nx = ws[i + 1]; if (/[.?!\u2026]$/.test(t) || !nx || nx.start - w.end > 0.45) { sents.push(cur); cur = []; } });
+  if (suggest && isFinite(+suggest.start) && isFinite(+suggest.end)) {         // the AI picked the sentence (a complete one, checked in analyze.cjs): use it
+    const sw = ws.filter(w => w.start >= suggest.start - 0.05 && w.end <= suggest.end + 0.05);
+    if (sw.length >= 5) { const a = sw[0].start, b = sw[sw.length - 1].end, rs = Math.max(0, a - start - 0.1), re = Math.min(end - start, b - start + 0.25); if (re - rs >= 1.6 && re - rs <= 10) return { s: +rs.toFixed(2), e: +re.toFixed(2), text: sw.map(txt).join(' ').trim() }; }
+  }
   const want = new Set([...stems(hookText), ...stems(title), ...(Array.isArray(keywords) ? keywords.flatMap(stems) : [])]);
   const POWER = /\b(never|always|secret|truth|mistake|biggest|worst|best|million|billion|free|stop|wrong|lie|nobody|everyone|only|real reason|changed|powerful|why|how|zero|nothing|everything)\b/i;
   const FILLER = /^(and|but|so|because|or|which|then|also|well|yeah|yes|no|okay|ok|uh|um|like|right|i mean|you know)\b/i, DANGLE = /^(it|that|this|they|he|she|those|these|them|there)\b/i;

@@ -406,7 +406,7 @@ async function runInner(job, emit, deps = {}) {
     const fx = await planFx(job, capWords, c.start, c.end, i + 1, log);
     const broll = await planBroll(job, capWords, c.start, c.end, i + 1, log, path.join(work, 'broll'), outDir, i);
     const fxC = await cutFx(fx, R, job.filePath, c.start, c.end - c.start, broll, info.hasAudio !== false, outDir, i, log);
-    const spPre = TEASER.ok(job.branding) ? (() => { try { return TEASER.plan({ words: capWords, start: c.start, end: c.end, hookText: c.hookText, title: c.title, keywords: c.keywords, seconds: job.branding.startHook.seconds }); } catch { return null; } })() : null;
+    const spPre = TEASER.ok(job.branding) ? (() => { try { return TEASER.plan({ words: capWords, start: c.start, end: c.end, hookText: c.hookText, title: c.title, keywords: c.keywords, suggest: c.teaser, seconds: job.branding.startHook.seconds }); } catch { return null; } })() : null;
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: capWords, clipStart: c.start, clipEnd: c.end, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: job.filePath, start: c.start, end: c.end, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: info.width / info.height, fontFamilies, watermark, music: spPre ? null : music, outro: require('./outro.cjs').config(br), split, fps: Math.round(info.fps || 30) || 30, onProgress: p => setPct(8, (doneN + p * 0.97) / clips.length) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
@@ -572,7 +572,7 @@ async function runShortsInner(job, emit, deps = {}) {
     const tl = clips.map((c, i) => ({ ...c, start: c._o, end: c._o + infos[i].duration }));
     let eng = 'local';
     try { eng = await A.writeTitles(tl, merged, job.gemini, (m, k) => log('Titles', m, k), job.branding?.autoTitle?.lines, (job.aiPrompt || '').trim()); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Titles', `Title writing failed: ${String(e.message).slice(0, 100)}`, 'warn'); }
-    clips.forEach((c, i) => { const t = tl[i]; c.title = t.title; c.hookText = t.hookText || t.title; c.description = t.description || ''; c.hashtags = t.hashtags || []; c.category = t.category || c.category; c.sourceName = names[i]; delete c._o; });
+    clips.forEach((c, i) => { const t = tl[i]; c.title = t.title; c.hookText = t.hookText || t.title; c.description = t.description || ''; c.hashtags = t.hashtags || []; c.keywords = t.keywords || []; c.category = t.category || c.category; c.sourceName = names[i]; delete c._o; });
     // a clip with no speech keeps its file name as the title
     clips.forEach((c, i) => { if (!words[i].length) { c.title = names[i]; c.hookText = names[i]; } });
     writeJson('clips_s.json', clips);
@@ -655,7 +655,7 @@ async function runShortsInner(job, emit, deps = {}) {
     const fx = await planFx(job, cw, 0, dur, i + 1, log);
     const broll = await planBroll(job, cw, 0, dur, i + 1, log, path.join(work, 'broll'), outDir, i);
     const fxC = await cutFx(fx, R, files[i].path, 0, dur, broll, infos[i].hasAudio !== false, outDir, i, log);
-    const spPre = TEASER.ok(job.branding) ? (() => { try { return TEASER.plan({ words: cw, start: 0, end: dur, hookText: c.hookText, title: c.title, keywords: c.keywords, seconds: job.branding.startHook.seconds }); } catch { return null; } })() : null;
+    const spPre = TEASER.ok(job.branding) ? (() => { try { return TEASER.plan({ words: cw, start: 0, end: dur, hookText: c.hookText, title: c.title, keywords: c.keywords, suggest: c.teaser, seconds: job.branding.startHook.seconds }); } catch { return null; } })() : null;
     const { note } = await R.renderClip({ capSfx: CAPSFX.build({ words: cw, clipStart: 0, clipEnd: dur, captions: job.captions, branding: job.branding, seed: i + 1 }), hw, broll, behind: bh, assBehind, quality, fx: fxC, input: files[i].path, start: 0, end: dur, out, assText: ass, ratio, framing: job.framing, grading: job.grading,
       workDir: path.join(work, `c${n}`), track: tracks[i], emojis, emojiBox, srcAspect: infos[i].width / infos[i].height, hasAudio: infos[i].hasAudio, fontFamilies, watermark, music: spPre ? null : music, outro: require('./outro.cjs').config(br), onProgress: p => setPct(8, (doneN + p * 0.97) / N) });
     if (note && i === 0) log('FFmpeg', note, 'warn');
