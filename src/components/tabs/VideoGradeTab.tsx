@@ -1,5 +1,6 @@
 import { AutoFxCard } from './AutoFxCard';
 import { BRollCard } from './BRollCard';
+import { MotionGfxCard } from './MotionGfxCard';
 import React from 'react';
 import { VideoGradingConfig, InnerFramingConfig } from '../../types/clipper';
 import { 
@@ -335,6 +336,7 @@ export const VideoGradeTab: React.FC<VideoGradeTabProps> = ({
 
       {/* B-ROLL (user's own videos) */}
       <BRollCard broll={(grading as any).broll} setBroll={(b) => onGradingChange({ ...grading, broll: b } as any)} />
+      <MotionGfxCard motion={(grading as any).motion} setMotion={(m) => onGradingChange({ ...grading, motion: m } as any)} />
     </div>
   );
 };

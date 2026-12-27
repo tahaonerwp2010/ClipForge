@@ -98,6 +98,8 @@ const ANCH = { center: [0, 0], left: [-2, 0], right: [2, 0], far: [0, -6], farle
 const rel = (v, d) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? [Math.max(-8, Math.min(8, v[0])), Math.max(-14, Math.min(3, v[1]))] : (ANCH[v] || d);
 const LOOK = { left: -.8, right: .8, camera: 0, center: 0 };
 const ease01 = u => u * u * (3 - 2 * u);
+// a slow breath (about 0.28 Hz, 0.5 % of the height) so nobody stands like a statue; no fast wobble, no jitter
+const breathe = (f, i) => 4.4 * Math.sin(f / 30 * 2 * Math.PI * .28 + i * 1.7);
 const MOVE = { walk: 1, sneak: .7, march: 1.05, crawl: .4, carry: .9, drive: 0, run: 1, dash: 1, panic: 0 }, RUNS = new Set(['run', 'dash']);
 
 // ---- worlds are built once per place + light and shared by all shots in it
@@ -113,19 +115,27 @@ const personIn = (W, id) => W.people[id] ||= (() => { const c = cast[id] || { wh
 
 const camFor = (W, sh, f) => {   // cam(f) in this shot
   const lf = f - sh.a, n = sh.who.length, ids = sh.who, spots = (W.narrow ? SPOTS_N : SPOTS)[Math.min(3, n - 1)] || [0];
-  const idx = Math.max(0, ids.indexOf(sh.speaker)); let fxr = (n === 1 ? 0 : (sh.cam === 'close' || sh.cam === 'over' ? spots[idx] : 0)) * 0.9;
-  if (sh.beats && Object.keys(sh.beats).length) { const xs = ids.map(id => sh.beats[id] ? posAt(sh, id, lf).x : defaultSpot(sh, id)[0]); fxr = Math.max(-3.5, Math.min(3.5, ((sh.cam === 'close' || sh.cam === 'over') && idx >= 0 && ids[idx] ? xs[idx] : xs.reduce((a, b) => a + b, 0) / xs.length) * .95)); }
-  const fx = W.stage[0] + fxr, fz = W.stage[1], g = W.ground(fx, fz), nz = (W.narrow ? .8 : 1) * (n > 2 ? 1.15 : 1);
-  const K = { wide: { d: 7.4 * nz, y: 1.25, ly: .95, fov: 46 }, medium: { d: 4.9 * nz, y: 1.1, ly: .92, fov: 40 }, close: { d: 2.7, y: 1.48, ly: 1.46, fov: 34 }, low: { d: 4.7 * nz, y: .35, ly: 1.15, fov: 44 }, high: { d: 5.2 * nz, y: 3.1, ly: .9, fov: 40 }, over: { d: 3.1, y: 1.4, ly: 1.38, fov: 36, ox: .85 }, insert: { d: 2.4, y: 1.0, ly: 1.0, fov: 32, ox: -.3 } }[sh.cam] || { d: 4.9, y: 1.1, ly: .92, fov: 40 };
+  // FRAMING (portrait 9:16): work out where everybody (and the props the director put in this shot) stands RIGHT NOW, then stand the camera far enough back that nobody and nothing is cut by the screen edge.
+  // "close" now means "the whole body, big", never a face crop; wide / medium add air around them. The camera tracks the group, so a walking person stays in frame.
+  const xs = ids.map((id, i) => { if (sh.beats && sh.beats[id]) return posAt(sh, id, lf).x; const sx = spots[i] || 0, A = (sh.act[id] || 'idle'); if (MOVE[A]) { const dur = Math.max(20, Math.min(sh.b - sh.a - 8, 70)), e = ease01(clamp01(lf / dur)); return lerp(-2.7 * (sh.dir || 1) + sx, sx, e); } return sx; });
+  let lo = Math.min(...xs) - .62, hi = Math.max(...xs) + .62;
+  for (const q of sh.spawn || []) { if (FLYING.test(String(q.name)) || BIGPROP.test(String(q.name)) || q.at[1] < -5 || Math.abs(q.at[0]) > 3.4) continue; lo = Math.min(lo, q.at[0] - .55); hi = Math.max(hi, q.at[0] + .55); }
+  if (hi - lo < 1.9) { const m = (hi + lo) / 2; lo = m - .95; hi = m + .95; }
+  const fxr = Math.max(-3.5, Math.min(3.5, (lo + hi) / 2)), HW = (hi - lo) / 2;
+  const fx = W.stage[0] + fxr, fz = W.stage[1], g = W.ground(fx, fz), nz = W.narrow ? .8 : 1;
+  const K0 = { wide: { y: 1.25, ly: .95, fov: 46, fac: 1.7, dmin: 6.2 * nz }, medium: { y: 1.1, ly: .95, fov: 40, fac: 1.3 }, close: { y: 1.25, ly: 1.0, fov: 36, fac: 1.05 }, low: { y: .35, ly: 1.15, fov: 44, fac: 1.35 }, high: { y: 3.1, ly: .9, fov: 40, fac: 1.5 }, over: { y: 1.3, ly: 1.0, fov: 38, fac: 1.05, ox: .3 }, insert: { y: 1.0, ly: 1.0, fov: 34, fac: 1.05 } }[sh.cam] || { y: 1.1, ly: .95, fov: 40, fac: 1.3 };
+  const tn = Math.tan(K0.fov * Math.PI / 360), dHor = HW / (tn * .5625), cap = W.narrow ? 8 : 11;
+  const K = { ...K0, d: Math.min(cap, Math.max(dHor * K0.fac, 1.15 / tn, K0.dmin || 0)) }, dFloor = Math.min(cap, dHor) * .96;
   // reference camera grammar: glides (never snaps), a slow push on every hold, a punch-in on the key moment, a dutch roll when something dramatic happens, a tilt between sky and hero
   const D0 = Math.max(1, sh.b - sh.a), EA = new Set(['fall_back', 'fall', 'hit', 'scared', 'panic', 'react_shock', 'discover', 'dizzy', 'die', 'faint', 'angry']);
   let dramaF = -1; for (const id of Object.keys(sh.beats || {})) for (const b of sh.beats[id] || []) if (EA.has(b.act) && (dramaF < 0 || b.t0 * D0 < dramaF)) dramaF = b.t0 * D0;
   if (dramaF < 0 && (sh.bg || []).some(b => ['explosion', 'lightning', 'beam'].includes(b.kind))) dramaF = 0;
   let punchF = sh.move === 'punch' ? D0 * .25 : -1; for (const e of sh.fx || []) if (['pop', 'impact'].includes(e.kind) && (punchF < 0 || e.t * D0 < punchF)) punchF = e.t * D0;
-  const zoomK = punchF >= 0 ? .2 * ease01(Math.max(0, Math.min(1, (lf - punchF + 2) / 35))) : 0, rollK = dramaF >= 0 ? (sh.dir || 1) * .085 * ease01(Math.max(0, Math.min(1, (lf - dramaF + 2) / 18))) : 0;
+  const zoomK = punchF >= 0 ? .08 * ease01(Math.max(0, Math.min(1, (lf - punchF + 2) / 35))) : 0, rollK = dramaF >= 0 ? (sh.dir || 1) * .045 * ease01(Math.max(0, Math.min(1, (lf - dramaF + 2) / 18))) : 0;
   const tiltU = sh.move === 'tilt' ? 1 - ease01(Math.min(1, lf / Math.max(20, D0 * .8))) : sh.move === 'tiltup' ? ease01(Math.min(1, lf / Math.max(20, D0 * .8))) : 0, tiltY = tiltU * (sh.cam === 'low' ? 5.5 : 4);
   const rate = sh.move === 'pull' ? -.0016 : sh.move === 'pan' ? 0 : .0013, ox = K.ox || 0, pan = sh.move === 'pan' ? (lf / Math.max(30, sh.b - sh.a) - .5) * (sh.cam === 'wide' ? 2.2 : 1.3) * (sh.dir || 1) : 0;
   const c = flight([{ f: 0, rate, cam: () => ({ pos: [fx + ox + pan + .25 * (sh.dir || 1), g + K.y, fz + K.d * (1 - zoomK)], look: [fx + pan * .4, g + K.ly + tiltY, fz], fov: K.fov, roll: .014 * (sh.dir || 1) * Math.sin(lf / 60) + rollK, dof: sh.cam === 'close' ? 2.4 : 1.8, focus: K.d }) }], lf);
+  { const v = [c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]], len = Math.hypot(...v); if (len < dFloor) { const k = dFloor / len; c.pos = [c.look[0] + v[0] * k, c.look[1] + v[1] * k, c.look[2] + v[2] * k]; } }   // a push-in never goes closer than "everybody fits"
   return sh.shake ? kick(c, lf, 2, .09) : c;
 };
 
@@ -163,7 +173,7 @@ const build = () => { for (const sh of plan.shots) { const W = worldFor(sh); sh.
           if (P.mv && P.mv.len > .05) { const run = b.gait === 'run' || b.act === 'run', sneak = b.gait === 'sneak' || b.act === 'sneak', len = run ? runLen(h) : stepLen(h) * (sneak ? .8 : 1), ph = P.mv.len * P.mv.p / len + 1; dir = Math.abs(P.mv.dx) > .15 ? Math.sign(P.mv.dx) : 1;
             const wp = (run ? runPose : walkPose)(ph, dir); pose = { ...wp, look: pose.look }; if (sneak) pose.lean = (pose.lean || 0) + .1; if (UPPER.has(b.act) && ACTS[b.act]) { const u = ACTS[b.act](lb, lbt); pose.hands = u.hands; if (u.hold) pose.hold = u.hold; } }
           const ax = W.stage[0] + P.x, az = W.stage[1] + P.z, air = b && ['jump', 'celebrate', 'dance', 'cheer'].includes(b.act) && !(P.mv && P.mv.len > .05) ? Math.abs(Math.sin(lbt * (b.act === 'dance' ? 5 : 6))) * (b.act === 'cheer' ? .08 : .22) : 0, y = W.ground(ax, az) + air;
-          q.p.at(ax, y, az).pose({ ...pose, face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (P.mv ? dir * 400 : 0), f, { wind: .06 }), ...(air ? { air: true } : {}) });
+          q.p.at(ax, y, az).pose({ ...pose, bob: (pose.bob || 0) + breathe(f, i), face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (P.mv ? dir * 400 : 0), f, { wind: .06 }), ...(air ? { air: true } : {}) });
           return;
         }
         const isSp0 = isSp, a = sh.act[id] || 'idle', lt = lf / 30;
@@ -173,7 +183,7 @@ const build = () => { for (const sh of plan.shots) { const W = worldFor(sh); sh.
         const sp = MOVE[a]; if (sp) { const run = RUNS.has(a), len = run ? runLen(q.c.h || 1.62) : stepLen(q.c.h || 1.62), per = run ? 7 : 10, dur = Math.max(20, Math.min(sh.b - sh.a - 8, 70)), from = -2.7 * (sh.dir || 1) + sx, u = clamp01(lf / dur), e = u * u * (3 - 2 * u); x = lerp(from, sx, e);
           if (u < 1) { const ph = (x - from) / len + 1; pose = { ...(run ? runPose : walkPose)(ph, sh.dir || 1), look: base.look }; } else pose = { ...base, hands: HANG }; }
         const air = ['jump', 'celebrate', 'dance', 'backflip', 'cheer'].includes(a) ? Math.abs(Math.sin(lt * (a === 'dance' ? 5 : 6))) * (a === 'cheer' ? .08 : .22) : 0, y = W.ground(x, sz) + air;
-        q.p.at(x, y, sz).pose({ ...pose, face: mouth && !['laugh', 'shock', 'grin', 'grit', 'dizzy'].includes(face) ? face : face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (x - sx) / (1.62 / 880), f, { wind: .06 }), ...(air ? { air: true } : {}) }); });
+        q.p.at(x, y, sz).pose({ ...pose, bob: (pose.bob || 0) + breathe(f, i), face: mouth && !['laugh', 'shock', 'grin', 'grit', 'dizzy'].includes(face) ? face : face, mouth, blink: !['laugh', 'shock', 'dizzy', 'grin'].includes(face) && blinkAt(f, 3 + i), drag: cloth(() => (x - sx) / (1.62 / 880), f, { wind: .06 }), ...(air ? { air: true } : {}) }); });
       // things the director put into this shot (a chest, a map, a bus...) and the effects (confetti, sparkles, "!" bubbles)
       for (const q of W.shots) (q.spawn || []).forEach((sp, k) => { const key = q.a + ':' + k, on = q === sh; let g = W.sp[key]; if (on && g === undefined) { try { g = makeProp(sp.name); const fly = FLYING.test(String(sp.name)); let cx = sp.at[0], cz = sp.at[1]; if (!fly && BIGPROP.test(String(sp.name))) { if (Math.abs(cx) < 2.4) cx = (cx < 0 ? -1 : 1) * 2.6; cz = Math.min(cz, -6); } else if (!fly && Math.abs(cx) < 1.4 && cz > -2.5) { cx = (cx < 0 ? -1 : 1) * .95; cz = Math.min(cz, -1.6); } g.scale.setScalar(Math.min(fly ? 1.6 : 1.8, sp.k || (fly ? 1 : 1))); g.userData.fly = fly; g.userData.cx = cx; placeAt(g, W.stage[0] + cx, W.ground(W.stage[0] + cx, W.stage[1] + cz), W.stage[1] + cz, sp.ry || 0); W.s.add(g); } catch (e) { err('prop ' + sp.name + ': ' + e.message); g = null; } W.sp[key] = g; } if (g) { g.visible = on; if (on && g.userData.fly) { const u = Math.max(0, Math.min(1, (f - q.a) / Math.max(1, q.b - q.a))); g.position.set(W.stage[0] + (-3.2 + 5 * u), 6.2 + .35 * Math.sin(t * 2.2), W.stage[1] - 11); g.rotation.z = .08 * Math.sin(t * 1.7); g.rotation.y = t * .6; } } });
       const evs = []; for (const q of W.shots) for (const e of q.fx || []) { const D2 = Math.max(1, q.b - q.a), t0 = (q.a + e.t * D2) / 30; if (t < t0 - .02 || t > t0 + 3) continue; let p = [0, 0];

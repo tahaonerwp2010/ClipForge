@@ -559,7 +559,8 @@ ipcMain.handle('start-pipeline', async (event, job) => {
     send('pipeline-event', ev);
   }, {
     detectFaces: (frames) => require('./engine/facetrack.cjs').detectFaces(frames, { BrowserWindow }),
-    segment: (frames) => require('./engine/facetrack.cjs').segmentFrames(frames, { BrowserWindow })
+    segment: (frames) => require('./engine/facetrack.cjs').segmentFrames(frames, { BrowserWindow }),
+    frames: (a) => storyFrames(a)
   });
   currentRun = p.catch(() => {}).then(() => { if (currentRun === tracked) currentRun = null; });
   const tracked = currentRun;

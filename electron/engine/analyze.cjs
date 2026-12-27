@@ -118,7 +118,7 @@ STRICT SELECTION RULES (learned from an audit of real Shorts that got almost no 
 4. HOOK: the first sentence must create immediate curiosity: a bold claim, a contrast, a shock or an open question.
 5. LENGTH: keep to the requested length; shorter and tighter beats longer.
 6. Mark sensitive topics (health / medical / vaccines / elections / politics / violence) with "sensitive":true.
-7. "teaser": inside the moment, the ONE sentence that would make a stranger stop scrolling if it were played first: a complete sentence (3-6 seconds) said by ONE person, understandable without the setup, a bold claim / surprising fact / contradiction / punchline. Never the first sentence of the moment, never a filler, never cut off. Give its exact start and end seconds.
+7. "teaser": the STARTING HOOK. These words are played in the first 3 seconds of the clip, before anything else, and they are the ONLY thing that decides whether a stranger keeps watching or swipes. Pick the ONE sentence inside the moment that creates a CURIOSITY GAP: it states a shocking fact, a bold or surprising claim, a contradiction, a number that sounds impossible, a confession, or asks a question, and it does NOT give the answer / explanation / punchline itself, so the viewer must watch the whole clip to find out. Good: "I lost 40 thousand dollars in one afternoon." "This is the one mistake that ended his career." "Nobody believed him until they opened the box." Bad: a conclusion or answer ("and that is why it works"), advice that is already complete, a greeting, a filler, a setup that needs the story to be understood, a sentence that explains the previous one. It must be ONE complete sentence said by ONE person, understandable on its own, 2.5 to 5 seconds long (shorter is better), not from the first 1.5 seconds of the moment. Give its exact start and end seconds.
 Return ONLY a JSON array of objects: {${userPrompt ? '"fit":0-10,' : ''}"start":number,"end":number,"title":"punchy hook title max 8 words","hookText":"first-3-seconds hook line","viralityScore":1-99,"reason":"short","category":"High Energy|Deep Insight|Storytelling|Shocking Truth","selfContained":true|false,"hookStrength":1-10,"sensitive":true|false,"teaser":{"start":number,"end":number}}
 
 ${transcriptForLLM(ch)}`;
@@ -246,7 +246,7 @@ function cleanTeaser(t, c, words) {
     for (let k = 0; k < 4 && inn.length > 6; k++) { const k0 = ws.indexOf(inn[0]), pv = ws[k0 - 1]; if (!pv || endsS(pv)) break; inn = inn.slice(1); }   // start on a sentence start
     if (inn.length < 6 || !endsS(inn[inn.length - 1])) return null;
     const a = inn[0].start, b = inn[inn.length - 1].end, len = b - a;
-    if (len < 2.4 || len > 9 || a - c.start < 1.5 || c.end - b < 0.8) return null;
+    if (len < 2.4 || len > 6.5 || a - c.start < 1.5 || c.end - b < 0.8) return null;
     if (/^(uh|um|so|and|but|yeah|well|like)\b/i.test(String(inn[0].word || '').trim())) return null;
     return { start: +a.toFixed(2), end: +b.toFixed(2) };
   } catch { return null; }

@@ -52,6 +52,7 @@ export interface VideoGradingConfig {
   look?: 'none' | 'cinematic' | 'glow' | 'film' | 'vhs' | 'neon'; // one-click finishing look (colour, glow, grain, edges)
   fx?: AutoFxConfig;
   broll?: BRollConfig;
+  motion?: { enabled: boolean; count?: number };   // motion graphics cut-aways made from the clip words
 }
 
 export interface BRollConfig {

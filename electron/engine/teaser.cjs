@@ -25,7 +25,7 @@ function plan({ words, start, end, hookText, title, keywords, suggest }) {
   ws.forEach((w, i) => { cur.push(w); const t = txt(w).trim(), nx = ws[i + 1]; if (/[.?!\u2026]$/.test(t) || !nx || nx.start - w.end > 0.45) { sents.push(cur); cur = []; } });
   if (suggest && isFinite(+suggest.start) && isFinite(+suggest.end)) {         // the AI picked the sentence (a complete one, checked in analyze.cjs): use it
     const sw = ws.filter(w => w.start >= suggest.start - 0.05 && w.end <= suggest.end + 0.05);
-    if (sw.length >= 5) { const a = sw[0].start, b = sw[sw.length - 1].end, rs = Math.max(0, a - start - 0.1), re = Math.min(end - start, b - start + 0.25); if (re - rs >= 1.6 && re - rs <= 10) return { s: +rs.toFixed(2), e: +re.toFixed(2), text: sw.map(txt).join(' ').trim() }; }
+    if (sw.length >= 5) { const a = sw[0].start, b = sw[sw.length - 1].end, rs = Math.max(0, a - start - 0.1), re = Math.min(end - start, b - start + 0.25); if (re - rs >= 1.6 && re - rs <= 7.5) return { s: +rs.toFixed(2), e: +re.toFixed(2), text: sw.map(txt).join(' ').trim() }; }
   }
   const want = new Set([...stems(hookText), ...stems(title), ...(Array.isArray(keywords) ? keywords.flatMap(stems) : [])]);
   const POWER = /\b(never|always|secret|truth|mistake|biggest|worst|best|million|billion|free|stop|wrong|lie|nobody|everyone|only|real reason|changed|powerful|why|how|zero|nothing|everything)\b/i;
@@ -38,7 +38,8 @@ function plan({ words, start, end, hookText, title, keywords, suggest }) {
     if (!complete || FILLER.test(text)) continue;                                  // must start like a sentence and end like one
     const hits = stems(text).filter(x => want.has(x)).length, strong = (text.match(/[?!]/g) || []).length * 2 + (/\d/.test(text) ? 2 : 0) + (POWER.test(text) ? 3 : 0);
     if (!hits && !strong) continue;                                                // nothing in it says why it is a hook
-    const sc = hits * 3 + strong - (DANGLE.test(text) ? 3 : 0) - Math.abs(len - 4.2) * 0.5 - (a - start) / Math.max(10, end - start) * 1.5;
+    const RESOLVE = /\b(that'?s why|that is why|which is why|the answer is|the reason is|so in the end|in conclusion|thank you|thanks for|subscribe|see you)\b/i, CURIOUS = /\b(nobody|no one|never|secret|mistake|truth|lost|lie[ds]?|wrong|impossible|shocking|crazy|insane|died|killed|stole|fired|broke|worst|biggest|million|billion|thousand|before (?:he|she|they|it)|until|but then|what happened)\b|\?/i;
+    const sc = hits * 3 + strong + (CURIOUS.test(text) ? 2 : 0) - (RESOLVE.test(text) ? 5 : 0) - (DANGLE.test(text) ? 3 : 0) - Math.abs(len - 3.8) * 0.8 - (a - start) / Math.max(10, end - start) * 1.5;
     if (!best || sc > best.sc) best = { sc, s, a, b };
   }
   if (!best) return null;
