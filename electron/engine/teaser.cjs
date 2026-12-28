@@ -60,25 +60,48 @@ async function musicOnly(out, music, workDir) {
   await run(ffmpeg(), ['-y', '-i', path.resolve(out), '-i', music.file, '-filter_complex', R.musicChain(1, music, info.duration || 10, '0:a'), '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
   fs.renameSync(tmp, out); return true;
 }
+// Put the cut points of the teaser on the real silences around the sentence (whisper word times are often 0.1-0.3 s off): it starts where the speaker starts and ends when the last word is finished
+async function snapSpan(out, s, e, full, workDir) {
+  try {
+    const a0 = Math.max(0, s - 0.9), a1 = Math.min(full, e + 1.5), raw = path.join(workDir || path.dirname(out), 'snap_' + process.pid + '_' + Date.now() + '.raw');
+    await run(ffmpeg(), ['-y', '-hide_banner', '-nostats', '-ss', a0.toFixed(3), '-t', (a1 - a0).toFixed(3), '-i', path.resolve(out), '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', raw]);
+    const buf = fs.readFileSync(raw); try { fs.unlinkSync(raw); } catch {}
+    const n = Math.floor(buf.length / 2), step = 160, rms = [];                      // 20 ms frames
+    for (let i = 0; i + step <= n; i += step) { let a = 0; for (let k = 0; k < step; k++) { const v = buf.readInt16LE((i + k) * 2); a += v * v; } rms.push(Math.sqrt(a / step)); }
+    if (rms.length < 20) return { s, e, snapped: false };
+    const sorted = rms.slice().sort((x, y) => x - y), loud = sorted[Math.floor(sorted.length * 0.9)], thr = Math.max(60, loud * 0.14);   // a pause = clearly quieter than the speech around it
+    const quiet = rms.map(v => v < thr), st = [], en = [];
+    for (let i = 0; i < quiet.length;) { if (!quiet[i]) { i++; continue; } let j = i; while (j < quiet.length && quiet[j]) j++; if (j - i >= 4) { st.push(a0 + i * 0.02); en.push(a0 + j * 0.02); } i = j; }   // at least 80 ms
+    let ns = s, ne = e, snapped = false;
+    const e1 = st.filter(t => Math.abs(t - (e - 0.15)) <= 0.75).sort((x, y) => Math.abs(x - (e - 0.15)) - Math.abs(y - (e - 0.15)))[0];   // the pause nearest to where the sentence ends (the planned end is the last word + 0.25 s)
+    if (e1 != null) { ne = e1 + 0.06; snapped = true; }
+    const s1 = en.filter(t => t <= s + 0.35 && t >= s - 0.9).sort((x, y) => y - x)[0];            // the last pause before the first word
+    if (s1 != null) ns = Math.max(0, s1 - 0.05);
+    if (ne - ns >= 1.6 && ne - ns <= 8) return { s: ns, e: ne, snapped };
+  } catch (err) { if (String(err.message) === 'CANCELLED') throw err; }
+  return { s, e, snapped: false };
+}
 async function apply({ out, span, branding, workDir, log, music }) {
   const o = (branding && branding.startHook) || {};
   const done = async r => { if (!r && music) { try { await musicOnly(out, music, workDir); } catch (e) { if (log) log('Music', 'Could not add the music: ' + String(e.message).slice(0, 120), 'warn'); } } return r; };
   if (!span || !(span.e - span.s > 1)) return done(false);
   const info = await R.probe(out), hasA = info.hasAudio !== false, fps = Math.round(info.fps || 30) || 30;
-  const full = info.duration || 0, s = Math.max(0, span.s), e = Math.min(full - 0.2, span.e), T = e - s;
-  if (!(T > 1) || full < T + 1.5) return done(false);
-  const tr = Math.min(0.9, Math.max(0.15, +o.transitionSec || 0.35)), trn = TRANS[o.transition] || 'fadewhite';
+  const full = info.duration || 0, tr = Math.min(0.9, Math.max(0.15, +o.transitionSec || 0.35)), trn = TRANS[o.transition] || 'fadewhite';
+  try { fs.mkdirSync(workDir, { recursive: true }); } catch {}
+  const sn = hasA ? await snapSpan(out, Math.max(0, span.s), Math.min(full - 0.2, span.e), full, workDir) : { s: Math.max(0, span.s), e: Math.min(full - 0.2, span.e) };
+  const s = sn.s, e = Math.min(full - tr - 0.05, sn.e), Ts = e - s, T = Ts + tr;           // the sentence (Ts) is spoken completely, THEN the picture blends into the clip (tr): the blend never eats a word
+  if (!(Ts > 1) || full < T + 1.5) return done(false);
   const sfxOn = o.sfx !== false && hasA;
   const mine = sfxOn ? SFX.list().find(x => x.name === 'starthook_riser') : null;
   const ris = mine || (sfxOn ? pick('riser', Math.max(0.9, T - 0.1)) : null), hit = mine ? null : sfxOn ? (SFX.list().find(x => x.name === 'impact') || pick('hit', 1.8)) : null;
   fs.mkdirSync(workDir, { recursive: true });
   const tmp = out.replace(/\.mp4$/i, '') + '.sh.mp4', H = 0.45, total = T + full - tr + H, cut = T - tr / 2;
   const vn = `fps=${fps},format=yuv420p,settb=AVTB`;
-  let g = `[0:v]split=2[va][vb];[va]trim=${s.toFixed(3)}:${e.toFixed(3)},setpts=PTS-STARTPTS,eq=contrast=1.05:saturation=1.1,${vn}[tv];[vb]setpts=PTS-STARTPTS,${vn},tpad=start_mode=clone:start_duration=${H}[mv];[tv][mv]xfade=transition=${trn}:duration=${tr.toFixed(3)}:offset=${(T - tr).toFixed(3)}[v]`;
+  let g = `[0:v]split=2[va][vb];[va]trim=${s.toFixed(3)}:${(s + T).toFixed(3)},setpts=PTS-STARTPTS,eq=contrast=1.05:saturation=1.1,${vn}[tv];[vb]setpts=PTS-STARTPTS,${vn},tpad=start_mode=clone:start_duration=${H}[mv];[tv][mv]xfade=transition=${trn}:duration=${tr.toFixed(3)}:offset=${(T - tr).toFixed(3)}[v]`;
   const inputs = ['-i', path.resolve(out)]; let n = 1; const lab = [];
   const hasMus = !!(hasA && music && music.file && fs.existsSync(music.file)), mi = 1; if (hasMus) { inputs.push('-i', music.file); n = 2; }
   if (hasA) {
-    g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS[ta];[ab]asetpts=PTS-STARTPTS[ma0];${hasMus ? R.musicChain(mi, music, full, 'ma0').replace('[aout]', '[ma]') : '[ma0]anull[ma]'};[ma]adelay=${Math.round(H * 1000)}|${Math.round(H * 1000)},afade=t=in:st=${H}:d=0.25[mad];[ta][mad]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
+    g += `;[0:a]${AF},asplit=2[aa][ab];[aa]atrim=${s.toFixed(3)}:${e.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.03,afade=t=out:st=${Math.max(0, Ts - 0.08).toFixed(3)}:d=0.08,apad=whole_dur=${T.toFixed(3)}[ta];[ab]asetpts=PTS-STARTPTS[ma0];${hasMus ? R.musicChain(mi, music, full, 'ma0').replace('[aout]', '[ma]') : '[ma0]anull[ma]'};[ma]adelay=${Math.round(H * 1000)}|${Math.round(H * 1000)},afade=t=in:st=${H}:d=0.25[mad];[ta][mad]acrossfade=d=${tr.toFixed(3)}:c1=tri:c2=tri[am]`;
     lab.push('[am]');
     const add = (x, endAt) => { if (!x) return; const i = n++; inputs.push('-i', x.path); const lead = endAt - (x.dur || 1), ms = Math.max(0, Math.round(lead * 1000)), tr0 = lead < 0 ? `atrim=start=${(-lead).toFixed(3)},asetpts=PTS-STARTPTS,` : ''; g += `;[${i}:a]${AF},${tr0}volume=${(Math.pow(10, ((x.gainDb || 0) + 4) / 20)).toFixed(3)},adelay=${ms}|${ms},apad=whole_dur=${total.toFixed(3)}[s${i}]`; lab.push(`[s${i}]`); };
     add(ris, cut); add(hit, cut + (hit ? Math.min(0.9, hit.dur || 1) : 0));
@@ -86,7 +109,7 @@ async function apply({ out, span, branding, workDir, log, music }) {
   }
   await run(ffmpeg(), ['-y', ...inputs, '-filter_complex', g, '-map', '[v]', ...(hasA ? ['-map', '[ao]'] : []), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', ...(hasA ? ['-c:a', 'aac', '-b:a', '192k'] : []), '-movflags', '+faststart', tmp]);
   fs.renameSync(tmp, out);
-  if (log) log('Starting hook', `Teaser ${T.toFixed(1)}s added at the start${span.text ? ': "' + span.text.slice(0, 60) + '"' : ''}`, 'info');
+  if (log) log('Starting hook', `Teaser ${Ts.toFixed(1)}s added at the start${span.text ? ': "' + span.text.slice(0, 60) + '"' : ''}`, 'info');
   return true;
 }
-module.exports = { plan, apply, ok, TRANS };
+module.exports = { plan, apply, ok, TRANS, snapSpan };

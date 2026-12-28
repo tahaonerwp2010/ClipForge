@@ -28,14 +28,7 @@ const PALETTES = ['signal', 'ice', 'mint', 'paper'];
 const LENGTH = { short: [6, 8], medium: [9, 12], long: [13, 17] };
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 
-async function plan(g, o) {
-  const [mn, mx] = LENGTH[o.length] || LENGTH.medium;
-  const prompt = `You turn a script into a short, punchy motion-graphics explainer video (vertical, voice-over, kinetic type, no stock footage).
-${o.script ? 'SCRIPT FROM THE USER (keep its meaning, tighten the wording for speech):\n"""' + String(o.script).slice(0, 4000) + '"""' : 'TOPIC: ' + (o.idea ? '"' + String(o.idea).slice(0, 600) + '"' : 'pick a surprising, useful idea that people finish watching') + ' - write the script yourself.'}
-LANGUAGE of the spoken text: ${o.langName || 'English'}.
-${o.ctaWord ? 'End with a call to action: comment the word "' + o.ctaWord + '" (last scene type "cta").' : 'No call to action scene unless it fits.'}
-Write ${mn}-${mx} scenes. Each scene is ONE idea spoken in 1-2 short sentences (max 22 words, simple spoken words). The first scene is a hook that creates curiosity in 3 seconds. Leave the best line for a "slam" scene.
-Scene "type" and its "data" (VISUAL variety is the whole point: the viewer must see a different diagram or motion graphic every few seconds, in sync with the narration):
+const SCENE_DOC = `Scene "type" and its "data" (VISUAL variety is the whole point: the viewer must see a different diagram or motion graphic every few seconds, in sync with the narration):
 - slam: {"word": "ONE OR TWO WORDS (use \\n for two lines)", "sub": "tiny label", "icon": "name"} - giant word, hooks and big claims
 - stat: {"value": number, "prefix": "$", "suffix": "%|M|K|x", "label": "what it measures", "icon": "name"} - ring + count-up, only with a real number from the text
 - list: {"title": "optional", "items": ["SHORT","SHORT","SHORT"], "icons": ["name","name","name"], "tags": ["tiny"]} - 2-4 animated cards (max 3 words each)
@@ -90,7 +83,15 @@ MORE SCENES (100 extra, pick by what the sentence describes; "type" is the exact
 [N] data {"value":number,"max":100,"suffix":"%","label":"tiny"}: battery (energy), thermometer (temperature/heat), tank (filling up), plant (growth), rocket (altitude/progress to goal), speedo (speed), heartbeat (value = bpm), odometer (rolling counter), scoreboard, hourglass (time running), sunrise (new day/opportunity), stopwatch (value = seconds), waffle (percent of 100 people), pizza (slice of a share), snowball (snowballing growth)
 [AB] data {"a":"short","b":"short","win":"a|b|empty"}: balance (weighing), tug (tug of war), boxing (fight, loser knocked out), bridge (connect A to B), doors (choose a door), slider (before/after), fork (road splits), swap (exchange), splitscreen (VS), seesaw, coinflip (luck), race (who is faster)
 VARIETY RULES: use at least 7 different scene types, and choose the scene type that fits what the sentence DESCRIBES (a loop -> cycle, a before/after -> compare, a price -> price, a global thing -> globe, a how-to in code -> code, a danger -> alert, a quiz -> question...); never the same type twice in a row; include at least 2 diagram scenes (flow, compare, timeline, hub, steps, phone, icons, meter) when the topic allows; keep on-screen text minimal (the voice says the details, the picture shows the idea); each scene's items must be named in the spoken text in the same order so they appear on the right word.
-Never invent statistics: if the script has no number, do not use stat, meter or chart. 
+Never invent statistics: if the script has no number, do not use stat, meter or chart. `;
+async function plan(g, o) {
+  const [mn, mx] = LENGTH[o.length] || LENGTH.medium;
+  const prompt = `You turn a script into a short, punchy motion-graphics explainer video (vertical, voice-over, kinetic type, no stock footage).
+${o.script ? 'SCRIPT FROM THE USER (keep its meaning, tighten the wording for speech):\n"""' + String(o.script).slice(0, 4000) + '"""' : 'TOPIC: ' + (o.idea ? '"' + String(o.idea).slice(0, 600) + '"' : 'pick a surprising, useful idea that people finish watching') + ' - write the script yourself.'}
+LANGUAGE of the spoken text: ${o.langName || 'English'}.
+${o.ctaWord ? 'End with a call to action: comment the word "' + o.ctaWord + '" (last scene type "cta").' : 'No call to action scene unless it fits.'}
+Write ${mn}-${mx} scenes. Each scene is ONE idea spoken in 1-2 short sentences (max 22 words, simple spoken words). The first scene is a hook that creates curiosity in 3 seconds. Leave the best line for a "slam" scene.
+${SCENE_DOC}
 Each scene also has "text" (the exact spoken words) and "key": [1-3 important words from the text].
 Return ONLY JSON: {"title":"under 28 chars","caption":"post caption with 4 hashtags","scenes":[{"type":"slam","data":{},"text":"","key":[]}]}`;
   const r = await AI.generate(g, { prompt, json: true, timeoutMs: 120000 });
@@ -124,7 +125,7 @@ function clean(j, o) {
       pros: !(L2(d.pros) >= 1 && L2(d.cons) >= 1), ranking: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), progress: !(arr(d.items).filter(x => x && isFinite(+x.value)).length >= 2), funnel: L2(d.levels || d.items) < 2, cycle: nodes.length < 3, venn: !(d.a && d.b), matrix: L2(d.quads) < 4, globe: L2(d.pins || d.items) < 2, notify: it.length < 2,
       post: !d.text, code: L2(d.lines) < 2, price: !(isFinite(+d.old) && isFinite(+d.new)), rating: !isFinite(+d.value), toggle: it.length < 1, search: !d.query, highlight: !d.text, stats3: arr(d.items).filter(x => x && isFinite(+x.value)).length < 2, tunnel: L2(d.words) < 3, mask: !d.word, shock: !(L2(d.bars) >= 1 && d.big && isFinite(+d.big.value)), cards: L2(d.items) < 3, question: !d.q || L2(d.options) < 2, calendar: false, countdown: false, loading: false, alert: false, reactions: false };
     if (bad[type]) type = 'slam';
-    if (type === prev && type !== 'cta') type = prev === 'slam' ? 'doodle' : 'slam'; prev = type;
+    if (!o.keepTypes && type === prev && type !== 'cta') type = prev === 'slam' ? 'doodle' : 'slam'; prev = type;
     let data;
     if (type === 'slam') data = { word: str(d.word || text.split(' ').slice(0, 2).join(' '), 30).replace(/\\n/g, '\n'), sub: str(d.sub, 40), icon: ico(d.icon) };
     else if (type === 'stat') data = { value: +d.value, prefix: str(d.prefix, 3), suffix: str(d.suffix, 3), label: str(d.label, 36), icon: ico(d.icon) };
@@ -180,7 +181,7 @@ function clean(j, o) {
     if (d.kicker) data.kicker = str(d.kicker, 22);
     return { type, data, text, key: Array.isArray(s.key) ? s.key.map(x => str(x, 20)) : [], shock: [] };
   }).filter(Boolean);
-  if (scenes.length < 3) throw new Error('The script was too short. Try again.');
+  if (scenes.length < (o.minScenes || 3)) throw new Error('The script was too short. Try again.');
   return { title: str(j.title || o.idea || 'Explainer', 28), caption: str(j.caption, 400), scenes };
 }
 
@@ -263,4 +264,4 @@ async function runExplainer(job, emit) {
     finished = true; stage('Done', 100, 'Finished'); emit({ type: 'done', result }); return result;
   } finally { if (!keep || finished) { try { fs.rmSync(work, { recursive: true, force: true }); } catch {} } }
 }
-module.exports = { runExplainer, clean, PALETTES };
+module.exports = { runExplainer, clean, PALETTES, SCENE_DOC, MINDUR, ICONS, TYPES };
