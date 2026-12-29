@@ -191,8 +191,9 @@ export default function App() {
     warmth: 100,
     grain: false,
     vignette: false,
-    speedBoost: 1.0
-  });
+    speedBoost: 1.0,
+    fx: { enabled: true, intensity: 'balanced', zoom: true, flash: true, shake: true, glitch: true, color: true, sfx: true, sfxDb: -6 }   // viral pace on by default: punch-in zooms, flashes and sounds on the key moments
+  } as VideoGradingConfig);
 
   const [branding, setBranding] = useState<BrandingConfig>({
     autoTitle: {

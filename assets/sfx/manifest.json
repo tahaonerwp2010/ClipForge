@@ -1,5 +1,20 @@
 [
  {
+  "file": "vine_boom.mp3",
+  "name": "vine_boom",
+  "roles": [
+   "hit",
+   "meme"
+  ],
+  "dur": 1.31,
+  "gainDb": -17.7,
+  "natural": 1.31,
+  "popular": true,
+  "desc": "the famous vine-boom meme hit, for a shock, a roast or a \"wait, what?\" punchline",
+  "cat": "Impacts & Booms",
+  "tier": "core"
+ },
+ {
   "file": "deep_boom.mp3",
   "name": "deep_boom",
   "roles": [
@@ -9,7 +24,8 @@
   "gainDb": -9.3,
   "natural": 1.6,
   "tier": "core",
-  "desc": "huge cinematic boom, for the biggest reveal or shocking fact"
+  "desc": "huge cinematic boom, for the biggest reveal or shocking fact",
+  "cat": "Impacts & Booms"
  },
  {
   "file": "impact.mp3",
@@ -21,7 +37,8 @@
   "gainDb": -9.4,
   "natural": 1.1,
   "tier": "core",
-  "desc": "solid heavy hit, for strong claims and key statements"
+  "desc": "solid heavy hit, for strong claims and key statements",
+  "cat": "Impacts & Booms"
  },
  {
   "file": "soft_thud.mp3",
@@ -33,7 +50,8 @@
   "gainDb": -8.6,
   "natural": 0.5,
   "tier": "core",
-  "desc": "gentle low thud, for calm emphasis"
+  "desc": "gentle low thud, for calm emphasis",
+  "cat": "Impacts & Booms"
  },
  {
   "file": "punch_hit.mp3",
@@ -45,7 +63,8 @@
   "gainDb": -9.2,
   "natural": 0.6,
   "tier": "core",
-  "desc": "short punchy hit, for a quick sharp emphasis"
+  "desc": "short punchy hit, for a quick sharp emphasis",
+  "cat": "Impacts & Booms"
  },
  {
   "file": "sub_drop.mp3",
@@ -57,80 +76,22 @@
   "gainDb": -8.7,
   "natural": 1.2,
   "tier": "core",
-  "desc": "deep low drop, for dramatic or serious moments"
+  "desc": "deep low drop, for dramatic or serious moments",
+  "cat": "Impacts & Booms"
  },
  {
-  "file": "swoop_up.mp3",
-  "name": "swoop_up",
+  "file": "starthook_riser.mp3",
+  "name": "riser_metallic",
   "roles": [
-   "whoosh"
+   "riser"
   ],
-  "dur": 0.38,
-  "gainDb": -8.4,
-  "natural": 0.38,
-  "tier": "core",
-  "desc": "smooth rising swoop, for zoom-ins and moving forward"
- },
- {
-  "file": "swoop_up_fast.mp3",
-  "name": "swoop_up_fast",
-  "roles": [
-   "whoosh"
-  ],
-  "dur": 0.24,
-  "gainDb": -8.5,
-  "natural": 0.24,
-  "tier": "core",
-  "desc": "quick rising swoop, for fast transitions"
- },
- {
-  "file": "swoop_down.mp3",
-  "name": "swoop_down",
-  "roles": [
-   "whoosh"
-  ],
-  "dur": 0.4,
-  "gainDb": -8.3,
-  "natural": 0.4,
-  "tier": "core",
-  "desc": "falling swoop, for pull-backs and calming down"
- },
- {
-  "file": "swoop_deep.mp3",
-  "name": "swoop_deep",
-  "roles": [
-   "whoosh"
-  ],
-  "dur": 0.55,
-  "gainDb": -8.5,
-  "natural": 0.55,
-  "tier": "core",
-  "desc": "deep slow swoop, for dramatic transitions"
- },
- {
-  "file": "zip_quick.mp3",
-  "name": "zip_quick",
-  "roles": [
-   "whoosh"
-  ],
-  "dur": 0.16,
-  "gainDb": -8.2,
-  "natural": 0.16,
-  "tier": "core",
-  "desc": "tiny quick zip, for the lightest transition"
- },
- {
-  "file": "swoop_hit.mp3",
-  "name": "swoop_hit",
-  "roles": [
-   "whoosh",
-   "hit"
-  ],
-  "dur": 1.1,
-  "gainDb": -7.6,
-  "natural": 1.1,
-  "tier": "core",
-  "desc": "swoop that lands on a hit, for a transition into a big moment"
+  "dur": 1.93,
+  "gainDb": -6,
+  "natural": 1.93,
+  "popular": true,
+  "desc": "the popular metallic riser, for suspense that ends right on the key word",
+  "cat": "Risers & Build-ups",
+  "tier": "core"
  },
  {
   "file": "riser_tone.mp3",
@@ -142,7 +103,8 @@
   "gainDb": -4.9,
   "natural": 1.8,
   "tier": "core",
-  "desc": "tonal riser that builds up, ends on the key word"
+  "desc": "tonal riser that builds up, ends on the key word",
+  "cat": "Risers & Build-ups"
  },
  {
   "file": "riser_short.mp3",
@@ -154,7 +116,8 @@
   "gainDb": -4.9,
   "natural": 1.0,
   "tier": "core",
-  "desc": "short build-up before a punchline"
+  "desc": "short build-up before a punchline",
+  "cat": "Risers & Build-ups"
  },
  {
   "file": "riser_deep.mp3",
@@ -166,7 +129,8 @@
   "gainDb": -3.7,
   "natural": 2.2,
   "tier": "core",
-  "desc": "deep long build-up for suspense"
+  "desc": "deep long build-up for suspense",
+  "cat": "Risers & Build-ups"
  },
  {
   "file": "riser_pulse.mp3",
@@ -178,239 +142,8 @@
   "gainDb": -2.3,
   "natural": 1.6,
   "tier": "core",
-  "desc": "pulsing build-up for tension"
- },
- {
-  "file": "pop_bubble.mp3",
-  "name": "pop_bubble",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.12,
-  "gainDb": -8.0,
-  "natural": 0.12,
-  "tier": "core",
-  "desc": "soft bubble pop, for light neutral emphasis"
- },
- {
-  "file": "pop_soft.mp3",
-  "name": "pop_soft",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.14,
-  "gainDb": -7.3,
-  "natural": 0.14,
-  "tier": "core",
-  "desc": "very soft pop, for gentle emphasis"
- },
- {
-  "file": "pop_high.mp3",
-  "name": "pop_high",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.1,
-  "gainDb": -7.6,
-  "natural": 0.1,
-  "tier": "core",
-  "desc": "small high pop, for small details and numbers"
- },
- {
-  "file": "tick.mp3",
-  "name": "tick",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.06,
-  "gainDb": -4.6,
-  "natural": 0.06,
-  "tier": "core",
-  "desc": "tiny tick, for the lightest touch"
- },
- {
-  "file": "click_soft.mp3",
-  "name": "click_soft",
-  "roles": [
-   "pop",
-   "tech"
-  ],
-  "dur": 0.05,
-  "gainDb": -5.4,
-  "natural": 0.05,
-  "tier": "core",
-  "desc": "soft click, for UI-like or technical words"
- },
- {
-  "file": "ui_menu.mp3",
-  "name": "ui_menu",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.3,
-  "gainDb": -5.9,
-  "natural": 0.3,
-  "tier": "core",
-  "desc": "smooth UI blip, for tech and app words"
- },
- {
-  "file": "toggle.mp3",
-  "name": "toggle",
-  "roles": [
-   "pop",
-   "tech"
-  ],
-  "dur": 0.2,
-  "gainDb": -2.0,
-  "natural": 0.2,
-  "tier": "core",
-  "desc": "double click toggle, for switching or choosing"
- },
- {
-  "file": "finger_snap.mp3",
-  "name": "finger_snap",
-  "roles": [
-   "pop"
-  ],
-  "dur": 0.2,
-  "gainDb": 1.7,
-  "natural": 0.2,
-  "tier": "core",
-  "desc": "finger snap, for a quick cool emphasis"
- },
- {
-  "file": "notification.mp3",
-  "name": "notification",
-  "roles": [
-   "pop",
-   "reward"
-  ],
-  "dur": 0.81,
-  "gainDb": -3.7,
-  "natural": 0.81,
-  "tier": "core",
-  "desc": "friendly two-note notification, for news or a good point"
- },
- {
-  "file": "notification_2.mp3",
-  "name": "notification_2",
-  "roles": [
-   "pop",
-   "reward"
-  ],
-  "dur": 1.12,
-  "gainDb": -2.8,
-  "natural": 1.12,
-  "tier": "core",
-  "desc": "three-note notification, for good news"
- },
- {
-  "file": "coin_collect.mp3",
-  "name": "coin_collect",
-  "roles": [
-   "reward"
-  ],
-  "dur": 0.77,
-  "gainDb": -4.2,
-  "natural": 0.77,
-  "tier": "core",
-  "desc": "coin pick-up, for money, wins and rewards"
- },
- {
-  "file": "level_up.mp3",
-  "name": "level_up",
-  "roles": [
-   "reward"
-  ],
-  "dur": 1.57,
-  "gainDb": -2.1,
-  "natural": 1.57,
-  "tier": "core",
-  "desc": "rising four-note chime, for success and growth"
- },
- {
-  "file": "level_complete.mp3",
-  "name": "level_complete",
-  "roles": [
-   "reward"
-  ],
-  "dur": 2.24,
-  "gainDb": -1.6,
-  "natural": 2.24,
-  "tier": "core",
-  "desc": "longer victory chime, for big achievements"
- },
- {
-  "file": "power_up.mp3",
-  "name": "power_up",
-  "roles": [
-   "reward"
-  ],
-  "dur": 0.7,
-  "gainDb": -7.8,
-  "natural": 0.7,
-  "tier": "core",
-  "desc": "power-up sweep, for gaining strength or speed"
- },
- {
-  "file": "right_answer.mp3",
-  "name": "right_answer",
-  "roles": [
-   "reward"
-  ],
-  "dur": 0.79,
-  "gainDb": -3.4,
-  "natural": 0.79,
-  "tier": "core",
-  "desc": "correct-answer chime, for confirmations and facts"
- },
- {
-  "file": "sparkle.mp3",
-  "name": "sparkle",
-  "roles": [
-   "reward"
-  ],
-  "dur": 0.82,
-  "gainDb": -2.5,
-  "natural": 0.82,
-  "tier": "core",
-  "desc": "sparkly chime, for magic, beauty or great results"
- },
- {
-  "file": "camera_shutter.mp3",
-  "name": "camera_shutter",
-  "roles": [
-   "camera"
-  ],
-  "dur": 0.35,
-  "gainDb": 2.5,
-  "natural": 0.35,
-  "tier": "off",
-  "desc": "(retired: too heavy) camera shutter"
- },
- {
-  "file": "camera_flash.mp3",
-  "name": "camera_flash",
-  "roles": [
-   "camera"
-  ],
-  "dur": 0.6,
-  "gainDb": -1.4,
-  "natural": 0.6,
-  "tier": "core",
-  "desc": "flash burst, for a white flash effect"
- },
- {
-  "file": "shot_click.mp3",
-  "name": "shot_click",
-  "roles": [
-   "camera"
-  ],
-  "dur": 0.07,
-  "gainDb": -4.2,
-  "natural": 0.07,
-  "tier": "core",
-  "desc": "tiny camera click, for a light flash"
+  "desc": "pulsing build-up for tension",
+  "cat": "Risers & Build-ups"
  },
  {
   "file": "camera_charge.mp3",
@@ -423,205 +156,343 @@
   "gainDb": -4.3,
   "natural": 1.2,
   "tier": "core",
-  "desc": "flash charging up then shutter, for a build-up into a flash"
+  "desc": "flash charging up then shutter, for a build-up into a flash",
+  "cat": "Risers & Build-ups"
  },
  {
-  "file": "glitch_short.mp3",
-  "name": "glitch_short",
+  "file": "starthook_riser.mp3",
+  "name": "starthook_riser",
   "roles": [
-   "glitch"
+   "starthook"
   ],
-  "dur": 0.5,
-  "gainDb": -6.4,
-  "natural": 0.5,
+  "dur": 1.93,
+  "gainDb": -6,
+  "natural": 1.93,
   "tier": "core",
-  "desc": "short digital glitch, for glitch effects"
+  "desc": "metallic riser that leads into the Starting hook (used only there)",
+  "cat": "Risers & Build-ups"
  },
  {
-  "file": "glitch_long.mp3",
-  "name": "glitch_long",
+  "file": "swoop_up.mp3",
+  "name": "swoop_up",
   "roles": [
-   "glitch"
+   "whoosh"
   ],
-  "dur": 0.9,
-  "gainDb": -6.2,
-  "natural": 0.9,
+  "dur": 0.38,
+  "gainDb": -8.4,
+  "natural": 0.38,
   "tier": "core",
-  "desc": "longer digital glitch, for glitch effects"
+  "desc": "smooth rising swoop, for zoom-ins and moving forward",
+  "cat": "Whooshes & Swooshes"
  },
  {
-  "file": "digital_burst.mp3",
-  "name": "digital_burst",
+  "file": "swoop_up_fast.mp3",
+  "name": "swoop_up_fast",
   "roles": [
-   "glitch",
+   "whoosh"
+  ],
+  "dur": 0.24,
+  "gainDb": -8.5,
+  "natural": 0.24,
+  "tier": "core",
+  "desc": "quick rising swoop, for fast transitions",
+  "cat": "Whooshes & Swooshes"
+ },
+ {
+  "file": "swoop_down.mp3",
+  "name": "swoop_down",
+  "roles": [
+   "whoosh"
+  ],
+  "dur": 0.4,
+  "gainDb": -8.3,
+  "natural": 0.4,
+  "tier": "core",
+  "desc": "falling swoop, for pull-backs and calming down",
+  "cat": "Whooshes & Swooshes"
+ },
+ {
+  "file": "swoop_deep.mp3",
+  "name": "swoop_deep",
+  "roles": [
+   "whoosh"
+  ],
+  "dur": 0.55,
+  "gainDb": -8.5,
+  "natural": 0.55,
+  "tier": "core",
+  "desc": "deep slow swoop, for dramatic transitions",
+  "cat": "Whooshes & Swooshes"
+ },
+ {
+  "file": "zip_quick.mp3",
+  "name": "zip_quick",
+  "roles": [
+   "whoosh"
+  ],
+  "dur": 0.16,
+  "gainDb": -8.2,
+  "natural": 0.16,
+  "tier": "core",
+  "desc": "tiny quick zip, for the lightest transition",
+  "cat": "Whooshes & Swooshes"
+ },
+ {
+  "file": "swoop_hit.mp3",
+  "name": "swoop_hit",
+  "roles": [
+   "whoosh",
    "hit"
   ],
-  "dur": 0.8,
-  "gainDb": -7.1,
-  "natural": 0.8,
-  "tier": "core",
-  "desc": "digital burst with a hit, for hacked, data or error moments"
- },
- {
-  "file": "data_load.mp3",
-  "name": "data_load",
-  "roles": [
-   "glitch",
-   "tech"
-  ],
-  "dur": 0.9,
-  "gainDb": -7.9,
-  "natural": 0.9,
-  "tier": "core",
-  "desc": "data loading blips, for numbers, data and tech"
- },
- {
-  "file": "system_beeps.mp3",
-  "name": "system_beeps",
-  "roles": [
-   "tech"
-  ],
-  "dur": 0.46,
-  "gainDb": -5.4,
-  "natural": 0.46,
-  "tier": "core",
-  "desc": "three soft system beeps, for tech and AI"
- },
- {
-  "file": "typing.mp3",
-  "name": "typing",
-  "roles": [
-   "tech"
-  ],
   "dur": 1.1,
-  "gainDb": 2.3,
+  "gainDb": -7.6,
   "natural": 1.1,
   "tier": "core",
-  "desc": "keyboard typing, for writing and work"
+  "desc": "swoop that lands on a hit, for a transition into a big moment",
+  "cat": "Whooshes & Swooshes"
  },
  {
-  "file": "counter.mp3",
-  "name": "counter",
+  "file": "mouse_click.mp3",
+  "name": "mouse_click",
   "roles": [
+   "pop",
+   "tech",
+   "click"
+  ],
+  "dur": 0.55,
+  "gainDb": -0.7,
+  "natural": 0.55,
+  "popular": true,
+  "desc": "crisp mouse click, for UI words, list items and small cuts",
+  "cat": "Clicks & Pops",
+  "tier": "core"
+ },
+ {
+  "file": "pop_bubble.mp3",
+  "name": "pop_bubble",
+  "roles": [
+   "pop"
+  ],
+  "dur": 0.12,
+  "gainDb": -8.0,
+  "natural": 0.12,
+  "tier": "core",
+  "desc": "soft bubble pop, for light neutral emphasis",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "pop_soft.mp3",
+  "name": "pop_soft",
+  "roles": [
+   "pop"
+  ],
+  "dur": 0.14,
+  "gainDb": -7.3,
+  "natural": 0.14,
+  "tier": "core",
+  "desc": "very soft pop, for gentle emphasis",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "pop_high.mp3",
+  "name": "pop_high",
+  "roles": [
+   "pop"
+  ],
+  "dur": 0.1,
+  "gainDb": -7.6,
+  "natural": 0.1,
+  "tier": "core",
+  "desc": "small high pop, for small details and numbers",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "tick.mp3",
+  "name": "tick",
+  "roles": [
+   "pop"
+  ],
+  "dur": 0.06,
+  "gainDb": -4.6,
+  "natural": 0.06,
+  "tier": "core",
+  "desc": "tiny tick, for the lightest touch",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "click_soft.mp3",
+  "name": "click_soft",
+  "roles": [
+   "pop",
    "tech"
   ],
-  "dur": 0.9,
-  "gainDb": -6.2,
-  "natural": 0.9,
+  "dur": 0.05,
+  "gainDb": -5.4,
+  "natural": 0.05,
   "tier": "core",
-  "desc": "rising counter ticks, for counting numbers and growth"
+  "desc": "soft click, for UI-like or technical words",
+  "cat": "Clicks & Pops"
  },
  {
-  "file": "reload.mp3",
-  "name": "reload",
+  "file": "ui_menu.mp3",
+  "name": "ui_menu",
   "roles": [
+   "pop"
+  ],
+  "dur": 0.3,
+  "gainDb": -5.9,
+  "natural": 0.3,
+  "tier": "core",
+  "desc": "smooth UI blip, for tech and app words",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "toggle.mp3",
+  "name": "toggle",
+  "roles": [
+   "pop",
    "tech"
+  ],
+  "dur": 0.2,
+  "gainDb": -2.0,
+  "natural": 0.2,
+  "tier": "core",
+  "desc": "double click toggle, for switching or choosing",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "finger_snap.mp3",
+  "name": "finger_snap",
+  "roles": [
+   "pop"
+  ],
+  "dur": 0.2,
+  "gainDb": 1.7,
+  "natural": 0.2,
+  "tier": "core",
+  "desc": "finger snap, for a quick cool emphasis",
+  "cat": "Clicks & Pops"
+ },
+ {
+  "file": "bell_ding.mp3",
+  "name": "bell_ding",
+  "roles": [
+   "reward",
+   "ding"
+  ],
+  "dur": 1.4,
+  "gainDb": -2.6,
+  "natural": 1.4,
+  "popular": true,
+  "desc": "bright single bell ding, for a number, a fact reveal or a \"correct\" moment",
+  "cat": "Dings, Bells & Chimes",
+  "tier": "core"
+ },
+ {
+  "file": "notification.mp3",
+  "name": "notification",
+  "roles": [
+   "pop",
+   "reward"
+  ],
+  "dur": 0.81,
+  "gainDb": -3.7,
+  "natural": 0.81,
+  "tier": "core",
+  "desc": "friendly two-note notification, for news or a good point",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "notification_2.mp3",
+  "name": "notification_2",
+  "roles": [
+   "pop",
+   "reward"
+  ],
+  "dur": 1.12,
+  "gainDb": -2.8,
+  "natural": 1.12,
+  "tier": "core",
+  "desc": "three-note notification, for good news",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "coin_collect.mp3",
+  "name": "coin_collect",
+  "roles": [
+   "reward"
+  ],
+  "dur": 0.77,
+  "gainDb": -4.2,
+  "natural": 0.77,
+  "tier": "core",
+  "desc": "coin pick-up, for money, wins and rewards",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "level_up.mp3",
+  "name": "level_up",
+  "roles": [
+   "reward"
+  ],
+  "dur": 1.57,
+  "gainDb": -2.1,
+  "natural": 1.57,
+  "tier": "core",
+  "desc": "rising four-note chime, for success and growth",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "level_complete.mp3",
+  "name": "level_complete",
+  "roles": [
+   "reward"
+  ],
+  "dur": 2.24,
+  "gainDb": -1.6,
+  "natural": 2.24,
+  "tier": "core",
+  "desc": "longer victory chime, for big achievements",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "power_up.mp3",
+  "name": "power_up",
+  "roles": [
+   "reward"
   ],
   "dur": 0.7,
-  "gainDb": 3.9,
+  "gainDb": -7.8,
   "natural": 0.7,
   "tier": "core",
-  "desc": "mechanical reload, for restarting or preparing"
+  "desc": "power-up sweep, for gaining strength or speed",
+  "cat": "Dings, Bells & Chimes"
  },
  {
-  "file": "alert.mp3",
-  "name": "alert",
+  "file": "right_answer.mp3",
+  "name": "right_answer",
   "roles": [
-   "tech",
-   "fail"
+   "reward"
   ],
-  "dur": 0.8,
-  "gainDb": -8.5,
-  "natural": 0.8,
+  "dur": 0.79,
+  "gainDb": -3.4,
+  "natural": 0.79,
   "tier": "core",
-  "desc": "soft alert pulse, for warnings"
+  "desc": "correct-answer chime, for confirmations and facts",
+  "cat": "Dings, Bells & Chimes"
  },
  {
-  "file": "womp.mp3",
-  "name": "womp",
+  "file": "sparkle.mp3",
+  "name": "sparkle",
   "roles": [
-   "fail"
+   "reward"
   ],
-  "dur": 0.9,
-  "gainDb": -8.4,
-  "natural": 0.9,
-  "tier": "fun",
-  "desc": "sad womp, ONLY for a funny failure"
- },
- {
-  "file": "sad_trombone.mp3",
-  "name": "sad_trombone",
-  "roles": [
-   "fail"
-  ],
-  "dur": 1.5,
-  "gainDb": -9.0,
-  "natural": 1.5,
-  "tier": "fun",
-  "desc": "sad trombone, ONLY for a joke about failing"
- },
- {
-  "file": "heartbeat.mp3",
-  "name": "heartbeat",
-  "roles": [
-   "fail",
-   "tech"
-  ],
-  "dur": 1.1,
-  "gainDb": -1.6,
-  "natural": 1.1,
-  "tier": "fun",
-  "desc": "heartbeat, for fear or tension"
- },
- {
-  "file": "slide_whistle_down.mp3",
-  "name": "slide_whistle_down",
-  "roles": [
-   "fail",
-   "funny"
-  ],
-  "dur": 0.6,
-  "gainDb": -10,
-  "natural": 0.6,
-  "tier": "fun",
-  "desc": "falling slide whistle, ONLY for a funny drop"
- },
- {
-  "file": "boing.mp3",
-  "name": "boing",
-  "roles": [
-   "funny"
-  ],
-  "dur": 0.8,
-  "gainDb": -7.4,
-  "natural": 0.8,
-  "tier": "fun",
-  "desc": "boing, ONLY for a funny surprise"
- },
- {
-  "file": "bloop.mp3",
-  "name": "bloop",
-  "roles": [
-   "funny"
-  ],
-  "dur": 0.5,
-  "gainDb": -5.8,
-  "natural": 0.5,
-  "tier": "fun",
-  "desc": "cartoon bloop, ONLY for a light joke"
- },
- {
-  "file": "bonk.mp3",
-  "name": "bonk",
-  "roles": [
-   "funny",
-   "hit"
-  ],
-  "dur": 0.35,
-  "gainDb": -6.3,
-  "natural": 0.35,
-  "tier": "fun",
-  "desc": "cartoon bonk, ONLY for a funny hit"
+  "dur": 0.82,
+  "gainDb": -2.5,
+  "natural": 0.82,
+  "tier": "core",
+  "desc": "sparkly chime, for magic, beauty or great results",
+  "cat": "Dings, Bells & Chimes"
  },
  {
   "file": "wow_chime.mp3",
@@ -634,7 +505,47 @@
   "gainDb": -2.4,
   "natural": 1.34,
   "tier": "fun",
-  "desc": "amazed chime, for surprise and wow"
+  "desc": "amazed chime, for surprise and wow",
+  "cat": "Dings, Bells & Chimes"
+ },
+ {
+  "file": "camera_shutter.mp3",
+  "name": "camera_shutter",
+  "roles": [
+   "camera"
+  ],
+  "dur": 0.35,
+  "gainDb": 2.5,
+  "natural": 0.35,
+  "tier": "off",
+  "desc": "(retired: too heavy) camera shutter",
+  "cat": "Camera"
+ },
+ {
+  "file": "camera_flash.mp3",
+  "name": "camera_flash",
+  "roles": [
+   "camera"
+  ],
+  "dur": 0.6,
+  "gainDb": -1.4,
+  "natural": 0.6,
+  "tier": "core",
+  "desc": "flash burst, for a white flash effect",
+  "cat": "Camera"
+ },
+ {
+  "file": "shot_click.mp3",
+  "name": "shot_click",
+  "roles": [
+   "camera"
+  ],
+  "dur": 0.07,
+  "gainDb": -4.2,
+  "natural": 0.07,
+  "tier": "core",
+  "desc": "tiny camera click, for a light flash",
+  "cat": "Camera"
  },
  {
   "file": "camera_click.wav",
@@ -646,7 +557,169 @@
   "gainDb": 0.0,
   "natural": 0.35,
   "tier": "core",
-  "desc": "light camera shutter click (user-supplied), for camera changes and photo flashes"
+  "desc": "light camera shutter click (user-supplied), for camera changes and photo flashes",
+  "cat": "Camera"
+ },
+ {
+  "file": "glitch_short.mp3",
+  "name": "glitch_short",
+  "roles": [
+   "glitch"
+  ],
+  "dur": 0.5,
+  "gainDb": -6.4,
+  "natural": 0.5,
+  "tier": "core",
+  "desc": "short digital glitch, for glitch effects",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "glitch_long.mp3",
+  "name": "glitch_long",
+  "roles": [
+   "glitch"
+  ],
+  "dur": 0.9,
+  "gainDb": -6.2,
+  "natural": 0.9,
+  "tier": "core",
+  "desc": "longer digital glitch, for glitch effects",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "digital_burst.mp3",
+  "name": "digital_burst",
+  "roles": [
+   "glitch",
+   "hit"
+  ],
+  "dur": 0.8,
+  "gainDb": -7.1,
+  "natural": 0.8,
+  "tier": "core",
+  "desc": "digital burst with a hit, for hacked, data or error moments",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "data_load.mp3",
+  "name": "data_load",
+  "roles": [
+   "glitch",
+   "tech"
+  ],
+  "dur": 0.9,
+  "gainDb": -7.9,
+  "natural": 0.9,
+  "tier": "core",
+  "desc": "data loading blips, for numbers, data and tech",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "system_beeps.mp3",
+  "name": "system_beeps",
+  "roles": [
+   "tech"
+  ],
+  "dur": 0.46,
+  "gainDb": -5.4,
+  "natural": 0.46,
+  "tier": "core",
+  "desc": "three soft system beeps, for tech and AI",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "typing.mp3",
+  "name": "typing",
+  "roles": [
+   "tech"
+  ],
+  "dur": 1.1,
+  "gainDb": 2.3,
+  "natural": 1.1,
+  "tier": "core",
+  "desc": "keyboard typing, for writing and work",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "counter.mp3",
+  "name": "counter",
+  "roles": [
+   "tech"
+  ],
+  "dur": 0.9,
+  "gainDb": -6.2,
+  "natural": 0.9,
+  "tier": "core",
+  "desc": "rising counter ticks, for counting numbers and growth",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "reload.mp3",
+  "name": "reload",
+  "roles": [
+   "tech"
+  ],
+  "dur": 0.7,
+  "gainDb": 3.9,
+  "natural": 0.7,
+  "tier": "core",
+  "desc": "mechanical reload, for restarting or preparing",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "alert.mp3",
+  "name": "alert",
+  "roles": [
+   "tech",
+   "fail"
+  ],
+  "dur": 0.8,
+  "gainDb": -8.5,
+  "natural": 0.8,
+  "tier": "core",
+  "desc": "soft alert pulse, for warnings",
+  "cat": "Glitch & Tech"
+ },
+ {
+  "file": "get_out.mp3",
+  "name": "get_out",
+  "roles": [
+   "fail",
+   "meme"
+  ],
+  "dur": 1.03,
+  "gainDb": -9.2,
+  "natural": 1.03,
+  "popular": true,
+  "desc": "the \"get out\" meme, for a funny rejection",
+  "cat": "Fail & Wrong",
+  "tier": "core"
+ },
+ {
+  "file": "womp.mp3",
+  "name": "womp",
+  "roles": [
+   "fail"
+  ],
+  "dur": 0.9,
+  "gainDb": -8.4,
+  "natural": 0.9,
+  "tier": "fun",
+  "desc": "sad womp, ONLY for a funny failure",
+  "cat": "Fail & Wrong"
+ },
+ {
+  "file": "sad_trombone.mp3",
+  "name": "sad_trombone",
+  "roles": [
+   "fail"
+  ],
+  "dur": 1.5,
+  "gainDb": -9.0,
+  "natural": 1.5,
+  "tier": "fun",
+  "desc": "sad trombone, ONLY for a joke about failing",
+  "cat": "Fail & Wrong"
  },
  {
   "file": "wrong_buzz.wav",
@@ -658,18 +731,75 @@
   "gainDb": -7.9,
   "natural": 0.42,
   "tier": "core",
-  "desc": "short double buzzer for a wrong answer or a mistake, clean and not boomy"
+  "desc": "short double buzzer for a wrong answer or a mistake, clean and not boomy",
+  "cat": "Fail & Wrong"
  },
  {
-  "file": "starthook_riser.mp3",
-  "name": "starthook_riser",
+  "file": "heartbeat.mp3",
+  "name": "heartbeat",
   "roles": [
-   "starthook"
+   "fail",
+   "tech"
   ],
-  "dur": 1.93,
-  "gainDb": -6,
-  "natural": 1.93,
-  "tier": "core",
-  "desc": "metallic riser that leads into the Starting hook (used only there)"
+  "dur": 1.1,
+  "gainDb": -1.6,
+  "natural": 1.1,
+  "tier": "fun",
+  "desc": "heartbeat, for fear or tension",
+  "cat": "Meme & Funny"
+ },
+ {
+  "file": "slide_whistle_down.mp3",
+  "name": "slide_whistle_down",
+  "roles": [
+   "fail",
+   "funny"
+  ],
+  "dur": 0.6,
+  "gainDb": -10,
+  "natural": 0.6,
+  "tier": "fun",
+  "desc": "falling slide whistle, ONLY for a funny drop",
+  "cat": "Meme & Funny"
+ },
+ {
+  "file": "boing.mp3",
+  "name": "boing",
+  "roles": [
+   "funny"
+  ],
+  "dur": 0.8,
+  "gainDb": -7.4,
+  "natural": 0.8,
+  "tier": "fun",
+  "desc": "boing, ONLY for a funny surprise",
+  "cat": "Meme & Funny"
+ },
+ {
+  "file": "bloop.mp3",
+  "name": "bloop",
+  "roles": [
+   "funny"
+  ],
+  "dur": 0.5,
+  "gainDb": -5.8,
+  "natural": 0.5,
+  "tier": "fun",
+  "desc": "cartoon bloop, ONLY for a light joke",
+  "cat": "Meme & Funny"
+ },
+ {
+  "file": "bonk.mp3",
+  "name": "bonk",
+  "roles": [
+   "funny",
+   "hit"
+  ],
+  "dur": 0.35,
+  "gainDb": -6.3,
+  "natural": 0.35,
+  "tier": "fun",
+  "desc": "cartoon bonk, ONLY for a funny hit",
+  "cat": "Meme & Funny"
  }
 ]

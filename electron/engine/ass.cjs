@@ -11,12 +11,19 @@ const PRESETS = {
   'comic-pop':    { font: 'Comic Sans MS',    base: '#FFFFFF', active: ['#FDE047'], outline: 7 },
   glitch:         { font: 'Consolas',         base: '#FFFFFF', active: ['#22D3EE', '#F43F5E'], outline: 4 },
 };
-for (const c of require('./classic-styles.json').styles) PRESETS[c.id] = { font: c.font, base: c.base, active: c.active, outline: c.outline, outlineColor: c.outlineColor, upper: c.upper, anim: c.anim, glow: !!c.glow, box: c.box, rot: c.rot || 0, sizeMul: c.sizeMul || 1, emoji: !!c.emoji, lines: c.lines || 1 };   // more classic styles (same list the app uses for previews)
+for (const c of require('./classic-styles.json').styles) PRESETS[c.id] = { font: c.font, base: c.base, active: c.active, outline: c.outline, outlineColor: c.outlineColor, upper: c.upper, anim: c.anim, glow: !!c.glow, box: c.box, rot: c.rot || 0, sizeMul: c.sizeMul || 1, emoji: !!c.emoji, lines: c.lines || 1, italic: !!c.italic, chunk: !!c.chunk, shadow: c.shadow || 0 };   // more classic styles (same list the app uses for previews)
 // emoji styles: 'above' = the classic CapCut emoji over the text, 'below' = the emoji sits under the text
 const emojiMode = st => st === 'capcut-emoji' ? 'above' : (PRESETS[st] && PRESETS[st].emoji ? 'below' : null);
 const USER_COLOR_STYLES = new Set(['capcut-emoji', 'hormozi', 'karaoke']);
 const OUTRO = require('./outro.cjs');
 const bgr = hex => { const h = hex.replace('#', ''); return `&H${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}&`; };
+// where a chunk of words wraps onto a second line: short chunks stay on one line, longer ones split into two balanced lines (-1 = no break)
+function chunkBreak(ws) {
+  if (ws.length < 2 || ws.join(' ').length <= 15) return -1;
+  let best = 1, bd = 1e9;
+  for (let q = 1; q < ws.length; q++) { const d = Math.abs(ws.slice(0, q).join(' ').length - ws.slice(q).join(' ').length); if (d < bd) { bd = d; best = q; } }
+  return best;
+}
 const esc = t => String(t).replace(/[{}\\]/g, '');
 function ts(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return `${h}:${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`; }
 
@@ -64,7 +71,11 @@ function fontsCore({ captions = {}, branding = {} }) {
 }
 // The hook words in their lines; words with their own colour (the user selected them in the editor) get an inline colour that is switched back right after.
 function hookColored(lines, at) {
-  const wc = Array.isArray(at.wordColors) ? at.wordColors : null, base = /^#[0-9a-f]{6}$/i.test(at.color || '') ? at.color : '#FFFFFF';
+  let wc = Array.isArray(at.wordColors) ? at.wordColors : null; const base = /^#[0-9a-f]{6}$/i.test(at.color || '') ? at.color : '#FFFFFF';
+  if (!wc && at.accent !== false && /^#f{6}$/i.test(base)) {            // default look of a viral hook: the key phrase (the last words) in yellow, like the big Shorts channels
+    const tot = lines.reduce((a, l) => a + l.split(' ').filter(t => t !== '').length, 0), k = tot >= 4 ? 2 : tot >= 2 ? 1 : 0;
+    if (k) wc = Array.from({ length: tot }, (_, i) => (i >= tot - k ? '#FACC15' : null));
+  }
   let wi = 0;
   return lines.map(l => l.split(' ').filter(t => t !== '').map(tok => {
     const c = wc && wc[wi++]; const t = esc(tok.toUpperCase());
@@ -84,7 +95,7 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
     '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 2', '',
     '[V4+ Styles]',
     'Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding',
-    `Style: Cap,${capFont},${size},${bgr(preset.base)},&H000000&,${bgr(preset.outlineColor || '#000000')},&H64000000,${FONTS.boldFlag(capFont)},0,0,0,100,100,0,0,1,${outline},2,5,40,40,40,1`,
+    `Style: Cap,${capFont},${size},${bgr(preset.base)},&H000000&,${bgr(preset.outlineColor || '#000000')},&H64000000,${FONTS.boldFlag(capFont)},${preset.italic ? -1 : 0},0,0,100,100,0,0,1,${outline},${preset.shadow ? Math.round(preset.shadow * k) : 2},5,40,40,40,1`,
     `Style: Title,${titleFont},${Math.round((at.fontSize || 16) * 4.5 * k)},${bgr(at.color || '#FFFFFF')},&H000000&,&H000000&,&H64000000,${FONTS.boldFlag(titleFont)},0,0,0,100,100,0,0,1,${Math.round(5 * k)},2,5,60,60,40,1`,
     `Style: Hook,${hookFont},${Math.round(54 * k)},${bgr(branding.hookTextColor || (branding.bannerShowBackground ? '#000000' : '#FFFFFF'))},&H000000&,${bgr(branding.hookBgColor || '#BEF264')},&H000000&,${FONTS.boldFlag(hookFont)},0,0,0,100,100,0,0,${branding.bannerShowBackground ? 3 : 1},${Math.round(14 * k)},0,5,60,60,40,1`,
     `Style: Mark,${markFont},${Math.round((branding.watermarkFontSize || 40) * k)},&H${Math.round(255 * (1 - Math.max(10, Math.min(100, branding.watermarkTextOpacity ?? 80)) / 100)).toString(16).padStart(2, '0').toUpperCase()}${bgr(branding.watermarkColor || '#FFFFFF').slice(2)},&H000000&,&H000000&,&H64000000,${FONTS.boldFlag(markFont)},0,0,0,100,100,0,0,1,${Math.round(3 * k)},1,5,40,40,40,1`,
@@ -153,6 +164,17 @@ function build({ words, clipStart, clipEnd, W, H, captions, branding, title, hoo
       if (nx) hold = Math.min(hold, tS[i + 1]);
       tE[i] = Math.max(tS[i] + 0.04, hold);
     });
+    if (preset.chunk) {                                   // Simple Pop: up to n words appear together (all white, one pop), short words on one line, longer ones on two
+      const m = Math.max(1, Math.min(4, captions.maxWordsPerBeat || 3));
+      for (let i = 0; i < cw.length; i += m) {
+        const g = cw.slice(i, i + m), last = i + g.length - 1;
+        const wds = g.map(x => sw(esc(up ? x.word.toUpperCase() : x.word)));
+        const brk = chunkBreak(g.map(x => x.word));
+        const txt = wds.map((t, q) => (q ? (q === brk ? '\\N' : ' ') : '') + t).join('');
+        const pop = '{\\fscx86\\fscy86\\t(0,110,\\fscx103\\fscy103)\\t(110,180,\\fscx100\\fscy100)}';
+        L.push(`Dialogue: 1,${ts(tS[i])},${ts(tE[last])},Cap,,0,0,0,,${cpos(captions.positionX, captions.positionY)}${pop}${txt}`);
+      }
+    } else
     for (let i = 0; i < cw.length; i += n) {
       const g = cw.slice(i, i + n);
       g.forEach((w, j) => {

@@ -1,6 +1,29 @@
 {
  "styles": [
   {
+   "id": "simple-pop",
+   "name": "Simple Pop",
+   "tagline": "Plain white italic captions, up to 3 words at a time that pop in together. Short words stay on one line, longer ones wrap onto two.",
+   "font": "Montserrat ExtraBold",
+   "base": "#FFFFFF",
+   "active": [
+    "#FFFFFF"
+   ],
+   "outline": 2.5,
+   "outlineColor": "#000000",
+   "sample": [
+    "WAS",
+    "15",
+    "DAYS"
+   ],
+   "upper": true,
+   "anim": "none",
+   "italic": true,
+   "chunk": true,
+   "shadow": 3,
+   "sizeMul": 0.8
+  },
+  {
    "id": "bubblegum",
    "name": "Bubble Gum",
    "tagline": "Soft bubbly letters with a hot pink outline, the spoken word bounces in yellow.",

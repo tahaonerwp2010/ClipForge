@@ -109,7 +109,7 @@ export const ClipEditor: React.FC<Props> = ({ clip, index, outDir, total, allIdx
     if (selIdx.length) {
       const n = hookWordTokens(hookText).length; const wc: (string | null)[] = Array.from({ length: n }, (_, i) => (hook.wordColors || [])[i] ?? null);
       selIdx.forEach(i => { wc[i] = hex; }); setHook({ wordColors: wc });
-    } else setHook({ color: hex, wordColors: undefined });             // nothing selected: the whole hook
+    } else setHook({ color: hex, wordColors: undefined, accent: false } as any);             // nothing selected: the whole hook
   };
   const setHook = (patch: any) => setBranding(b => ({ ...b, autoTitle: { ...b.autoTitle, ...patch } }));
   const hookOn = hook.enabled !== false;

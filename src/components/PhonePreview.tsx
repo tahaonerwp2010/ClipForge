@@ -914,7 +914,11 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                   className="font-black uppercase text-center"
                 >
                   {(() => {
-                    const wc = (branding.autoTitle as any).wordColors as (string | null)[] | undefined; let wi = 0;
+                    let wc = (branding.autoTitle as any).wordColors as (string | null)[] | undefined; let wi = 0;
+                    if (!wc && (branding.autoTitle as any).accent !== false && /^#f{6}$/i.test(String((branding.autoTitle as any).color || '#ffffff'))) {   // default viral look: the last words of the hook in yellow (same rule as the video engine)
+                      const tot = hkLines.reduce((a: number, l: string) => a + l.split(' ').filter((t: string) => hookWordTokens(t).length > 0).length, 0), kc = tot >= 4 ? 2 : tot >= 2 ? 1 : 0;
+                      if (kc) wc = Array.from({ length: tot }, (_, i) => (i >= tot - kc ? '#FACC15' : null));
+                    }
                     return hkLines.map((l, i) => {
                       const toks = <>{l.split(' ').map((tok, j) => { const counted = hookWordTokens(tok).length > 0; const c = counted ? wc?.[wi] : null; if (counted) wi++; return <React.Fragment key={j}>{j > 0 ? ' ' : ''}{c ? <span style={{ color: c }}>{tok}</span> : tok}</React.Fragment>; })}</>;
                       return <div key={i}>{i === hkLines.length - 1 && emAfter && hkEmojis.length > 0 ? <span className="relative inline-block">{toks}<span className="absolute pointer-events-none" style={{ left: '100%', top: 0, marginLeft: `${pl.fs * 0.18 * kk}px`, whiteSpace: 'nowrap', fontSize: `${Math.round(pl.fs * 1.1 * kk * 100) / 100}px`, lineHeight: `${pl.fs * kk}px`, textShadow: 'none' }}>{hkEmojis.join('')}</span></span> : toks}</div>;

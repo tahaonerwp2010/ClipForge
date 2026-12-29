@@ -43,7 +43,7 @@ export const VideoGradeTab: React.FC<VideoGradeTabProps> = ({
     });
   };
 
-  const fx = { enabled: false, intensity: 'subtle' as const, zoom: true, flash: true, shake: true, glitch: true, color: true, sfx: true, sfxDb: -6, ...(grading.fx || {}) };
+  const fx = { enabled: true, intensity: 'balanced' as 'subtle' | 'balanced' | 'wild', zoom: true, flash: true, shake: true, glitch: true, color: true, sfx: true, sfxDb: -6, ...(grading.fx || {}) };
   const setFx = (patch: Partial<typeof fx>) => onGradingChange({ ...grading, fx: { ...fx, ...patch } });
   const handleSwitchToFillCrop = () => {
     if (!framing || !onFramingChange) return;

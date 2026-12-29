@@ -13,7 +13,9 @@
 //   contrast    "but…", "however", "suddenly"                 whip-pan                        swoop_down
 //   reveal      "the secret", "the truth", "nobody"           slow push-in                    swoop_up
 //   emphasis    "never", "everything", "insane", "huge"       punch zoom                      pop_bubble / pop_high
-//   shock       "overnight", "from zero", "no way", "wow"     white flash + punch             punch_hit
+//   shock       "overnight", "from zero", "no way", "wow"     white flash + punch             vine_boom / punch_hit
+//   punchline   "are you serious", "wait what", "bruh", "lmao"   white flash + punch        vine_boom
+//   getout      "get out", "hell no", "absolutely not", "nope"  red flash + small shake       get_out (meme)
 //   loss        "lost", "fired", "gave up", "rejected"        colour drain 0.8 s              swoop_down (womp in Wild)
 //   speed       "fast", "instantly", "quick"                  whip-pan                        zip_quick
 //   tech        "AI", "software", "app", "data"               cyan flash 0.14 s               click_soft
@@ -41,16 +43,22 @@ const CASES = [
     vfx: [{ k: 'tint', c: GOLD }, { k: 'pulse', from: 'balanced' }], sfx: ['coin_collect'], db: -1 },
   { id: 'shock', pri: 7, cool: 4, min: 'balanced',
     re: [/\b(?<k>overnight)\b/g, /\b(?<k>in (?:one|a single) (?:day|night|week|month))\b/g, /\b(?<k>from zero|from nothing|out of nowhere)\b/g, /\b(?<k>no way|oh my god|oh my gosh|unbelievable|mind.?blowing|jaw.?dropping)\b/g, /\b(?<k>wow|boom|bam)\b/g],
-    vfx: [{ k: 'flash' }, { k: 'punch', amp: 1.3 }], sfx: ['punch_hit'], db: -5 },
+    vfx: [{ k: 'flash' }, { k: 'punch', amp: 1.3 }], sfx: ['vine_boom', 'punch_hit'], db: -4 },
+  { id: 'punchline', pri: 7, cool: 6, min: 'balanced',
+    re: [/\b(?<k>are you (?:serious|kidding|insane|crazy)|you're kidding|wait,? what|you what|what the (?:hell|heck)|bruh|lmao|i'm dead|i am dead|no cap|ain't no way)\b/g],
+    vfx: [{ k: 'flash' }, { k: 'punch', amp: 1.2 }], sfx: ['vine_boom'], db: -4 },
+  { id: 'getout', pri: 7, cool: 8, min: 'balanced',
+    re: [/\b(?<k>get out|get lost|shut up|absolutely not|hell no|no no no|not a chance|nope|nah)\b/g],
+    vfx: [{ k: 'tint', c: RED, d: 0.15 }, { k: 'shake', amp: 0.4, from: 'balanced' }], sfx: ['get_out'], db: -3 },
   { id: 'win', pri: 7, cool: 3.5, min: 'subtle',
     re: [/\b(?<k>won|win|winner|winning|success|successful|achieved|accomplished|promotion|promoted|champion|record|breakthrough|victory|made it|passed|graduated)\b/g],
     vfx: [{ k: 'glow' }, { k: 'colorpop', from: 'balanced' }], sfx: ['level_up', 'power_up'], db: -2 },
-  { id: 'reveal', pri: 6, cool: 5, min: 'balanced',
+  { id: 'reveal', pri: 6, cool: 11, min: 'balanced',
     re: [/\b(?<k>secret|secrets|truth|hidden|nobody|no one|real reason|trick|hack|actually|here's the thing|most people)\b/g, /\bthe (?:real |big |main |biggest |only )?(?<k>problem|catch|key)\b/g],
-    vfx: [{ k: 'push' }], sfx: ['swoop_up'], db: -3, align: 'peak' },
+    vfx: [{ k: 'push' }], sfx: ['riser_metallic', 'riser_short', 'riser_tone'], db: -3, align: 'end' },
   { id: 'stat', pri: 6, cool: 3, min: 'balanced',
     re: [/(?<k>\d[\d,\.]*\s?(?:%|percent|x|times)\b)/g, /\b(?<k>\d{2,}[\d,\.]*)\b/g, /\b(?<k>(?:ninety|eighty|seventy|sixty|fifty|forty|thirty|twenty|hundred|thousand)(?:[- ]\w+)?)\b/g],
-    vfx: [{ k: 'punch', amp: 1 }], sfx: ['pop_high'], db: -2 },
+    vfx: [{ k: 'punch', amp: 1 }], sfx: ['bell_ding', 'pop_high'], db: -2 },
   { id: 'emphasis', pri: 5, cool: 4.5, min: 'balanced',
     re: [/\b(?<k>never|always|everything|nothing|everyone|literally|insane|crazy|impossible|massive|huge|biggest|incredible|shocking|unbelievable|extremely|ridiculous)\b/g],
     vfx: [{ k: 'punch', amp: 1 }], sfx: ['pop_bubble', 'pop_high'], db: -2 },
@@ -62,7 +70,7 @@ const CASES = [
     vfx: [{ k: 'pan' }], sfx: ['swoop_down'], db: -4, align: 'peak' },
   { id: 'listing', pri: 5, cool: 3, min: 'balanced',
     re: [/\b(?<k>first|second|third|fourth|fifth|finally|lastly)\b/g, /\b(?<k>number (?:one|two|three|four|five)|step (?:one|two|three|four|five|\d+))\b/g],
-    vfx: [{ k: 'punch', amp: 0.7 }], sfx: ['tick'], db: -2 },
+    vfx: [{ k: 'punch', amp: 0.7 }], sfx: ['mouse_click', 'tick'], db: -2 },
   { id: 'loss', pri: 5, cool: 5, min: 'balanced',
     re: [/\b(?<k>lost|losing|broke|fired|quit|gave up|give up|rejected|laid off|ruined|destroyed|alone|depressed)\b/g],
     vfx: [{ k: 'mono' }], sfx: ['swoop_down'], sfxWild: ['womp'], db: -4 },
@@ -71,7 +79,7 @@ const CASES = [
     vfx: [{ k: 'pan' }], sfx: ['zip_quick'], db: -3, align: 'peak' },
   { id: 'tech', pri: 3, cool: 9, min: 'wild',
     re: [/\b(?<k>ai|artificial intelligence|software|algorithm|website|internet|computer|robot|chatgpt|startup|app|code|coding|data)\b/g],
-    vfx: [{ k: 'tint', c: CYAN, d: 0.14 }], sfx: ['click_soft'], db: -2 },
+    vfx: [{ k: 'tint', c: CYAN, d: 0.14 }], sfx: ['mouse_click', 'click_soft'], db: -2 },
   { id: 'love', pri: 3, cool: 8, min: 'wild',
     re: [/\b(?<k>love|beautiful|perfect|dream|magic|magical|happy|grateful)\b/g],
     vfx: [{ k: 'glow' }], sfx: ['sparkle'], db: -4 },
@@ -82,8 +90,8 @@ const CASES = [
 const LEVEL_RANK = { subtle: 0, balanced: 1, wild: 2 };
 const LEVEL = {
   subtle:   { gap: 5.0, amp: 0.05, minPri: 7 },
-  balanced: { gap: 3.0, amp: 0.08, minPri: 4 },
-  wild:     { gap: 1.9, amp: 0.12, minPri: 3 },
+  balanced: { gap: 3.4, amp: 0.08, minPri: 4 },
+  wild:     { gap: 2.7, amp: 0.12, minPri: 3 },
 };
 const clean = (w) => String(w || '').toLowerCase().replace(/[^a-z0-9$%'.,\-]/g, '').replace(/[.,]+$/, '');
 
@@ -128,7 +136,9 @@ function detect(cw, clipStart) {
   return found;
 }
 
-const SPEC = { pause: { vfx: [{ k: 'push' }], sfx: ['swoop_up'], db: -6, cool: 6, min: 'balanced', align: 'peak' } };
+const SPEC = { pause: { vfx: [{ k: 'push' }], sfx: ['riser_short', 'riser_tone'], db: -5, cool: 11, min: 'balanced', align: 'end' } };
+// sounds that would get annoying if repeated: minimum seconds between two plays of the same sound family
+const NAME_COOL = { vine_boom: 9, get_out: 14, riser_metallic: 10, riser_short: 10, riser_tone: 10, riser_deep: 10, riser_pulse: 10, bell_ding: 3.5 };
 function plan(words, clipStart, clipEnd, opt = {}, seed = 1, SFX) {
   const out = { zoom: [], push: [], pull: [], pulse: [], shake: [], tilt: [], pan: [], flashes: [], dip: [], strobe: [], negate: [], glitch: [], vhs: [], chroma: [], mono: [], colorpop: [], glow: [], blur: [], tint: [], sfx: [], events: 0, kinds: {}, cases: {} };
   if (!opt || !opt.enabled) return out;
@@ -161,12 +171,13 @@ function plan(words, clipStart, clipEnd, opt = {}, seed = 1, SFX) {
   const useCount = {}, recent = [];
   const addSfxByName = (names, t, extra, align) => {
     if (!useSfx) return false;
-    const pool = names.map(n => SFX.list().find(x => x.name === n)).filter(Boolean);
+    const lastT = (n) => { let m = -99; for (const s of out.sfx) if (s.name === n) m = Math.max(m, s.t0 ?? s.t); return m; };
+    const pool = names.map(n => SFX.list().find(x => x.name === n)).filter(Boolean).filter(x => !(NAME_COOL[x.name] && t - lastT(x.name) < NAME_COOL[x.name])).filter(x => align !== 'end' || (x.dur || 1) <= t - 0.35);
     if (!pool.length) return false;
     const least = Math.min(...pool.map(x => useCount[x.name] || 0));
     const f = pool.filter(x => (useCount[x.name] || 0) === least && x.name !== recent[recent.length - 1])[0] || pool[0];
-    const role = f.roles[0], d = Math.min(f.dur || 1, 1.4);
-    let at = t - 0.02; if (align === 'peak') at = t - d * 0.5;
+    const role = f.roles[0], d = Math.min(f.dur || 1, role === 'riser' ? 2.0 : 1.4);
+    let at = t - 0.02; if (align === 'peak') at = t - d * 0.5; if (align === 'end') { at = t - d; if (at < 0.05) return false; }   // a riser builds up and ends right on the key word; it must fit before it
     at = Math.max(0, +at.toFixed(2));
     if (out.sfx.some(s => Math.abs(s.t - at) < 0.25)) return false;
     out.sfx.push({ file: f.path, t: at, db: +(base + (f.gainDb || 0) + extra).toFixed(1), dur: d, role, name: f.name, t0: t, align: align || 'start', baseDb: base, extra, fixed: true });
@@ -218,6 +229,32 @@ function plan(words, clipStart, clipEnd, opt = {}, seed = 1, SFX) {
       if ((k++ + seed) % 2) out.push.push({ t, t2: +(t + 1.8).toFixed(2), amp: +(lv.amp * 0.8).toFixed(3) }); else out.pull.push({ t, amp: +(lv.amp * 1.0).toFixed(3) });
       out.kinds[(k + seed) % 2 ? 'pull' : 'push'] = (out.kinds[(k + seed) % 2 ? 'pull' : 'push'] || 0) + 1; out.cases.beat = (out.cases.beat || 0) + 1; have++; out.events++;
     }
+  }
+  // 5) viral pace (balanced / wild): the picture never stays the same for long. Big Shorts change something every 1-2 s; between the real moments small, silent punch-in / slow push beats
+  //    are added on word starts so no stretch is longer than ~3 s (balanced) or ~2.3 s (wild)
+  if (fam.zoom && rank >= 1) {
+    const maxGap = rank >= 2 ? 2.3 : 3.0;
+    const times = [0, dur];
+    for (const k of ['zoom', 'push', 'pull', 'pulse', 'tint', 'shake', 'tilt', 'pan', 'glow', 'colorpop', 'mono', 'glitch']) for (const x of out[k] || []) times.push(+(x.t ?? x));
+    for (const x of out.flashes) times.push(+x);
+    times.sort((a, b) => a - b);
+    const starts = cw.map(w => w.start - clipStart);
+    let alt = seed % 2, added = 0;
+    for (let q = 0; q < times.length - 1; q++) {
+      const a0 = times[q], b0 = times[q + 1], gap = b0 - a0;
+      if (gap <= maxGap) continue;
+      const n = Math.floor(gap / maxGap);
+      for (let j = 1; j <= n; j++) {
+        let t = a0 + gap * j / (n + 1);
+        const near = starts.filter(x => Math.abs(x - t) <= 0.6 && x >= a0 + 1.0 && x <= b0 - 1.0).sort((x, y) => Math.abs(x - t) - Math.abs(y - t))[0];
+        if (near !== undefined) t = near;
+        t = +t.toFixed(2); if (t < 0.8 || t > dur - 0.8) continue;
+        if (alt++ % 2) { out.zoom.push({ t, amp: +(lv.amp * 0.75).toFixed(3) }); out.kinds.punch = (out.kinds.punch || 0) + 1; }
+        else { out.push.push({ t, t2: +(t + 1.5).toFixed(2), amp: +(lv.amp * 0.8).toFixed(3) }); out.kinds.push = (out.kinds.push || 0) + 1; }
+        added++; out.events++;
+      }
+    }
+    if (added) out.cases.pace = added;
   }
   return out;
 }
