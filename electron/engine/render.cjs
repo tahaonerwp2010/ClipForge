@@ -33,6 +33,11 @@ async function probe(file) {
 const extractAudio = (video, wav) => run(ffmpeg(), ['-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
 const sliceAudio = (wav, start, dur, out) => run(ffmpeg(), ['-y', '-ss', String(start), '-t', String(dur), '-i', wav, '-c:a', 'pcm_s16le', out]);
 
+// A strong computer must not give EVERY core to the renders: with several clips at once x264 / the filters would take all cores and the whole PC hangs.
+// Each render gets an equal share of the cores and two are always left for Windows, the window and the other helpers.
+let _renders = 1;
+const setRenderCount = k => { _renders = Math.max(1, k | 0); };
+const threadBudget = () => Math.max(2, Math.floor((Math.max(1, require('os').cpus().length) - 2) / _renders));
 let _enc;
 async function encoderArgs(hw) {
   if (hw === 'gpu') { try { const g = await require('./hardware.cjs').gpuEncoder(); if (g) return [...g.args, '-pix_fmt', 'yuv420p']; } catch {} }
@@ -43,7 +48,7 @@ async function encoderArgs(hw) {
          : /libopenh264/.test(list) ? ['-c:v', 'libopenh264', '-b:v', '6M']
          : ['-c:v', 'h264'];
   }
-  return [..._enc, '-pix_fmt', 'yuv420p'];
+  return [..._enc, ...(_enc[1] === 'libx264' ? ['-threads', String(threadBudget())] : []), '-pix_fmt', 'yuv420p'];
 }
 
 // Rounded-corner alpha mask as a tiny binary PGM (pure JS, no extra tools needed)
@@ -424,7 +429,7 @@ async function renderClip({ quality = 1080, input, start, end, out, assText, rat
   }
   atts.push({ pre: [], g: mkGraph(false, false), enc: 'cpu' });
   if (OB) for (let q = atts.length - 1; q >= 0; q--) if (atts[q].pre.includes('-hwaccel_output_format')) atts.splice(q, 1);      // the end screen is built on normal frames
-  const buildArgs = async (at) => ['-y', '-ss', String(start), '-t', String(end - start), ...at.pre, '-i', path.resolve(input),
+  const buildArgs = async (at) => ['-y', '-filter_threads', String(threadBudget()), '-filter_complex_threads', String(threadBudget()), '-ss', String(start), '-t', String(end - start), ...at.pre, '-i', path.resolve(input),
     ...emojiGroups.flatMap(g => ['-i', g.png]), ...maskArgs, ...splitInputs, ...sfxInputs, ...behindInputs, ...brollInputs,
     ...outroInputs,
     '-filter_complex', (OB ? at.g.graph.replace(/\[v\]\s*$/, '[vpre]') : at.g.graph) + graph + (OB ? outroG + (hasAudio ? outroA.replace('@@A@@', `;${(musicIdx != null ? '[aout]' : (String(aMap).startsWith('[') ? aMap : `[${aMap}]`))}aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[oa1]`) : '') : ''), '-map', '[v]', ...(hasAudio ? ['-map', OB ? '[aoutro]' : (musicIdx != null ? '[aout]' : aMap), '-c:a', 'aac', '-b:a', '160k'] : []),
@@ -497,4 +502,4 @@ async function stillOf(src, outDir, pct = 0.12) {
   await run(ffmpeg(), ['-y', '-ss', String(t), '-i', src, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', out]);
   return out;
 }
-module.exports = { musicChain, stillOf, previewMake, previewProxy, brollRect, dimsFor, detectCuts, sliceAudio, extractFrames, probe, extractAudio, renderClip, thumbnail, ASPECT, filterGraph };
+module.exports = { setRenderCount, threadBudget, musicChain, stillOf, previewMake, previewProxy, brollRect, dimsFor, detectCuts, sliceAudio, extractFrames, probe, extractAudio, renderClip, thumbnail, ASPECT, filterGraph };

@@ -6,8 +6,8 @@ export const getHardware = (): HardwareMode => {
     const v = localStorage.getItem(KEY);
     if (v === 'gpu' || v === 'both' || v === 'cpu') return v;
   } catch { /* storage not available */ }
-  // Mac already used its graphics chip (Metal) before this setting existed, so it stays that way by default
-  try { if (/Mac/i.test(navigator.platform || '')) return 'gpu'; } catch { /* ignore */ }
-  return 'cpu';
+  // Default: the graphics card does the video encoding (it falls back to the processor by itself when there is no usable graphics encoder).
+  // The old default "processor" gave every core to x264 and froze strong PCs for no reason.
+  return 'gpu';
 };
 export const setHardware = (m: HardwareMode) => { try { localStorage.setItem(KEY, m); } catch { /* storage not available */ } };

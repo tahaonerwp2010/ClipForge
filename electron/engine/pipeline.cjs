@@ -108,6 +108,7 @@ async function renderWorkers(job, log) {
     if (!enc) log('FFmpeg', 'No usable graphics-card video encoder was found, so the processor renders', 'warn');
     else log('FFmpeg', (mode === 'gpu' ? `Rendering on the graphics card (${enc.label})` : `Rendering on the graphics card (${enc.label}) and the processor together`) + (list.length > 2 || (mode === 'gpu' && list.length > 1) ? `, ${list.length} clips at a time` : ''), 'info');
   } else if (list.length > 1) log('FFmpeg', `Rendering ${list.length} clips at a time on the processor`, 'info');
+  R.setRenderCount(list.length);
   return list;
 }
 let _maskLock = Promise.resolve();                  // the cut-out (behind-the-person) models are used by one clip at a time

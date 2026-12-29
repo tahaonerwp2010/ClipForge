@@ -28,7 +28,9 @@ function run(cmd, args, { cwd, onStderr, onStdout } = {}) {
 // a child process started elsewhere (reading ffmpeg's output directly) is stopped by Cancel too
 function track(child) { if (cancelled) { try { child.kill(); } catch {} return; } live.add(child); child.on('close', () => live.delete(child)); }
 function killAll() { cancelled = true; for (const c of live) { c.__cancelled = true; try { c.kill(); } catch {} } }
+// the hidden helper windows (cut-out model, 3D / board drawing) work hard: they run below normal priority so the app window, the mouse and Windows stay smooth
+function lowPriority(win) { try { const pid = win.webContents.getOSProcessId(); if (pid) require('os').setPriority(pid, require('os').constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not supported */ } }
 const resetCancel = () => { cancelled = false; };
 const isCancelled = () => cancelled;
 const checkCancel = () => { if (cancelled) throw new Error('CANCELLED'); };
-module.exports = { run, track, killAll, resetCancel, isCancelled, checkCancel };
+module.exports = { lowPriority, run, track, killAll, resetCancel, isCancelled, checkCancel };

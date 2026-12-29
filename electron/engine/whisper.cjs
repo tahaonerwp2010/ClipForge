@@ -19,13 +19,13 @@ async function transcribe(wavPath, { prompt = '', modelId = 'small', language = 
   const n = duration > chunkSec * 1.4 && slice ? Math.ceil(duration / chunkSec) : 1;
   const cores = Math.max(1, os.cpus().length);
   // runners = who can transcribe a chunk: the processor build, the graphics-card build (or Metal on Mac)
-  const cpuRun = { id: 'cpu', bin, extra: sb.cpuExtra, threads: cores };
+  const cpuRun = { id: 'cpu', bin, extra: sb.cpuExtra, threads: Math.max(1, cores - 2) };   // two cores stay free so the PC and the app window never freeze
   const gpuRun = sb.gpu ? { id: 'gpu', bin: sb.gpu, extra: [], threads: Math.max(2, Math.min(4, Math.floor(cores / 2))) } : null;
   const mode = HW.normMode(hardware);
   let workers;
   if (mode === 'cpu') workers = [cpuRun];
   else if (mode === 'gpu') { workers = [gpuRun || cpuRun]; if (!gpuRun) log('Whisper', 'This build has no graphics-card speech engine, so the processor transcribes', 'warn'); }
-  else if (gpuRun) workers = [gpuRun, { ...cpuRun, threads: Math.max(1, cores - gpuRun.threads) }];
+  else if (gpuRun) workers = [gpuRun, { ...cpuRun, threads: Math.max(1, cores - gpuRun.threads - 2) }];
   else workers = [cpuRun];
   if (n === 1 && workers.length > 1) workers = [workers[0]];
   log('Whisper', `Speech engine on: ${workers.map(w => w.id === 'gpu' ? 'graphics card' : 'processor').join(' + ')}`, 'info');
@@ -67,7 +67,7 @@ async function transcribe(wavPath, { prompt = '', modelId = 'small', language = 
     let err = await attemptWith(wk);
     if (err && wk.id === 'gpu') {                              // the graphics-card engine could not run (no Vulkan driver…): this chunk goes to the processor
       log('Whisper', 'Graphics-card speech engine did not start, using the processor for this part', 'warn');
-      prog[i] = 0; err = await attemptWith({ ...cpuRun, threads: cores });
+      prog[i] = 0; err = await attemptWith({ ...cpuRun, threads: Math.max(1, cores - 2) });
     }
     if (err) throw err;
     if (f !== wavPath) { try { fs.unlinkSync(f); } catch {} }

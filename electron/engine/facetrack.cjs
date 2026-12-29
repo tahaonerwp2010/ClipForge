@@ -13,6 +13,7 @@ async function detectFaces(frameFiles, { BrowserWindow }) {
   const dir = assetDir();
   const win = new BrowserWindow({ show: false, width: 800, height: 600,
     webPreferences: { webSecurity: false, contextIsolation: true, sandbox: false, backgroundThrottling: false } });
+  require('./proc.cjs').lowPriority(win);
   try {
     await win.loadFile(path.join(dir, 'page.html'));
     const md = path.join(dir, 'models');
@@ -47,6 +48,7 @@ async function segmentFrames(frameFiles, { BrowserWindow }) {
   const sv = await serve(path.dirname(path.dirname(frameFiles[0])));
   const win = new BrowserWindow({ show: false, width: 800, height: 600,
     webPreferences: { webSecurity: false, contextIsolation: true, sandbox: false, backgroundThrottling: false } });
+  require('./proc.cjs').lowPriority(win);
   try {
     await win.loadURL(`http://127.0.0.1:${sv.port}/a/page.html`);
     const urls = frameFiles.map(f => `http://127.0.0.1:${sv.port}/f?p=${encodeURIComponent(f)}`);

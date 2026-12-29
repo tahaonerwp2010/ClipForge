@@ -91,8 +91,8 @@ async function workerList(mode) {
   const cores = require('os').cpus().length, n = Math.max(1, Math.min(3, Math.floor(cores / 4)));
   const enc = mode === 'cpu' ? null : await gpuEncoder();
   if (!enc) return Array(Math.min(2, n)).fill('cpu');
-  // GPU only: up to 3 renders side by side. Both: up to 2 renders on the graphics card + 1 on the processor, whoever is free takes the next clip.
-  const g = Array(Math.min(mode === 'gpu' ? 3 : 2, n)).fill('gpu');
+  // GPU only: up to 2 renders side by side. Both: 1 render on the graphics card + 1 on the processor, whoever is free takes the next clip.
+  const g = Array(Math.min(mode === 'gpu' ? 2 : 1, n)).fill('gpu');   // two at a time is the sweet spot: more only fights for the same graphics card and memory
   return mode === 'gpu' ? g : [...g, 'cpu'];
 }
 module.exports = { workerList, gpuPlan, gpuEncoder, speechBins, info, normMode, pool, ENCODERS };
