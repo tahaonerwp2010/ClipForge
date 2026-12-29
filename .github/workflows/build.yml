@@ -15,10 +15,12 @@ jobs:
         include:
           - { os: windows-latest, name: windows, flag: --win, plat: win32, extra: '--config.win.signAndEditExecutable=true' }
           - { os: ubuntu-22.04,   name: linux,   flag: --linux, plat: linux, extra: '' }
-          - { os: macos-latest,   name: mac-arm, flag: --mac --arm64, plat: darwin, extra: '', farch: arm64 }
+          - { os: macos-14,       name: mac-arm, flag: --mac --arm64, plat: darwin, extra: '', farch: arm64 }
           - { os: macos-15-intel, name: mac-intel, flag: --mac --x64, plat: darwin, extra: '', farch: amd64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # a failing Apple-silicon build must not stop the release of the Windows / Linux / Intel-Mac / Android files (publish still needs the others to succeed)
+    continue-on-error: ${{ matrix.name == 'mac-arm' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,4 +1,5 @@
 ## What's new
+- Release builds: the Apple-silicon Mac build now runs on the macos-14 runner and can no longer block the Windows / Linux / Intel-Mac / Android release when GitHub has no macOS arm64 runner free.
 - Viral pace (from reverse-engineering big Shorts channels): Auto Effects are now ON by default (balanced). The picture changes every ~2-3 s with silent punch-in / push beats between the real moments, plus flashes, shakes and sounds on key words.
 - Sound effects re-organised into 9 categories with 5 popular sounds: vine boom (shock / punchline), bell ding (numbers and facts), mouse click (UI words), metallic riser (suspense, ends exactly on the key word) and the "get out" meme . Sounds are fewer and placed by meaning, not on a timer; repeat limits stop boom / riser from being overused.
 - Moment finder: Auto picks short clips (15-40 s, max 50 s), prefers funny / reaction / relatable moments, ends right on the payoff, and avoids heavy political debates. Every length is capped at 90 s.
