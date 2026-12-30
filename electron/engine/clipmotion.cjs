@@ -119,7 +119,7 @@ async function apply1({ out, words, start, end, grading, gemini, workDir, log, t
     if (t0 + d > lim) d = lim - t0;
     if (d < Math.max(2.4, c.min - 0.6)) continue;
     if (avo && t0 < avo[1] && t0 + d > avo[0]) continue;           // never over the Starting-hook sentence
-    if (t0 > c.a1 + 0.2) continue;                                   // would show up after the words were said
+    if (t0 > c.a0 + 0.9 || t0 > c.a1 + 0.2) continue;                                   // would show up after the words were said
     items.push({ ...c, t0: +t0.toFixed(2), d: +d.toFixed(2) }); last = t0 + d;
     if (items.length >= n) break;
   }
@@ -133,7 +133,7 @@ async function apply1({ out, words, start, end, grading, gemini, workDir, log, t
     const it = items[i], file = path.join(workDir, `g${i}.mp4`);
     const keys = new Set((it.sc.key || []).map(nrm).concat((it.sc.data && it.sc.data.words || []).map(nrm)).filter(Boolean));
     const sw = ws.filter(w => w.s >= it.t0 - 0.05 && w.s < it.t0 + it.d).map(w => ({ w: w.w, t0: Math.max(0, w.s - it.t0), t1: Math.max(0, w.e - it.t0), k: keys.has(nrm(w.w)) ? 1 : 0 }));
-    const plan2 = { page: 'explainer.html', W: SW, H: SH, fps: 30, dur: it.d, handle: '', title: '', palette: EXP.PALETTES.includes(palette) ? palette : 'signal', fonts, perChunk: 3, caps: false, scenes: [{ type: it.sc.type, data: it.sc.data, t0: 0, t1: it.d }], words: sw, end: null };
+    const plan2 = { page: 'explainer.html', W: SW, H: SH, fps: 30, dur: it.d, handle: '', title: '', palette: EXP.PALETTES.includes(palette) ? palette : 'signal', safe: 0.82, fonts, perChunk: 3, caps: false, scenes: [{ type: it.sc.type, data: it.sc.data, t0: 0, t1: it.d }], words: sw, end: null };
     try {
       await BR.renderToFfmpeg({ plan: plan2, ffmpegBin: ffmpeg(), outArgs: () => ['-vf', `scale=${SW}:${SH}:flags=lanczos,format=yuv420p`, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-movflags', '+faststart', file] });
       done.push({ ...it, file });

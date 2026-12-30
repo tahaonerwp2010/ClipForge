@@ -8,7 +8,7 @@ function build({ words = [], clipStart = 0, clipEnd = 0, captions = {}, branding
   const at = branding.autoTitle || {};
   const wh = pickBy('whoosh', seed, 1.2);
   if (at.enabled && wh && (at.title || at.enabled)) out.push({ file: wh.path, t: 0.08, db: -13 + (wh.gainDb || 0) * 0.3, dur: Math.min(wh.dur || 0.8, 0.9), name: wh.name });
-  const pop = pickBy('pop', seed, 0.8);
+  const pop = null;                                   // no random pops on long words any more (that was the repeating "bloop"): meaningful sounds come from the sound-effect planner
   if (pop) {
     const ws = words.filter(w => w.start >= clipStart + 0.6 && w.start < clipEnd - 0.8);
     let last = -9, n = 0; const max = Math.max(1, Math.floor(dur / 2.4));

@@ -140,12 +140,16 @@ ${transcriptForLLM(ch)}`;
 }
 
 // never two clips from the same place: keep the best, drop anything that overlaps it
-function dedupe(clips, keepFrom = []) {
+function dedupe(clips, keepFrom = [], words = null) {
   const kept = [...keepFrom];
+  const bag = c => { if (c._bag) return c._bag; const b = new Set(); if (words) for (const w of words) if (w.end > c.start && w.start < c.end) { const t = String(w.word || w.text || '').toLowerCase().replace(/[^a-z0-9']/g, ''); if (t.length > 3) b.add(t); } return (c._bag = b); };
+  // the same thing said twice (a preview at the start of the video and the full version later, or a repeated line) is one moment
+  const same = (a, b) => { const x = bag(a), y = bag(b); if (x.size < 6 || y.size < 6) return false; let n = 0; for (const t of x) if (y.has(t)) n++; return n / Math.min(x.size, y.size) >= 0.6; };
   for (const c of [...clips].sort((x, y) => (y.rank ?? y.viralityScore ?? 0) - (x.rank ?? x.viralityScore ?? 0))) {
-    const clash = kept.some(k => Math.min(k.end, c.end) - Math.max(k.start, c.start) > 0.3);
+    const clash = kept.some(k => Math.min(k.end, c.end) - Math.max(k.start, c.start) > 0.3 || same(k, c));
     if (!clash) kept.push(c);
   }
+  for (const c of kept) delete c._bag;
   return kept.filter(k => !keepFrom.includes(k));
 }
 
@@ -511,7 +515,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
   const hist = histLoad(filePath), total = words[words.length - 1].end;
   const topUp = (picked) => {                                  // fewer than asked (after removing duplicates)? fill from the offline finder, never overlapping
     if (picked.length >= count) return picked;
-    const extra = dedupe(sanitize(offline(words, count * 4, clipLen, kws), words), picked).slice(0, count - picked.length);
+    const extra = dedupe(sanitize(offline(words, count * 4, clipLen, kws), words), picked, words).slice(0, count - picked.length);
     return [...picked, ...extra];
   };
   if (G.ready(g)) {
@@ -519,7 +523,7 @@ async function findClips(words, { hookLines = 2, count = 4, clipLen = 30, gemini
       let cands = sanitize(await gemini(words, count, clipLen, g, (m, k) => log('AI', m, k), userPrompt, hist), words);
       if (clipLen) cands.forEach(c => { c.rank = (c.viralityScore || 60) - Math.abs((c.end - c.start) - clipLen) / clipLen * 12; });   // among equally good moments the one closer to the chosen length wins
       cands.forEach(audit);
-      cands = dedupe(cands);
+      cands = dedupe(cands, [], words);
       let subject = '', strict = false;
       if (userPrompt && cands.some(c => c.fit != null)) {                       // the request comes first: fit decides, virality only breaks ties
         cands.forEach(c => { c.rank = (c.fit ?? 5) * 10 + (c.viralityScore || 60) * 0.2; });

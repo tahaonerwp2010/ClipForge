@@ -130,6 +130,10 @@ function cutFit(words, wavPath, clips) {
   const hasContrast = top - floor >= 10;
   const at = t => Math.max(0, Math.min(env.length - 1, Math.round(t * 100)));
   const quiet = floor + 4;
+  // Real pauses in the sound itself (whisper word times are often 0.1-0.4 s off, which cut the last word or the first one): a pause is >= 120 ms clearly below the speech level
+  const dyn = top - floor, thr2 = floor + Math.max(5, 0.3 * dyn), MINQ = 12;
+  const runs = (i0, i1) => { const r = []; let a = -1; for (let i = Math.max(0, i0); i <= Math.min(env.length - 1, i1); i++) { if (env[i] <= thr2) { if (a < 0) a = i; } else if (a >= 0) { if (i - a >= MINQ) r.push([a, i]); a = -1; } } if (a >= 0 && Math.min(env.length - 1, i1) + 1 - a >= MINQ) r.push([a, Math.min(env.length - 1, i1) + 1]); return r; };
+  const usable = dyn >= 8;
   const out = clips.map(c => {
     let i0 = words.findIndex(w => w.end > c.start + 0.01); if (i0 < 0) return c;
     let i1 = -1; for (let k = words.length - 1; k >= 0; k--) if (words[k].start < c.end - 0.01) { i1 = k; break; }
@@ -151,6 +155,15 @@ function cutFit(words, wavPath, clips) {
       if (hasContrast) { for (let i = at(loE); i <= at(hiE); i++) if (env[i] <= quiet) { end = i / 100; break; } }
       if (end == null) end = Math.min(hiE, loE + 0.05);
     } else end = Math.max(last.end + 0.01, Math.min(nw - 0.01, (last.end + nw) / 2));
+    if (usable) {
+      // start: the end of the last pause before the first word (the speaker really starts there)
+      const rs = runs(at(first.start - 0.9), at(first.start + 0.12)).filter(r => r[1] / 100 <= first.start + 0.12 && r[1] / 100 >= first.start - 0.9);
+      const rS = rs.sort((x, y) => y[1] - x[1])[0];
+      if (rS) start = Math.max(pe >= 0 && prev ? prev.start + 0.05 : 0, rS[1] / 100 - 0.07); else start = Math.min(start, first.start - 0.18);
+      // end: the first real pause after the last word (the speaker has finished), a short tail of quiet is kept; no pause in 1.2 s = continuous speech, then a fixed tail
+      const re = runs(at(Math.max(c.start + 1, last.end - 0.25)), at(last.end + 1.2)).find(r => !next || r[0] / 100 <= next.start + 0.05);
+      if (re) end = Math.max(re[0] / 100, last.end - 0.05) + 0.12; else end = Math.max(end, Math.min(last.end + 0.45, next ? next.start - 0.02 : 1e9));
+    } else end = Math.max(end, last.end + 0.35);
     start = Math.max(0, +start.toFixed(2)); end = +Math.max(end, start + 1).toFixed(2);
     return { ...c, start, end };
   });

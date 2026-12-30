@@ -37,9 +37,10 @@ function plan({ words, start, end, hookText, title, keywords, suggest }) {
     const last = txt(s[s.length - 1]).trim(), nxt = ws[ws.indexOf(s[s.length - 1]) + 1], complete = /[.?!\u2026]$/.test(last) || !nxt || nxt.start - s[s.length - 1].end > 0.45;
     if (!complete || FILLER.test(text)) continue;                                  // must start like a sentence and end like one
     const hits = stems(text).filter(x => want.has(x)).length, strong = (text.match(/[?!]/g) || []).length * 2 + (/\d/.test(text) ? 2 : 0) + (POWER.test(text) ? 3 : 0);
-    if (!hits && !strong) continue;                                                // nothing in it says why it is a hook
+    if (hits < 2 && strong < 2) continue;                                            // a weak, random line is worse than no starting hook
+    if (s.length < 7) continue;                                                // nothing in it says why it is a hook
     const RESOLVE = /\b(that'?s why|that is why|which is why|the answer is|the reason is|so in the end|in conclusion|thank you|thanks for|subscribe|see you)\b/i, CURIOUS = /\b(nobody|no one|never|secret|mistake|truth|lost|lie[ds]?|wrong|impossible|shocking|crazy|insane|died|killed|stole|fired|broke|worst|biggest|million|billion|thousand|before (?:he|she|they|it)|until|but then|what happened)\b|\?/i;
-    const sc = hits * 3 + strong + (CURIOUS.test(text) ? 2 : 0) - (RESOLVE.test(text) ? 5 : 0) - (DANGLE.test(text) ? 3 : 0) - Math.abs(len - 3.8) * 0.8 - (a - start) / Math.max(10, end - start) * 1.5;
+    const sc = hits * 3 + strong + (CURIOUS.test(text) ? 2 : 0) - (RESOLVE.test(text) ? 5 : 0) - (DANGLE.test(text) ? 3 : 0) - Math.abs(len - 3.8) * 0.8 + ((a - start) / Math.max(10, end - start) >= 0.3 ? 1.5 : -1.5);
     if (!best || sc > best.sc) best = { sc, s, a, b };
   }
   if (!best) return null;

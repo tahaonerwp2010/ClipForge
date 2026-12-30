@@ -7,6 +7,7 @@ const R = require('./render.cjs');
 const VOICE = require('./voiceover.cjs');
 const TEASER = require('./teaser.cjs');
 const MGC = require('./clipmotion.cjs');
+const MASTER = require('./master.cjs');
 const W = require('./whisper.cjs');
 const A = require('./analyze.cjs');
 const GM = require('./gaming.cjs');
@@ -415,6 +416,7 @@ async function runInner(job, emit, deps = {}) {
     if (MGC.ok(job.grading)) { try { await MGC.apply({ out, words: capWords, start: c.start, end: c.end, grading: job.grading, gemini: job.gemini, workDir: path.join(work, `mg${n}`), avoid: spPre, log: (m, k) => log('Motion graphics', m, k), title: c.hookText || c.title }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Motion graphics', 'Skipped for this clip: ' + String(e.message).slice(0, 120), 'warn'); } }
     if (TEASER.ok(job.branding)) { try { const sp = spPre; c.teaser = sp || undefined; if (sp) await TEASER.apply({ out, span: sp, branding: job.branding, workDir: path.join(work, `th${n}`), log, music }); else log('Starting hook', 'No strong sentence found for this clip, so it starts normally', 'warn'); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Starting hook', 'Could not add the starting hook: ' + String(e.message).slice(0, 160), 'warn'); } }
     if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
+    try { await MASTER.apply({ out, log: (m, k) => log('Sound', m, k) }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; }   // last step: even loudness + no clipping
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, outputPath: out, thumbnailUrl: thumb, words: capWords.filter(w => w.start >= c.start && w.start < c.end) };
     writeJson(`res_${n}.json`, item);
@@ -665,6 +667,7 @@ async function runShortsInner(job, emit, deps = {}) {
     if (MGC.ok(job.grading)) { try { await MGC.apply({ out, words: cw, start: 0, end: dur, grading: job.grading, gemini: job.gemini, workDir: path.join(work, `mg${n}`), avoid: spPre, log: (m, k) => log('Motion graphics', m, k), title: c.hookText || c.title }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Motion graphics', 'Skipped for this clip: ' + String(e.message).slice(0, 120), 'warn'); } }
     if (TEASER.ok(job.branding)) { try { const sp = spPre; c.teaser = sp || undefined; if (sp) await TEASER.apply({ out, span: sp, branding: job.branding, workDir: path.join(work, `th${n}`), log, music }); else log('Starting hook', 'No strong sentence found for this clip, so it starts normally', 'warn'); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Starting hook', 'Could not add the starting hook: ' + String(e.message).slice(0, 160), 'warn'); } }
     if (VOICE.ok(job.branding)) { try { await VOICE.apply({ out, branding: job.branding, W: Wd, H: Ht, workDir: path.join(work, `v${n}`), log }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; log('Voice-over', 'Could not add the voice-over: ' + String(e.message).slice(0, 160), 'warn'); } }
+    try { await MASTER.apply({ out, log: (m, k) => log('Sound', m, k) }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; }   // last step: even loudness + no clipping
     let thumb; try { thumb = await R.thumbnail(out, path.join(work, `t${n}.jpg`)); } catch {}
     const item = { ...c, start: 0, end: dur, outputPath: out, thumbnailUrl: thumb, words: cw };
     writeJson(`res_${n}.json`, item);

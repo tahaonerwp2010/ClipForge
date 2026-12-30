@@ -772,9 +772,10 @@
   }
   function drawScene(idx, lt) {
     const sc = scenes[idx], d = sc.t1 - sc.t0, t = sc.t0 + lt; SI = idx; const c = camera(sc, idx, lt, d, t);
+    const SAFE = (P && P.safe > 0 && P.safe < 1) ? P.safe : 1;       // clip graphics shrink the drawing a little (the background stays full) so nothing is ever cut off at the edges
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.setLineDash([]);
     g.save(); g.translate(W / 2 - c.x * 0.45, H / 2 - c.y * 0.45); g.scale(1.03 + (c.z - 1) * 0.45, 1.03 + (c.z - 1) * 0.45); g.translate(-W / 2, -H / 2); bg(sc, t, lt); g.restore();
-    g.save(); g.translate(W / 2 + c.x + Math.sin(t * 0.7) * 5 * u, H / 2 + c.y); g.rotate(c.r); g.scale(c.z, c.z); g.translate(-W / 2, -H / 2); entrance(sc, lt);
+    g.save(); g.translate(W / 2 + c.x + Math.sin(t * 0.7) * 5 * u, H / 2 + c.y); g.rotate(c.r); g.scale(c.z * SAFE, c.z * SAFE); g.translate(-W / 2, -H / 2); entrance(sc, lt);
     try { (S[sc.type] || S.slam)(sc, lt, d); } catch (e) { try { console.error(sc.type + " " + (e && e.message)); } catch (e2) {} S.slam({ data: { word: String((sc.data && (sc.data.word || sc.data.title)) || '') }, t0: sc.t0, t1: sc.t1 }, lt, d); }
     g.restore(); g.globalAlpha = 1; g.setLineDash([]);
   }

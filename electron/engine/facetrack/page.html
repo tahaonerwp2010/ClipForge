@@ -12,6 +12,7 @@ window.runDetect = async function (model, urls) {
   const map = faceapi.tf.io.decodeWeights(bin, model.manifest[0].weights);
   faceapi.nets.tinyFaceDetector.loadFromWeightMap(map);
   const opt = new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.35 });
+  const opt2 = new faceapi.TinyFaceDetectorOptions({ inputSize: 704, scoreThreshold: 0.22 });
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   let prev = null, out = [];
   for (const u of urls) {
@@ -24,7 +25,8 @@ window.runDetect = async function (model, urls) {
     for (let i = 0, j = 0; i < px.length; i += 4, j++) gray[j] = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10;
     let diff = 0;                                   // whole-frame change vs previous frame: a big jump = camera cut / zoom change
     if (prev && prev.length === gray.length) { let d = 0, c = 0; for (let i = 0; i < gray.length; i += 37) { d += Math.abs(gray[i] - prev[i]); c++; } diff = d / c; }
-    const dets = await faceapi.detectAllFaces(img, opt);
+    let dets = await faceapi.detectAllFaces(img, opt);
+    if (!dets.length) dets = await faceapi.detectAllFaces(img, opt2);          // wide shot with small faces: second look, bigger input, lower threshold
     const faces = dets.map(d => {
       const b = d.box, x0 = Math.max(0, Math.round(b.x + b.width * 0.15)), x1 = Math.min(W, Math.round(b.x + b.width * 0.85));
       const y0 = Math.max(0, Math.round(b.y + b.height * 0.55)), y1 = Math.min(H, Math.round(b.y + b.height * 1.05));

@@ -13,9 +13,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function withScene(plan, fn) {
   const { BrowserWindow, screen } = require('electron');
   const html = path.join(__dirname, plan.page || 'scene.html');
-  const attempt = async (offscreen) => {
+  const attempt = async (offscreen, small) => {
     let W = plan.W, H = plan.H;
-    if (!offscreen) { let hmax = 900; try { hmax = Math.floor(screen.getPrimaryDisplay().workAreaSize.height * 0.85); } catch {} const sc = Math.max(0.2, Math.min(1, hmax / plan.H)); W = Math.round(plan.W * sc / 2) * 2; H = Math.round(plan.H * sc / 2) * 2; }
+    if (!offscreen && small) { let hmax = 900; try { hmax = Math.floor(screen.getPrimaryDisplay().workAreaSize.height * 0.85); } catch {} const sc = Math.max(0.2, Math.min(1, hmax / plan.H)); W = Math.round(plan.W * sc / 2) * 2; H = Math.round(plan.H * sc / 2) * 2; }
     const win = new BrowserWindow({ show: false, width: W, height: H, useContentSize: true, frame: false, enableLargerThanScreen: true, backgroundColor: '#000000', webPreferences: { offscreen, backgroundThrottling: false, contextIsolation: true } });
     try {
       await win.loadFile(html);
@@ -33,8 +33,12 @@ async function withScene(plan, fn) {
   try { return await attempt(true); }
   catch (e1) {
     if (/CANCELLED/.test(String(e1.message))) throw e1;
-    try { return await attempt(false); }
-    catch (e2) { if (/CANCELLED/.test(String(e2.message))) throw e2; throw new Error(`${String(e2.message)}; first try: ${String(e1.message)}`); }
+    try { return await attempt(false, false); }               // a normal hidden window at the full size (sharp); only when that is not possible draw smaller
+    catch (e2) {
+      if (/CANCELLED/.test(String(e2.message))) throw e2;
+      try { return await attempt(false, true); }
+      catch (e3) { if (/CANCELLED/.test(String(e3.message))) throw e3; throw new Error(`${String(e3.message)}; earlier tries: ${String(e2.message)}; ${String(e1.message)}`); }
+    }
   }
 }
 

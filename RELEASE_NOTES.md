@@ -1,4 +1,7 @@
 ## What's new
+- Clips now start and end on real pauses in the voice (no more cut mid-word / mid-sentence), repeated moments are dropped, and weak Starting hooks are skipped.
+- Motion graphics: sharper (full-size capture), kept inside the screen, shown on the words they describe. Loudness is levelled with a limiter (no more sudden loud/glitchy volume), clips end with a short fade.
+- Sound: random "bloop" pop sounds on words removed. Auto reframe detects smaller faces in wide shots.
 - Release builds: the Apple-silicon Mac build now runs on the macos-14 runner and can no longer block the Windows / Linux / Intel-Mac / Android release when GitHub has no macOS arm64 runner free.
 - Viral pace (from reverse-engineering big Shorts channels): Auto Effects are now ON by default (balanced). The picture changes every ~2-3 s with silent punch-in / push beats between the real moments, plus flashes, shakes and sounds on key words.
 - Sound effects re-organised into 9 categories with 5 popular sounds: vine boom (shock / punchline), bell ding (numbers and facts), mouse click (UI words), metallic riser (suspense, ends exactly on the key word) and the "get out" meme . Sounds are fewer and placed by meaning, not on a timer; repeat limits stop boom / riser from being overused.
