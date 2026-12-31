@@ -1,4 +1,5 @@
 ## What's new
+- NEW Marketer (Home): add a product (name, link, store pictures), the AI researches a trending title and description, then makes different marketing pictures. Tap the pictures you dislike and generate again, approve, or open View info to zoom through everything.
 - Clips now start and end on real pauses in the voice (no more cut mid-word / mid-sentence), repeated moments are dropped, and weak Starting hooks are skipped.
 - Motion graphics: sharper (full-size capture), kept inside the screen, shown on the words they describe. Loudness is levelled with a limiter (no more sudden loud/glitchy volume), clips end with a short fade.
 - Sound: random "bloop" pop sounds on words removed. Auto reframe detects smaller faces in wide shots.

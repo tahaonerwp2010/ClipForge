@@ -22,7 +22,7 @@ import {
   Rocket,
   ArrowRight,
   UploadCloud
-, Blocks } from 'lucide-react';
+, Blocks, ShoppingBag } from 'lucide-react';
 
 const MAX_SHORTS = 50;
 const MAX_SHORT_SEC = 300;
@@ -113,6 +113,7 @@ interface LandingStartPageProps {
   onOpenStory?: () => void;
   onOpenBlocky?: () => void;
   onOpenExplainer?: () => void;
+  onOpenMarketer?: () => void;
 }
 
 export const LandingStartPage: React.FC<LandingStartPageProps> = ({
@@ -122,6 +123,7 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
   onOpenStory,
   onOpenBlocky,
   onOpenExplainer,
+  onOpenMarketer,
   aiBoostKeys = 0,
   onOpenSettings
 }) => {
@@ -399,12 +401,13 @@ export const LandingStartPage: React.FC<LandingStartPageProps> = ({
           { id: 'split' as const, Icon: Rows2, img: 'split', title: 'Split Screen', text: 'Facecam on top, game or footage below.', points: ['Finds the facecam', 'Two videos synced', 'Adjustable layout'] },
           ...(onOpenBlocky ? [{ id: 'blocky' as any, Icon: Blocks, img: 'blocky', title: 'Blocky Story', text: 'Type an idea and get a Roblox-style animated short with voice, captions and sound.', points: ['Opens its own studio', 'AI writes the story', 'Studio quality with Blender'], badge: 'New' }] : []),
           ...(onOpenExplainer ? [{ id: 'explainer' as any, Icon: Clapperboard, img: 'explainer', title: 'Motion Explainer', text: 'Turn an idea or script into a designed motion-graphics video.', points: ['Opens its own studio', 'Big type, stats, charts', 'Free voice-over'], badge: 'New' }] : []),
+          ...(onOpenMarketer ? [{ id: 'marketer' as any, Icon: ShoppingBag, img: '', title: 'Marketer', text: 'For your online store: product title, description and marketing pictures.', points: ['Opens its own studio', 'AI researches each product', 'Approve or make again'], badge: 'New' }] : []),
           { id: 'youtube' as const, Icon: LinkIcon, img: 'link', title: 'Paste a Video Link', text: 'YouTube videos and Twitch past broadcasts. For videos you own or have permission to use.', points: ['YouTube & Twitch (finished videos)', 'Imported up to 1080p', 'Works like a long video'] },
         ]).map(c => {
-          const direct = c.id === 'blocky' || c.id === 'explainer';
+          const direct = c.id === 'blocky' || c.id === 'explainer' || c.id === 'marketer';
           const on = !direct && activeCard === c.id;
           return (
-            <button key={c.id} type="button" onClick={() => (c.id === 'blocky' ? onOpenBlocky?.() : c.id === 'explainer' ? onOpenExplainer?.() : setActiveCard(c.id as any))}
+            <button key={c.id} type="button" onClick={() => (c.id === 'blocky' ? onOpenBlocky?.() : c.id === 'explainer' ? onOpenExplainer?.() : c.id === 'marketer' ? onOpenMarketer?.() : setActiveCard(c.id as any))}
               className={`group relative text-left px-3.5 pt-3.5 pb-12 h-[240px] rounded-xl border transition-colors cursor-pointer flex flex-col overflow-hidden ${on ? 'bg-gradient-to-b from-[#0e2515] to-[#08140d] border-[#6fd44a] shadow-[0_0_0_1px_rgba(111,212,74,0.75),0_0_28px_-2px_rgba(111,212,74,0.55),inset_0_0_22px_-8px_rgba(111,212,74,0.4)]' : 'bg-[#09130d]/90 border-[#1d3326] hover:border-[#3f7a4a]'}`}>
               {c.badge && <span className="absolute top-0 right-3.5 text-[12px] font-semibold px-3 py-[3px] rounded-b-lg bg-[#7ddc4a] text-[#06210a] leading-tight">{c.badge}</span>}
               {c.id === 'split' && <span className="absolute top-2 right-3"><ProTag /></span>}

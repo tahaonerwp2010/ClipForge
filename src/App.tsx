@@ -28,6 +28,7 @@ import { StoryStudio, StoryStart } from './components/StoryStudio';
 import { StoryRun } from './components/StoryRun';
 import { BlockyStudio } from './components/BlockyStudio';
 import { ExplainerStudio } from './components/ExplainerStudio';
+import { MarketerStudio } from './components/MarketerStudio';
 import { StoryStore } from './services/storyStore';
 import { CreativeStore, CreativeMeta } from './services/creativeStore';
 import { CreativeRun } from './components/CreativeRun';
@@ -598,6 +599,7 @@ export default function App() {
                   onOpenStory={() => setActiveView('story')}
                   onOpenBlocky={() => setActiveView('blocky')}
                   onOpenExplainer={() => setActiveView('explainer')}
+                  onOpenMarketer={() => setActiveView('marketer')}
                 />
                 <RecentProjects
                   projects={projects}
@@ -614,6 +616,7 @@ export default function App() {
         <BlockyStudio onCreate={(n, o, m) => startCreative('blocky', n, o, m)} visible={activeView === 'blocky'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
 
         <ExplainerStudio onCreate={(n, o) => startCreative('explainer', n, o, null)} visible={activeView === 'explainer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
+        <MarketerStudio visible={activeView === 'marketer'} onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} />
         {activeView === 'story' && <StoryStudio onBack={() => setActiveView('home')} onSettings={() => setActiveView('settings')} onStart={startStory} />}
         {(activeView === 'creative_run' || activeView === 'creative_result') && activeProject?.creative && <CreativeRun key={activeProject.id + activeView} project={activeProject} mode={activeView === 'creative_result' ? 'result' : 'progress'} onBack={() => setActiveView('my_projects')} onResume={() => resumeCreative(activeProject)} onShowResult={() => setActiveView('creative_result')} onShowProgress={() => setActiveView('creative_run')} />}
         {activeView === 'story_run' && activeProject?.story && <StoryRun key={activeProject.id} project={activeProject} onBack={() => setActiveView('my_projects')} onRestart={() => restartStory(activeProject)} />}

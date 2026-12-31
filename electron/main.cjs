@@ -711,6 +711,44 @@ ipcMain.handle('explainer-start', async (e, job) => {
   try { return { ok: true, result: await p }; }
   catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 600) }; }
 });
+// ---------- Marketer (product listing + marketing pictures) ----------
+const mkRoot = () => path.join(Settings.clipsDir(), 'Marketer');
+const mkState = () => path.join(app.getPath('userData'), 'marketer.json');
+const mkInside = (f) => { const r = path.resolve(mkRoot()), p = path.resolve(String(f || '')); return p.startsWith(r + path.sep); };
+const mkSafe = (id) => String(id || '').replace(/[^\w\-]/g, '').slice(0, 40) || 'p';
+ipcMain.handle('marketer-load', async () => { try { return JSON.parse(fs.readFileSync(mkState(), 'utf8')); } catch { return null; } });
+ipcMain.handle('marketer-save', async (e, st) => { try { fs.writeFileSync(mkState() + '.tmp', JSON.stringify(st)); fs.renameSync(mkState() + '.tmp', mkState()); return true; } catch { return false; } });
+// add the store pictures of a product: from the file picker (no blobs) or from dropped / pasted pictures
+ipcMain.handle('marketer-add-sources', async (e, { productId, blobs }) => {
+  try {
+    const dir = path.join(mkRoot(), mkSafe(productId), 'store'); fs.mkdirSync(dir, { recursive: true });
+    const out = []; const stamp = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if (Array.isArray(blobs) && blobs.length) {
+      for (const b of blobs.slice(0, 30)) { const m = /^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/s.exec(String(b.dataUrl || '')); if (!m) continue; const f = path.join(dir, stamp() + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1])); fs.writeFileSync(f, Buffer.from(m[2], 'base64')); out.push(f); }
+    } else {
+      const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'], title: 'Pick the product pictures', filters: [{ name: 'Pictures', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }] });
+      if (r.canceled) return { ok: true, files: [] };
+      for (const src of r.filePaths.slice(0, 30)) { const f = path.join(dir, stamp() + path.extname(src).toLowerCase()); fs.copyFileSync(src, f); out.push(f); }
+    }
+    return { ok: true, files: out };
+  } catch (err) { return { ok: false, error: String(err && err.message || err).slice(0, 200) }; }
+});
+ipcMain.handle('marketer-research', async (e, job) => {
+  try { const dir = path.join(mkRoot(), '.tmp'); fs.mkdirSync(dir, { recursive: true }); return { ok: true, ...(await require('./engine/marketer.cjs').research({ ...job, tmpDir: dir })) }; }
+  catch (err) { return { ok: false, error: String(err && err.message || err).slice(0, 300) }; }
+});
+ipcMain.handle('marketer-generate', async (e, job) => {
+  try {
+    const sources = (job.product?.sources || []).filter(mkInside);
+    const r = await require('./engine/marketer.cjs').generate({ ...job, product: { ...job.product, sources }, outDir: path.join(mkRoot(), mkSafe(job.product?.id), 'images') }, (ev) => send('marketer-event', { productId: job.product?.id, ...ev }));
+    return { ok: true, ...r };
+  } catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 300) }; }
+});
+ipcMain.handle('marketer-cancel', async () => { try { require('./engine/marketer.cjs').cancel(); } catch {} return true; });
+ipcMain.handle('marketer-delete-files', async (e, files) => { let n = 0; for (const f of (files || [])) { try { if (mkInside(f)) { fs.unlinkSync(f); n++; } } catch {} } return n; });
+ipcMain.handle('marketer-delete-product', async (e, id) => { try { fs.rmSync(path.join(mkRoot(), mkSafe(id)), { recursive: true, force: true }); } catch {} return true; });
+ipcMain.handle('marketer-open-folder', async (e, id) => { try { const d = path.join(mkRoot(), mkSafe(id)); fs.mkdirSync(d, { recursive: true }); await shell.openPath(d); return true; } catch { return false; } });
+ipcMain.handle('marketer-comfy-check', async (e, url) => { try { return await require('./engine/marketer.cjs').comfyAlive({ comfy: url }); } catch { return false; } });
 ipcMain.handle('creative-cleanup', async (e, id) => { try { const P = require('./engine/paths.cjs'), RES = require('./engine/resume.cjs'); RES.rm(RES.dirFor('creative_', id)); require('./blender/run.cjs').cleanup(id); } catch {} return true; });
 ipcMain.handle('blender-detect', async () => { try { return require('./blender/locate.cjs').detect(); } catch (e) { return { found: false, ok: false, error: String(e && e.message || e).slice(0, 200), downloadUrl: 'https://www.blender.org/download/', minVersion: '4.2' }; } });
 ipcMain.handle('blender-open-download', async () => { try { await shell.openExternal('https://www.blender.org/download/'); return true; } catch { return false; } });
