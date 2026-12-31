@@ -46,13 +46,13 @@ async function research(job) {
 PRODUCT NAME (from the owner): ${name || '(not given, look at the picture)'}
 ${link ? `PRODUCT LINK: ${link}\n` : ''}${notes ? `OWNER NOTES: ${notes}\n` : ''}${title ? `CURRENT TITLE: ${title}\n` : ''}${description ? `CURRENT DESCRIPTION: ${description}\n` : ''}${page ? `WHAT THE PRODUCT PAGE SAYS:\n${page}\n` : ''}${parts.length ? 'The attached pictures show the product.\n' : ''}${previous.length ? `ALREADY WRITTEN (give something clearly DIFFERENT, other angle and other wording): ${previous.map(x => '"' + String(x).slice(0, 160) + '"').join(' | ')}\n` : ''}
 Research what buyers of this kind of product care about right now (the problem it solves, the feeling, who it is for, the trending words and style such listings use) and write:
-- "title": ONE eye-catching, trend-aware store title, max 70 characters, starts with the strongest benefit or keyword, no ALL CAPS, no emoji spam (one emoji at most).
-- "description": a scroll-stopping description: a one-line hook, then 4 to 6 short benefit lines (each starts with an emoji), then one line of "why buy now". Plain text, max 900 characters.
-RULES: use only facts that are in the page text, the notes or visible in the pictures. NEVER invent specs, materials, sizes, battery life, certificates, warranties, discounts or reviews. If a fact is unknown, write about the benefit and feeling instead.
+- "title": ONE store / marketplace title, 70 to 95 characters. Pattern: [Brand + model] + [what it is, the exact words buyers search, e.g. "Wireless Earbuds"] + 2 to 4 of the strongest REAL specs or benefits from the facts (separated by | or commas). Keep the product-type keyword. No ALL CAPS, no emoji except at most one at the very end, no empty hype words.
+- "description": a scroll-stopping description: a one-line hook about the buyer's problem, then 5 to 7 short benefit lines (each starts with an emoji; the benefit first, then the real spec that proves it), then ONE line with the key specs (connectivity, range, battery, charging), then a calm call to action. Plain text, max 1100 characters.
+RULES: use only facts that are in the page text, the notes or visible in the pictures; copy numbers exactly. NEVER invent or stretch specs, materials, sizes, certificates, warranties, discounts, reviews, "fast charging", "crystal clear", "best", or pressure like "limited stock", "order before it sells out". Do not turn a charging time into "ready in minutes". If a fact is unknown, write about the benefit and feeling instead.
 Return ONLY JSON: {"title":string,"description":string}`;
   const r = await AI.generate(ai, { prompt, parts: parts.length ? [{ text: prompt }, ...parts] : undefined, json: true, timeoutMs: 60000, temperature: 0.9 });
   let j; try { j = AI.parseJson ? AI.parseJson(r.text) : JSON.parse(r.text); } catch { throw new Error('The AI answer could not be read. Try again.'); }
-  const t = String(j.title || '').trim().slice(0, 90), d = String(j.description || '').trim().slice(0, 1400);
+  const t = String(j.title || '').trim().slice(0, 110), d = String(j.description || '').trim().slice(0, 1600);
   if (!t && !d) throw new Error('The AI sent an empty answer. Try again.');
   return { title: mode === 'description' ? title : t, description: mode === 'title' ? description : d, usedPage: !!page };
 }

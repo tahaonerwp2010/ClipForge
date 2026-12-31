@@ -1,4 +1,5 @@
 ## What's new
+- Marketer: titles now keep the search words buyers use (e.g. "Wireless Earbuds") and real specs; descriptions never stretch specs or add fake urgency. Notes box takes long spec lists.
 - Marketer: new "Picture engine" cards. Studio quality installs ComfyUI + the Flux Kontext model for you (hardware check, 20 GB download with progress and resume, starts and stops by itself). Cleaner product cards with numbered steps.
 - NEW Marketer (Home): add a product (name, link, store pictures), the AI researches a trending title and description, then makes different marketing pictures. Tap the pictures you dislike and generate again, approve, or open View info to zoom through everything.
 - Clips now start and end on real pauses in the voice (no more cut mid-word / mid-sentence), repeated moments are dropped, and weak Starting hooks are skipped.

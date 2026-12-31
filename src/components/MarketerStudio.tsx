@@ -96,7 +96,7 @@ export const MarketerStudio: React.FC<{ visible: boolean; onBack: () => void; on
     } else { slots = Array(count).fill(-1); kept = p.images; }
     say(p.id, ''); setB(p.id, { kind: 'images', msg: 'Starting...', done: 0, total: slots.length });
     const r = await api.marketerGenerate({ ai: (() => { try { return AiService.forJob(); } catch { return null; } })(), comfy, comfyDir, engine, slots, skip: kept.map(i => i.shot).filter(Boolean),
-      hint: p.notes.slice(0, 160), offset: p.images.length, product: { id: p.id, name: p.name || p.title, title: p.title, description: p.description, sources: p.sources } });
+      hint: p.notes.slice(0, 120), offset: p.images.length, product: { id: p.id, name: p.name || p.title, title: p.title, description: p.description, sources: p.sources } });
     setB(p.id, undefined);
     if (!r?.ok) { say(p.id, r?.cancelled ? 'Stopped.' : (r?.error || 'Picture making failed.'), !r?.cancelled); return; }
     const e = r.engines || {}; const used = Object.keys(e).filter(k => e[k]).map(k => `${e[k]} by ${ENG[k]}`).join(', ');
@@ -132,7 +132,7 @@ export const MarketerStudio: React.FC<{ visible: boolean; onBack: () => void; on
                 <div><label className={lab} htmlFor={`l${p.id}`}>Product link (optional, the AI reads the page)</label><input id={`l${p.id}`} className={field} value={p.link} disabled={locked} onChange={e => upd(p.id, { link: e.target.value.trim() })} placeholder="https://your-store.com/products/..." /></div>
               </div>
               <label className={`${lab} mt-3`} htmlFor={`o${p.id}`}>Notes for the AI (optional: who buys it, key features, style you want)</label>
-              <input id={`o${p.id}`} className={field} value={p.notes} disabled={locked} onChange={e => upd(p.id, { notes: e.target.value.slice(0, 400) })} placeholder="e.g. for gym girls, lightweight, available in 3 colours" />
+              <input id={`o${p.id}`} className={field} value={p.notes} disabled={locked} onChange={e => upd(p.id, { notes: e.target.value.slice(0, 2500) })} placeholder="e.g. for gym girls, lightweight, available in 3 colours" />
               <div className="mt-3 flex items-center justify-between"><span className={lab + ' !mb-0'}>Store pictures - add every picture the store has</span>
                 <button type="button" disabled={locked} onClick={() => addFiles(p)} className={btn}><ImagePlus className="w-4 h-4" />Add pictures</button></div>
               <div className="mt-2 flex gap-2 flex-wrap min-h-[84px] rounded-xl border-2 border-dashed border-[#263c32] bg-[#0a130e] p-2.5 hover:border-[#3f7a4a] focus:border-[#3f9a5a] outline-none" onPaste={e => { const fl = Array.from(e.clipboardData?.files || []); if (fl.length) { e.preventDefault(); onDrop(p, fl); } }} tabIndex={0} aria-label="Product pictures, you can drop or paste pictures here">
@@ -155,7 +155,7 @@ export const MarketerStudio: React.FC<{ visible: boolean; onBack: () => void; on
                     <button type="button" disabled={locked} onClick={() => upd(p.id, { titleOk: true })} className={green}><Check className="w-4 h-4" />Approve</button></>}
                   {p.titleOk && !p.done && <button type="button" onClick={() => upd(p.id, { titleOk: false })} className="text-[11px] text-neutral-400 hover:text-white flex items-center gap-1 cursor-pointer"><Pencil className="w-3 h-3" />Edit</button>}
                 </div></div>
-              <input className={`${field} ${p.titleOk ? 'opacity-80' : ''}`} value={p.title} readOnly={p.titleOk || p.done} onChange={e => upd(p.id, { title: e.target.value.slice(0, 120) })} placeholder="The AI writes a trending, eye-catching title here (you can also type your own)" aria-label="Title" />
+              <input className={`${field} ${p.titleOk ? 'opacity-80' : ''}`} value={p.title} readOnly={p.titleOk || p.done} onChange={e => upd(p.id, { title: e.target.value.slice(0, 140) })} placeholder="The AI writes a trending, eye-catching title here (you can also type your own)" aria-label="Title" />
             </div>
             <div className="mt-3">
               <div className="flex items-center justify-between mb-1.5 gap-2 flex-wrap"><span className={lab + ' !mb-0'}>Description {p.descOk && <span className="text-[#7ddc4a]">- approved</span>}</span>
