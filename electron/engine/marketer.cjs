@@ -152,7 +152,8 @@ async function generate(job, emit = () => {}) {
   const pn = (product.name || product.title || 'product').slice(0, 60);
   const shots = planShots(job.skip || [], null, n);
   const errs = [], made = [], keepF = [...refs];
-  let comfyOK = await comfyAlive(job), cName = new Map(), geminiOK = AI.ready(job.ai) && (AI.normalize(job.ai).providers.gemini.keys.length > 0), nLocal = 0, nAI = 0;
+  const eng0 = job.engine || 'auto';
+  let comfyOK = eng0 !== 'basic' && eng0 !== 'gemini' && await comfyAlive(job), cName = new Map(), geminiOK = eng0 !== 'basic' && eng0 !== 'comfy' && AI.ready(job.ai) && (AI.normalize(job.ai).providers.gemini.keys.length > 0), nLocal = 0, nAI = 0;
   const engines = { comfy: 0, gemini: 0, local: 0 };
   for (let i = 0; i < n; i++) {
     if (cancelled) throw new Error('CANCELLED');

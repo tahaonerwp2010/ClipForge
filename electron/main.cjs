@@ -194,7 +194,7 @@ app.whenReady().then(() => {
 });
 
 let forceQuit = false;
-app.on('before-quit', () => { forceQuit = true; global.__cfQuitting = true; try { killAll(); } catch {} });
+app.on('before-quit', () => { forceQuit = true; global.__cfQuitting = true; try { killAll(); } catch {} try { require('./engine/comfysetup.cjs').stop(); } catch {} });
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
@@ -740,6 +740,9 @@ ipcMain.handle('marketer-research', async (e, job) => {
 ipcMain.handle('marketer-generate', async (e, job) => {
   try {
     const sources = (job.product?.sources || []).filter(mkInside);
+    if (job.engine === 'comfy' || job.engine === 'auto') {                      // installed but not running: start it by itself
+      try { const C = require('./engine/comfysetup.cjs'), d = mkComfyDir(job.comfyDir); const st = await C.status(d, job.comfy); if (st.ready && !st.running) { send('marketer-event', { productId: job.product?.id, type: 'info', msg: 'Starting ComfyUI (first start takes a minute)...' }); await C.start(d, job.comfy); } } catch { /* the engine falls back by itself */ }
+    }
     const r = await require('./engine/marketer.cjs').generate({ ...job, product: { ...job.product, sources }, outDir: path.join(mkRoot(), mkSafe(job.product?.id), 'images') }, (ev) => send('marketer-event', { productId: job.product?.id, ...ev }));
     return { ok: true, ...r };
   } catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 300) }; }
@@ -749,6 +752,16 @@ ipcMain.handle('marketer-delete-files', async (e, files) => { let n = 0; for (co
 ipcMain.handle('marketer-delete-product', async (e, id) => { try { fs.rmSync(path.join(mkRoot(), mkSafe(id)), { recursive: true, force: true }); } catch {} return true; });
 ipcMain.handle('marketer-open-folder', async (e, id) => { try { const d = path.join(mkRoot(), mkSafe(id)); fs.mkdirSync(d, { recursive: true }); await shell.openPath(d); return true; } catch { return false; } });
 ipcMain.handle('marketer-comfy-check', async (e, url) => { try { return await require('./engine/marketer.cjs').comfyAlive({ comfy: url }); } catch { return false; } });
+const mkComfyDir = (d) => (d && String(d).trim()) || path.join(app.getPath('userData'), 'ComfyUI');
+ipcMain.handle('marketer-comfy-status', async (e, o) => { try { return await require('./engine/comfysetup.cjs').status(mkComfyDir(o?.dir), o?.url); } catch (err) { return { error: String(err && err.message || err).slice(0, 200) }; } });
+ipcMain.handle('marketer-comfy-install', async (e, o) => {
+  try { const st = await require('./engine/comfysetup.cjs').install(mkComfyDir(o?.dir), (ev) => send('marketer-comfy-event', ev)); return { ok: true, status: st }; }
+  catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 300) }; }
+});
+ipcMain.handle('marketer-comfy-cancel', async () => { try { require('./engine/comfysetup.cjs').cancel(); } catch {} return true; });
+ipcMain.handle('marketer-comfy-start', async (e, o) => { try { await require('./engine/comfysetup.cjs').start(mkComfyDir(o?.dir), o?.url, (ev) => send('marketer-comfy-event', ev)); return { ok: true }; } catch (err) { return { ok: false, error: String(err && err.message || err).slice(0, 300) }; } });
+ipcMain.handle('marketer-comfy-stop', async () => { try { require('./engine/comfysetup.cjs').stop(); } catch {} return true; });
+ipcMain.handle('marketer-comfy-pick-dir', async () => { const r = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'], title: 'Where should ComfyUI be installed? (needs about 32 GB free)' }); return r.canceled ? null : r.filePaths[0]; });
 ipcMain.handle('creative-cleanup', async (e, id) => { try { const P = require('./engine/paths.cjs'), RES = require('./engine/resume.cjs'); RES.rm(RES.dirFor('creative_', id)); require('./blender/run.cjs').cleanup(id); } catch {} return true; });
 ipcMain.handle('blender-detect', async () => { try { return require('./blender/locate.cjs').detect(); } catch (e) { return { found: false, ok: false, error: String(e && e.message || e).slice(0, 200), downloadUrl: 'https://www.blender.org/download/', minVersion: '4.2' }; } });
 ipcMain.handle('blender-open-download', async () => { try { await shell.openExternal('https://www.blender.org/download/'); return true; } catch { return false; } });
