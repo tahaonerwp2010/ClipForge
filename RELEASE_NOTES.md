@@ -1,4 +1,7 @@
 ## What's new
+- Fixed: editing a clip and pressing Apply no longer removes the motion graphics. They come back exactly as in the first render (the plan is saved per clip) and the sound is levelled again.
+- Marketer without an AI picture engine now makes 8 different designed ad posters (headline, feature badges, frames, stickers, colours from the picture) instead of plain blurred copies. Gemini pictures use the cleanest store picture as reference and must be a new scene.
+- Marketer basic looks: no mirrored pictures (text/logos stay readable), 8 clearly different looks, near-duplicates are skipped.
 - Marketer: titles now keep the search words buyers use (e.g. "Wireless Earbuds") and real specs; descriptions never stretch specs or add fake urgency. Notes box takes long spec lists.
 - Marketer: new "Picture engine" cards. Studio quality installs ComfyUI + the Flux Kontext model for you (hardware check, 20 GB download with progress and resume, starts and stops by itself). Cleaner product cards with numbered steps.
 - NEW Marketer (Home): add a product (name, link, store pictures), the AI researches a trending title and description, then makes different marketing pictures. Tap the pictures you dislike and generate again, approve, or open View info to zoom through everything.

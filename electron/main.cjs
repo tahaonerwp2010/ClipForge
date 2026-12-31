@@ -743,7 +743,7 @@ ipcMain.handle('marketer-generate', async (e, job) => {
     if (job.engine === 'comfy' || job.engine === 'auto') {                      // installed but not running: start it by itself
       try { const C = require('./engine/comfysetup.cjs'), d = mkComfyDir(job.comfyDir); const st = await C.status(d, job.comfy); if (st.ready && !st.running) { send('marketer-event', { productId: job.product?.id, type: 'info', msg: 'Starting ComfyUI (first start takes a minute)...' }); await C.start(d, job.comfy); } } catch { /* the engine falls back by itself */ }
     }
-    const r = await require('./engine/marketer.cjs').generate({ ...job, product: { ...job.product, sources }, outDir: path.join(mkRoot(), mkSafe(job.product?.id), 'images') }, (ev) => send('marketer-event', { productId: job.product?.id, ...ev }));
+    const r = await require('./engine/marketer.cjs').generate({ ...job, product: { ...job.product, sources }, outDir: path.join(mkRoot(), mkSafe(job.product?.id), 'images') }, (ev) => send('marketer-event', { productId: job.product?.id, ...ev }), { BrowserWindow });
     return { ok: true, ...r };
   } catch (err) { const m = String(err && err.message || err); return { ok: false, cancelled: /CANCELLED/.test(m), error: m.slice(0, 300) }; }
 });

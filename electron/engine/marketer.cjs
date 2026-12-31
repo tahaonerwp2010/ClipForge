@@ -6,6 +6,7 @@ const path = require('path');
 const P = require('./paths.cjs');
 const { run } = require('./proc.cjs');
 const AI = require('./ai.cjs');
+const AD = require('./adlooks.cjs');
 const ffmpeg = () => P.binOrPath('ffmpeg');
 const ff = (a) => run(ffmpeg(), ['-y', '-loglevel', 'error', ...a]);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -126,12 +127,22 @@ async function geminiImage(ai, refFile, text) {
 }
 // basic local studio looks (no AI): blurred matching backdrop + the picture on top, crops, mirrored, colour moods
 const LOOKS = [
+  // blurred matching backdrop with the picture on top
   `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,gblur=sigma=38,eq=brightness=-0.06[bg];[b]scale=880:880:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,vignette=PI/6`,
-  `[0:v]scale=1400:1400:force_original_aspect_ratio=increase,crop=900:900:(iw-900)/2:(ih-900)/2,scale=1080:1080,eq=contrast=1.1:saturation=1.15`,
-  `[0:v]hflip,split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,gblur=sigma=50,colorchannelmixer=rr=0.8:gg=0.9:bb=1.1[bg];[b]scale=800:800:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2+30`,
-  `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,gblur=sigma=45,colorchannelmixer=rr=1.15:gg=0.95:bb=0.75[bg];[b]scale=860:860:force_original_aspect_ratio=decrease,eq=contrast=1.08:saturation=1.12[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2`,
-  `[0:v]scale=1300:1300:force_original_aspect_ratio=increase,crop=760:760:(iw-760)*0.7:(ih-760)*0.3,scale=1080:1080,eq=contrast=1.12`,
-  `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,hue=s=0,gblur=sigma=40,eq=brightness=-0.18[bg];[b]scale=900:900:force_original_aspect_ratio=decrease,eq=saturation=1.2:contrast=1.1[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,vignette=PI/5`,
+  // close-up of the middle
+  `[0:v]scale=1500:1500:force_original_aspect_ratio=increase,crop=820:820:(iw-820)/2:(ih-820)/2,scale=1080:1080,eq=contrast=1.1:saturation=1.15`,
+  // clean light studio, product small with space around it
+  `[0:v]scale=640:640:force_original_aspect_ratio=decrease,pad=1080:1080:(ow-iw)/2:(oh-ih)/2+40:color=0xf2f0ec,vignette=PI/7`,
+  // warm sunset mood
+  `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,gblur=sigma=45,colorchannelmixer=rr=1.15:gg=0.95:bb=0.7[bg];[b]scale=800:800:force_original_aspect_ratio=decrease,eq=contrast=1.08:saturation=1.12[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2+30`,
+  // close-up of the upper right part
+  `[0:v]scale=1500:1500:force_original_aspect_ratio=increase,crop=700:700:(iw-700)*0.85:(ih-700)*0.1,scale=1080:1080,eq=contrast=1.12`,
+  // dark moody studio
+  `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,hue=s=0,gblur=sigma=40,eq=brightness=-0.3[bg];[b]scale=860:860:force_original_aspect_ratio=decrease,eq=saturation=1.2:contrast=1.12[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,vignette=PI/4`,
+  // cool blue mood
+  `[0:v]split[a][b];[a]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,gblur=sigma=50,colorchannelmixer=rr=0.7:gg=0.95:bb=1.2[bg];[b]scale=780:780:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2-20`,
+  // close-up of the lower left part
+  `[0:v]scale=1500:1500:force_original_aspect_ratio=increase,crop=700:700:(iw-700)*0.1:(ih-700)*0.85,scale=1080:1080,eq=contrast=1.1:saturation=1.1`,
 ];
 async function localLook(src, i, outFile) { await ff(['-i', src, '-filter_complex', LOOKS[i % LOOKS.length], '-frames:v', '1', '-q:v', '2', outFile]); }
 // how alike two pictures are (1 = identical)
@@ -139,9 +150,35 @@ function ssim(a, b) {
   return run(ffmpeg(), ['-hide_banner', '-nostats', '-i', a, '-i', b, '-lavfi', '[0:v]scale=256:256,format=gray[a];[1:v]scale=256:256,format=gray[b];[a][b]ssim', '-f', 'null', '-']).then(r => { const m = String(r.stderr || '').match(/All:([0-9.]+)/); return m ? parseFloat(m[1]) : 0; }).catch(() => 0);
 }
 
+
+// which of the store pictures are clean product photos (no big text / collage / poster)? Those make the best references.
+async function rankRefs(ai, refs) {
+  if (!AI.ready(ai) || refs.length < 2) return refs;
+  try {
+    const parts = [{ text: `These ${Math.min(6, refs.length)} store pictures of one product are numbered 0 to ${Math.min(6, refs.length) - 1}. Which are CLEAN product photos (the product alone or in a simple scene, NO big headline text, NO infographic, NO collage, NO poster layout)? Return ONLY JSON {"clean":[numbers, best first]}.` }];
+    refs.slice(0, 6).forEach((f, i) => { parts.push({ text: `Picture ${i}:` }, { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(f).toString('base64') } }); });
+    const r = await AI.generate(ai, { parts, json: true, timeoutMs: 45000 });
+    const c = (AI.parseJson(r.text).clean || []).filter(i => Number.isInteger(i) && refs[i]);
+    if (!c.length) return refs;
+    return [...c.map(i => refs[i]), ...refs.filter((_, i) => !c.includes(i))];
+  } catch { return refs; }
+}
+// short ad copy for the poster layouts: headline, tagline and feature badges (only real facts)
+async function adCopy(job, pn) {
+  const p = job.product, facts = [p.title, p.description, p.notes].filter(Boolean).join('\n').slice(0, 2500);
+  const lines = String(p.description || '').split(/\r?\n/).map(l => l.replace(/^[^\p{L}\p{N}]+/u, '').trim()).filter(l => l.length > 3);
+  const fallback = { headline: String(p.title || pn).split(/[|\-–,]/)[0].trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 26), tagline: lines[0] ? lines[0].slice(0, 90) : '', badges: lines.slice(1, 5).map(l => l.split(/\s+/).slice(0, 3).join(' ')), name: pn };
+  if (!AI.ready(job.ai) || !facts) return fallback;
+  try {
+    const r = await AI.generate(job.ai, { prompt: `Write short text for advertising posters of this product. FACTS:\n${facts}\nReturn ONLY JSON {"headline": 2-4 words that grab attention (the strongest real benefit), "tagline": max 8 words, "badges": [4 items, each max 3 words, each a REAL feature from the facts, numbers copied exactly]}. Never invent features or discounts.`, json: true, timeoutMs: 40000, temperature: 0.7 });
+    const j = AI.parseJson(r.text);
+    return { headline: String(j.headline || fallback.headline).slice(0, 36), tagline: String(j.tagline || '').slice(0, 80), badges: (Array.isArray(j.badges) ? j.badges : fallback.badges).map(x => String(x).slice(0, 24)).slice(0, 4), name: pn };
+  } catch { return fallback; }
+}
+
 // ---------- pictures ----------
 // job: { ai, comfy, outDir, product:{ id, name, title, description, notes, sources:[files] }, slots:[ -1 (new) | index to replace ], skip:[shot ids already used], hint }
-async function generate(job, emit = () => {}) {
+async function generate(job, emit = () => {}, ctx = {}) {
   cancelled = false;
   const { product, outDir } = job, slots = job.slots && job.slots.length ? job.slots : [-1], n = Math.min(12, slots.length);
   fs.mkdirSync(outDir, { recursive: true });
@@ -150,11 +187,14 @@ async function generate(job, emit = () => {}) {
   if (!srcs.length) throw new Error('Add at least one picture of the product first.');
   const refs = []; for (const s of srcs.slice(0, 8)) refs.push(await small(s, tmpDir, 1024));
   const pn = (product.name || product.title || 'product').slice(0, 60);
+  const ranked = await rankRefs(job.ai, refs); refs.splice(0, refs.length, ...ranked);
+  const copy = await adCopy(job, pn);
   const shots = planShots(job.skip || [], null, n);
   const errs = [], made = [], keepF = [...refs];
   const eng0 = job.engine || 'auto';
   let comfyOK = eng0 !== 'basic' && eng0 !== 'gemini' && await comfyAlive(job), cName = new Map(), geminiOK = eng0 !== 'basic' && eng0 !== 'comfy' && AI.ready(job.ai) && (AI.normalize(job.ai).providers.gemini.keys.length > 0), nLocal = 0, nAI = 0;
-  const engines = { comfy: 0, gemini: 0, local: 0 };
+  const engines = { comfy: 0, gemini: 0, design: 0, local: 0 };
+  const usedLooks = new Map();
   for (let i = 0; i < n; i++) {
     if (cancelled) throw new Error('CANCELLED');
     const [shotId, shotText] = shots[i], ri = (i + (job.offset || 0)) % refs.length, ref = refs[ri];
@@ -169,12 +209,33 @@ async function generate(job, emit = () => {}) {
       } catch (e) { if (String(e.message) === 'CANCELLED') throw e; errs.push('ComfyUI: ' + String(e.message).slice(0, 180)); comfyOK = false; buf = null; }
     }
     if (!buf && geminiOK) {
-      try { buf = await geminiImage(job.ai, ref, `Photorealistic, high-quality commercial product photo of this exact product (keep its design, colours and branding unchanged). ${prompt}`); eng = 'gemini'; if (await similar(buf) > 0.9) { buf = null; errs.push('A Gemini picture looked too much like the original, used another look.'); } }
+      try { buf = await geminiImage(job.ai, ref, `The attached picture only shows what the product looks like. Create a NEW photorealistic advertising photo of this exact product (keep its shape, colours and logo exactly). Do NOT copy the attached picture's layout, background, text, icons or graphics, and do not simply crop or zoom it: build a new scene. No text anywhere in the new picture. ${prompt}`); eng = 'gemini'; if (await similar(buf) > 0.9) { buf = null; errs.push('A Gemini picture looked too much like the original, used another look.'); } }
       catch (e) { errs.push('Gemini picture: ' + String(e.message).slice(0, 150)); if (!/blocked|no picture/i.test(String(e.message))) geminiOK = false; buf = null; }
     }
     const out = path.join(outDir, `img_${uid()}.jpg`);
-    if (buf) { const raw = path.join(tmpDir, 'raw_' + uid()); fs.writeFileSync(raw, buf); try { await ff(['-i', raw, '-vf', 'scale=1536:1536:force_original_aspect_ratio=decrease', '-frames:v', '1', '-q:v', '2', out]); } catch { buf = null; } try { fs.unlinkSync(raw); } catch {} }
-    if (!buf) { await localLook(ref, nLocal++ + i, out); eng = 'local'; }
+    if (buf && buf !== true) { const raw = path.join(tmpDir, 'raw_' + uid()); fs.writeFileSync(raw, buf); try { await ff(['-i', raw, '-vf', 'scale=1536:1536:force_original_aspect_ratio=decrease', '-frames:v', '1', '-q:v', '2', out]); } catch { buf = null; } try { fs.unlinkSync(raw); } catch {} }
+    if (!buf && ctx.BrowserWindow) {
+      try {
+        const t = nLocal++ + (job.offset || 0), pics = [0, 1, 2].map(k => refs[(ri + k) % refs.length]);
+        const png = await AD.render(t % AD.COUNT, { ...copy, imgs: pics }, { BrowserWindow: ctx.BrowserWindow, tmpDir });
+        const raw = path.join(tmpDir, 'ad_' + uid() + '.png'); fs.writeFileSync(raw, png);
+        await ff(['-i', raw, '-vf', 'scale=1080:1080', '-frames:v', '1', '-q:v', '2', out]); try { fs.unlinkSync(raw); } catch {}
+        eng = 'design'; buf = true;
+      } catch (e) { errs.push('Poster look failed: ' + String(e.message).slice(0, 100)); }
+    }
+    if (!buf) {
+      // basic looks: take the next look that is clearly different from everything made so far (a look of the same picture can end up almost identical)
+      let ok = false;
+      for (let t = 0; t < LOOKS.length && !ok; t++) {
+        const li = (nLocal + t) % LOOKS.length, usedBefore = usedLooks.get(ref) || new Set();
+        if (usedBefore.has(li)) continue;
+        await localLook(ref, li, out);
+        let w = 0; for (const k of keepF.slice(refs.length)) w = Math.max(w, await ssim(k, out));
+        if (w < 0.8) { ok = true; nLocal = li + 1; usedBefore.add(li); usedLooks.set(ref, usedBefore); }
+      }
+      if (!ok) { try { fs.unlinkSync(out); } catch {} errs.push(`Only ${made.length} clearly different basic looks are possible from your pictures. Add more store pictures or use an AI engine for more.`); break; }
+      eng = 'local';
+    }
     engines[eng]++; keepF.push(out);
     const img = { id: uid(), path: out, shot: shotId, engine: eng, slot: slots[i] };
     made.push(img); emit({ type: 'image', image: img, done: i + 1, total: n });

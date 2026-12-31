@@ -89,18 +89,21 @@ function offlineScenes(sents, n) {
 let chain = Promise.resolve();   // clips can be rendered side by side; the drawing window is used by one clip at a time
 const apply = a => { const r = chain.then(() => apply1(a)); chain = r.catch(() => {}); return r; };
 
-async function apply1({ out, words, start, end, grading, gemini, workDir, log, title, avoid, palette }) {
+async function apply1({ out, words, start, end, grading, gemini, workDir, log, title, avoid, palette, cacheFile }) {
   if (!ok(grading)) return false;
   const say = (m, k) => { try { log && log(m, k || 'info'); } catch {} };
   const info = await R.probe(out), dur = info.duration || (end - start);
   const ws = localWords(words, start, end), sents = sentencesOf(ws);
   const n = fit(dur, countOf(grading));
   if (n < 1 || sents.length < 2) { say('This clip is too short for motion graphics, so it stays as it is'); return false; }
-  let plan = null;
-  try { plan = await design({ gemini, sents, n, dur, title }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; say('The AI could not design the graphics (' + String(e.message).slice(0, 80) + '), simple ones are made from the words', 'warn'); }
+  let plan = null, cached = false;
+  // an edit re-render shows the SAME graphics as the first render: the designed plan is kept next to the clips
+  if (cacheFile) { try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); if (Array.isArray(c.plan) && c.plan.length) { plan = c.plan; cached = true; } } catch { /* no cache */ } }
+  if (!cached) try { plan = await design({ gemini, sents, n, dur, title }); } catch (e) { if (String(e.message) === 'CANCELLED') throw e; say('The AI could not design the graphics (' + String(e.message).slice(0, 80) + '), simple ones are made from the words', 'warn'); }
   const o = { keepTypes: true, minScenes: 1 };
   const fromAi = !!(plan && plan.length);
   if (!fromAi) plan = offlineScenes(sents, n);
+  if (cacheFile && !cached) { try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ plan })); } catch { /* not important */ } }
   // validate every scene with the Explainer's own cleaner (unknown type, missing data -> a safe fallback), then place it on the spoken words
   const cand = [];
   for (const p of plan) {

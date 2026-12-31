@@ -12,7 +12,7 @@ type Prod = { id: string; name: string; link: string; notes: string; sources: st
 type Busy = { kind: 'title' | 'description' | 'both' | 'images'; msg: string; done?: number; total?: number };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const blank = (): Prod => ({ id: uid(), name: '', link: '', notes: '', sources: [], title: '', description: '', titleOk: false, descOk: false, images: [], selected: [], count: 4, done: false });
-const ENG: Record<string, string> = { comfy: 'ComfyUI', gemini: 'Gemini', local: 'basic local look' };
+const ENG: Record<string, string> = { comfy: 'ComfyUI', gemini: 'Gemini', design: 'poster design', local: 'basic local look' };
 const green = 'px-3.5 min-h-[40px] rounded-xl bg-[#7ddc4a] hover:bg-[#8fe85c] text-[#06210a] font-bold text-xs cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ' + ring;
 
 const readFile = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(f); });
@@ -100,8 +100,8 @@ export const MarketerStudio: React.FC<{ visible: boolean; onBack: () => void; on
     setB(p.id, undefined);
     if (!r?.ok) { say(p.id, r?.cancelled ? 'Stopped.' : (r?.error || 'Picture making failed.'), !r?.cancelled); return; }
     const e = r.engines || {}; const used = Object.keys(e).filter(k => e[k]).map(k => `${e[k]} by ${ENG[k]}`).join(', ');
-    const basic = e.local && !e.comfy && !e.gemini;
-    say(p.id, `Done: ${used}.${basic ? ' These are basic looks (no AI engine was available). For real marketing scenes start ComfyUI (Flux Kontext) or add a Gemini key that can make pictures.' : ''}${r.errors?.length ? ' Notes: ' + r.errors.join(' | ') : ''}`, !!basic);
+    const basic = (e.local || e.design) && !e.comfy && !e.gemini;
+    say(p.id, `Done: ${used}.${basic ? ' These are designed ad posters made from your own pictures (no AI picture engine was available). New photo scenes need ComfyUI (Studio quality) or a Gemini key with picture quota.' : ''}${r.errors?.length ? ' Notes: ' + r.errors.join(' | ') : ''}`, !!basic);
   };
 
   const viewP = prods.find(p => p.id === view) || null;
@@ -221,7 +221,7 @@ export const MarketerStudio: React.FC<{ visible: boolean; onBack: () => void; on
           <div className="flex items-center gap-2 mb-3"><span className="w-8 h-8 rounded-lg bg-[#1b3a28] text-[#bef264] flex items-center justify-center"><MonitorCog className="w-4 h-4" /></span><div><h2 className="text-sm font-extrabold text-white">Picture engine</h2><p className="text-[11px] text-neutral-400">How the marketing pictures are made. The title and description only need your AI key.</p></div></div>
           <div className="grid sm:grid-cols-3 gap-3">
             {eng('auto', 'Automatic (recommended)', 'Uses ComfyUI if it is running, then your Gemini key, then basic looks. Nothing to set up.', Zap)}
-            {eng('basic', 'Basic looks only', 'Quick studio looks (blurred backdrop, crops, colour moods). Works on any computer.', Images)}
+            {eng('basic', 'Poster designs only', 'Designed ad posters from your own pictures: headline, feature badges, frames and stickers in 8 layouts. Works on any computer.', Images)}
             {eng('comfy', 'Studio quality (ComfyUI)', 'Real AI scenes made on your own graphics card. The app installs and starts it for you. Needs a strong NVIDIA card.', Cpu)}
           </div>
           {engine === 'comfy' && <ComfyPanel api={api} visible={visible} url={comfy} setUrl={setComfy} dir={comfyDir} setDir={setComfyDir} />}
